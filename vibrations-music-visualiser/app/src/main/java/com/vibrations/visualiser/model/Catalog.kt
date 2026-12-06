@@ -6,7 +6,10 @@ import org.json.JSONArray
 
 class SceneInfo(val id: String, val name: String, val kind: String, val scale: Float)
 
-class ArtMode(val id: String, val name: String, val desc: String)
+/** [sim]: null, "rd" (reaction-diffusion), "fluid" or "particles". [glow]: full bloom + tone curve. */
+class ArtMode(val id: String, val name: String, val desc: String, val sim: String?, val glow: Boolean) {
+    val living get() = sim != null
+}
 
 class Palette(val name: String, val colors: IntArray, val punch: Float) {
     /** 12 floats: bg, primary, secondary, highlight as linear-ish RGB 0..1. */
@@ -46,7 +49,8 @@ class Catalog(context: Context) {
         val aj = JSONArray(assets.open("arts.json").bufferedReader().use { it.readText() })
         arts = (0 until aj.length()).map {
             val o = aj.getJSONObject(it)
-            ArtMode(o.getString("id"), o.getString("name"), o.getString("desc"))
+            ArtMode(o.getString("id"), o.getString("name"), o.getString("desc"),
+                o.optString("sim").ifEmpty { null }, o.optString("tone") == "glow")
         }
         basePalettes = (0 until pj.length()).map {
             val o = pj.getJSONObject(it)

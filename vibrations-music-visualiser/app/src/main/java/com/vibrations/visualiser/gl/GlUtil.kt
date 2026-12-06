@@ -52,6 +52,7 @@ class Program(vs: String, fs: String) {
     fun f(name: String, v: Float) = GLES30.glUniform1f(loc(name), v)
     fun f2(name: String, a: Float, b: Float) = GLES30.glUniform2f(loc(name), a, b)
     fun f3(name: String, a: Float, b: Float, c: Float) = GLES30.glUniform3f(loc(name), a, b, c)
+    fun f4(name: String, a: Float, b: Float, c: Float, d: Float) = GLES30.glUniform4f(loc(name), a, b, c, d)
     fun i(name: String, v: Int) = GLES30.glUniform1i(loc(name), v)
     fun fv(name: String, v: FloatArray) = GLES30.glUniform1fv(loc(name), v.size, v, 0)
     fun f3v(name: String, v: FloatArray) = GLES30.glUniform3fv(loc(name), v.size / 3, v, 0)

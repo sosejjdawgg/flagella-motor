@@ -107,6 +107,20 @@ class VisualRenderer(
     private var artOutB: Target? = null
     private var sceneTmp: Target? = null
     private var upresRequest = 0
+    private var artHasAlpha = false
+    private var pendingHasAlpha = false
+    private lateinit var live: LiveSim
+    private var lastKickAge = 10f
+    private var kickArrived = false
+    private var warnedNoHdr = false
+    // finger painting (living modes): written by the UI thread
+    @Volatile private var touchX = 0f
+    @Volatile private var touchY = 0f
+    @Volatile private var touchDown = false
+    private var lastTouchU = -1f
+    private var lastTouchV = -1f
+    private val touchVec = FloatArray(4)
+    private val touchVel = FloatArray(2)
 
     private var screenW = 1
     private var screenH = 1
@@ -183,11 +197,15 @@ class VisualRenderer(
         brokenScenes.clear()
         artPrograms = arrayOfNulls(catalog.arts.size)
         brokenArts.clear()
-        artPrefix = "#define ART_PASS\n$common\n" + loadAsset(context, "shaders/art/_main.glsl") + "\n"
+        val livePre = "#define ART_PASS\n$common\n" + loadAsset(context, "shaders/art/_img.glsl") + "\n"
+        artPrefix = livePre + loadAsset(context, "shaders/art/_main.glsl") + "\n"
+        live = LiveSim(context, vs, livePre)
+        live.onContextLost()
         upP = Program(vs, loadAsset(context, "shaders/post/upscale.frag"))
         sharpP = Program(vs, loadAsset(context, "shaders/post/sharpen.frag"))
         edgeP = Program(vs, loadAsset(context, "shaders/post/edges.frag"))
         srcTex = 0; artA = null; artE = null; artKey = ""; artOutA = null; artOutB = null; sceneTmp = null
+        kickArrived = false
         prewarm = 0
         val ext = GLES30.glGetString(GLES30.GL_EXTENSIONS) ?: ""
         hdr = ext.contains("GL_EXT_color_buffer_half_float") || ext.contains("GL_EXT_color_buffer_float")
@@ -300,9 +318,15 @@ class VisualRenderer(
     // ---- artwork ---------------------------------------------------------------------
 
     /** Any thread. Null clears the artwork. The renderer takes ownership of the bitmap. */
-    fun setArt(bitmap: Bitmap?) {
-        synchronized(artLock) { pendingArt?.recycle(); pendingArt = bitmap; pendingArtSet = true }
+    fun setArt(bitmap: Bitmap?, hasAlpha: Boolean = false) {
+        synchronized(artLock) { pendingArt?.recycle(); pendingArt = bitmap; pendingHasAlpha = hasAlpha; pendingArtSet = true }
     }
+
+    /** Restart the living simulation from the picture (GL thread). */
+    fun resetLive() { if (::live.isInitialized) live.requestReset() }
+
+    /** Finger position in view pixels; [down] false when lifted. Any thread. */
+    fun setTouch(x: Float, y: Float, down: Boolean) { touchX = x; touchY = y; touchDown = down }
 
     val hasArt get() = artBitmap != null
 
@@ -311,10 +335,12 @@ class VisualRenderer(
             if (!pendingArtSet) return
             artBitmap?.let { if (it != pendingArt) it.recycle() }
             artBitmap = pendingArt
+            artHasAlpha = pendingHasAlpha
             pendingArt = null; pendingArtSet = false
         }
         if (srcTex != 0) { GLES30.glDeleteTextures(1, intArrayOf(srcTex), 0); srcTex = 0 }
         artKey = ""
+        live.requestReset()
     }
 
     private fun uploadSource(b: Bitmap) {
@@ -371,6 +397,7 @@ class VisualRenderer(
         e.bind(); draw()
         e.mipmap()
         artA = a; artE = e; artKey = key
+        live.requestReset()
         events.onArtInfo(b.width, b.height, tw, th, s > 1.001f && lk.artEnhance)
         return true
     }
@@ -491,6 +518,8 @@ class VisualRenderer(
                 val i = prewarm - scenePrograms.size
                 if (artPrograms[i] == null) artProgram(i)
                 prewarm++
+            } else if (artBitmap != null) {
+                live.prewarmNext()
             }
         }
     }
@@ -528,9 +557,11 @@ class VisualRenderer(
         if (feat.kick > 0f) {
             kickStrength = min(1f, feat.kick * (0.55f + 0.45f * sens))
             kickAge = feat.kickAgeSec
+            if (kickAge < lastKickAge - 0.05f) kickArrived = true
         } else {
             kickAge = min(kickAge + dt, 10f)
         }
+        lastKickAge = kickAge
     }
 
     private fun updatePalette(dt: Float, lk: Look) {
@@ -590,9 +621,11 @@ class VisualRenderer(
         draw()
     }
 
-    private fun setCommon(p: Program, target: Target, sym: Symmetry) {
+    private fun setCommon(p: Program, target: Target, sym: Symmetry) = setCommon(p, target.w, target.h, sym)
+
+    private fun setCommon(p: Program, w: Int, h: Int, sym: Symmetry) {
         val e = reactEnv * (1f - 0.55f * softAmt)
-        p.f2("uRes", target.w.toFloat(), target.h.toFloat())
+        p.f2("uRes", w.toFloat(), h.toFloat())
         p.f("uTime", sceneTime.toFloat())
         p.f("uPeriod", period.toFloat())
         p.f("uLevel", level * e)
@@ -617,13 +650,71 @@ class VisualRenderer(
         return Target(canvasW, canvasH, hdr)
     }
 
+    private val host = object : LiveSim.Host {
+        override fun prep(p: Program) {
+            setCommon(p, canvasW, canvasH, Symmetry.OFF)
+            bindTex(0, artA!!.tex); bindTex(1, artE!!.tex)
+            p.i("uImage", 0); p.i("uEdge", 1)
+            setImageUniforms(p, look)
+        }
+        override fun draw() = this@VisualRenderer.draw()
+        override fun bindTex(unit: Int, tex: Int) = this@VisualRenderer.bindTex(unit, tex)
+        override fun onError(message: String) = events.onRendererError(message)
+    }
+
+    private fun setImageUniforms(p: Program, lk: Look) {
+        p.f2("uImgSize", artA!!.w.toFloat(), artA!!.h.toFloat())
+        p.f("uFit", lk.artFit)
+        p.f("uStyle", lk.liveStyle); p.f("uHold", lk.liveHold); p.f("uFlow", lk.liveFlow)
+        p.f("uMaskAlpha", if (artHasAlpha) 1f else 0f); p.f("uInvert", if (lk.liveInvert) 1f else 0f)
+    }
+
+    /** Converts the finger position to canvas uv and velocity (centred units / s). */
+    private fun updateTouch(dt: Float): FloatArray? {
+        if (!touchDown) { lastTouchU = -1f; return null }
+        val cr = canvasW.toFloat() / canvasH
+        val sr = screenW.toFloat() / screenH
+        val vw: Float; val vh: Float
+        if (cr > sr) { vw = screenW.toFloat(); vh = screenW / cr } else { vh = screenH.toFloat(); vw = screenH * cr }
+        val u = (touchX - (screenW - vw) / 2f) / vw
+        val v = 1f - (touchY - (screenH - vh) / 2f) / vh
+        val toC = 2f * min(vw, vh)
+        if (lastTouchU >= 0f && dt > 0f) {
+            touchVel[0] = ((u - lastTouchU) * vw / toC * 2f / dt).coerceIn(-12f, 12f)
+            touchVel[1] = ((v - lastTouchV) * vh / toC * 2f / dt).coerceIn(-12f, 12f)
+        } else { touchVel[0] = 0f; touchVel[1] = 0f }
+        lastTouchU = u; lastTouchV = v
+        touchVec[0] = u; touchVec[1] = v; touchVec[2] = 0.12f; touchVec[3] = 1f
+        return touchVec
+    }
+
     /** Scene, or artwork (optionally over the scene), into a target. Returns the target used. */
-    private fun renderLayer(scene: Int, sym: Symmetry, art: Int, primary: Boolean, lk: Look): Target {
+    private fun renderLayer(scene: Int, sym: Symmetry, art: Int, primary: Boolean, lk: Look, dt: Float): Target {
         if (art < 0 || artA == null) {
             val t = sceneTarget(if (primary) sceneA else sceneB, scene)
             if (primary) sceneA = t else sceneB = t
             renderScene(scene, sym, t)
             return t
+        }
+        var mode = art
+        val meta = catalog.arts[art]
+        var living = false
+        if (meta.sim != null) {
+            // variant: Coral grows from contours, Smoke emits from them, Shatter uses tiles
+            val variant = meta.id == "coral" || meta.id == "smoke" || meta.id == "shatter"
+            living = if (primary) {
+                hdr && live.ensure(meta.sim, variant, canvasW, canvasH, artA!!.w, artA!!.h, lk, host)
+            } else live.kind == meta.sim && live.shard == variant
+            if (living && primary) {
+                val touch = if (lk.touchPaint) updateTouch(dt) else null
+                val e = reactEnv * (1f - 0.55f * softAmt)
+                live.step(dt, lk, bass * e, kickArrived && e > 0.05f, kickStrength * e, artA!!.w, touch, touchVel, host)
+                kickArrived = false
+            }
+            if (!living) {
+                mode = catalog.artIndex("still")
+                if (primary && !hdr && !warnedNoHdr) { warnedNoHdr = true; events.onRendererError("Living modes need half-float rendering, which this GPU doesn't offer") }
+            }
         }
         var behindTex = artA!!.tex
         if (lk.artBehind > 0.01f) {
@@ -635,7 +726,7 @@ class VisualRenderer(
         val out = canvasTarget(if (primary) artOutA else artOutB)
         if (primary) artOutA = out else artOutB = out
         out.bind()
-        val p = artProgram(art)
+        val p = artProgram(mode)
         if (p == null) {
             GLES30.glClearColor(pal[0], pal[1], pal[2], 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
             return out
@@ -644,18 +735,26 @@ class VisualRenderer(
         setCommon(p, out, sym)
         bindTex(0, artA!!.tex); bindTex(1, artE!!.tex); bindTex(2, behindTex)
         p.i("uImage", 0); p.i("uEdge", 1); p.i("uScene", 2)
-        p.f2("uImgSize", artA!!.w.toFloat(), artA!!.h.toFloat())
-        p.f("uFit", lk.artFit); p.f("uAmount", lk.artAmount); p.f("uTint", lk.artTint)
+        val st = if (living) live.stateTex else artA!!.tex
+        val vt = if (living && live.velTex != 0) live.velTex else st
+        bindTex(3, st); bindTex(4, vt); p.i("uLive", 3); p.i("uLive2", 4)
+        setImageUniforms(p, lk)
+        p.f("uAmount", lk.artAmount); p.f("uTint", lk.artTint)
         p.f("uBehind", if (lk.artBehind > 0.01f) lk.artBehind else 0f)
         p.f("uLine", lk.artLine); p.f("uFill", lk.artFill); p.f("uDetail", lk.artDetail)
         draw()
+        if (living && meta.sim == "particles") {
+            val e = reactEnv * (1f - 0.55f * softAmt)
+            live.drawParticles(out, artA!!.tex, artA!!.w, artA!!.h, lk,
+                kickStrength * exp(-kickAge / (0.2f + 0.3f * softAmt)) * e, high * e, pal, host)
+        }
         return out
     }
 
     private fun renderPipeline(lk: Look, dt: Float) {
-        val cur = renderLayer(shownScene, shownSym, shownArt, true, lk)
+        val cur = renderLayer(shownScene, shownSym, shownArt, true, lk, dt)
         var prev: Target = cur
-        if (fade > 0f && prevScene >= 0) prev = renderLayer(prevScene, prevSym, prevArt, false, lk)
+        if (fade > 0f && prevScene >= 0) prev = renderLayer(prevScene, prevSym, prevArt, false, lk, dt)
 
         // feedback: crossfade + trails
         val src = if (trailFlip) trail1!! else trail0!!
@@ -696,7 +795,7 @@ class VisualRenderer(
         bindTex(0, dst.tex); bindTex(1, b1!!.tex); bindTex(2, b2!!.tex); bindTex(3, textTex)
         c.i("uScene", 0); c.i("uBloom1", 1); c.i("uBloom2", 2); c.i("uText", 3)
         // photos keep their own tones; neon and scenes get the full glow + tone curve
-        val photo = shownArt >= 0 && catalog.arts[shownArt].id != "neon"
+        val photo = shownArt >= 0 && !catalog.arts[shownArt].glow
         c.f("uBloomAmt", lk.glow * 1.1f * (if (photo) 0.35f else 1f))
         c.f("uLinear", if (photo) 0.9f else 0f)
         c.f("uPunch", punch)

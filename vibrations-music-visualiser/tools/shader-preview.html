@@ -63,15 +63,27 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16) / 255);
     const blurP = program(vs, await get('shaders/post/blur.frag'));
     const compP = program(vs, await get('shaders/post/composite.frag'));
     const artId = Q.get('art');
-    let artP = null, A = null, E = null, AO = null, imgW = 0, imgH = 0;
+    let artP = null, A = null, E = null, AO = null, imgW = 0, imgH = 0, artMeta = null, simP = null, hasAlpha = 0;
     if (artId) {
-      const pre = '#define ART_PASS\n' + (await get('shaders/common.glsl')) + '\n' + (await get('shaders/art/_main.glsl')) + '\n';
+      const livePre = '#define ART_PASS\n' + (await get('shaders/common.glsl')) + '\n' + (await get('shaders/art/_img.glsl')) + '\n';
+      const pre = livePre + (await get('shaders/art/_main.glsl')) + '\n';
+      artMeta = JSON.parse(await get('arts.json')).find((a) => a.id === artId);
+      if (artMeta.sim === 'rd') simP = { rd: program(vs, livePre + (await get('shaders/live/rd.frag'))) };
+      if (artMeta.sim === 'particles') simP = { pfx: program(vs, livePre + (await get('shaders/live/pfx.frag'))),
+        draw: program(await get('shaders/live/pfx.vert'), await get('shaders/live/pfx_draw.frag')) };
+      if (artMeta.sim === 'fluid') simP = { vel: program(vs, livePre + (await get('shaders/live/flow.frag'))), dye: program(vs, livePre + (await get('shaders/live/ink.frag'))) };
       artP = program(vs, pre + (await get('shaders/art/' + artId + '.glsl')));
       const upP = program(vs, await get('shaders/post/upscale.frag'));
       const shP = program(vs, await get('shaders/post/sharpen.frag'));
       const edP = program(vs, await get('shaders/post/edges.frag'));
       const im = await loadImg(Q.get('img'));
       imgW = im.width; imgH = im.height;
+      { // alpha detection, as ArtStore does
+        const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 64; const x = c2.getContext('2d');
+        x.drawImage(im, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data; let n = 0;
+        for (let i = 3; i < d.length; i += 4) if (d[i] < 250) n++;
+        hasAlpha = n > 64 ? 1 : 0;
+      }
       const src = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, src);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im);
@@ -108,9 +120,74 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16) / 255);
     const draw = (target, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3); };
     const tex = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
 
-    let t0 = performance.now();
+    // ---- living simulations ----
+    const pp = (w, h) => { const a = [fbo(w, h), fbo(w, h)]; let i = 0; return { w, h, cur: () => a[i], next: () => a[1 - i], flip: () => { i = 1 - i; } }; };
+    const short = Math.min(W, H), asp = (n) => [Math.round(n * W / short), Math.round(n * H / short)];
+    let LIVE = null, VEL = null, seedCount = 0, lastKick = 0;
+    const liveScale = num('lscale', 0.5);
+    if (simP && simP.rd) { const [w, h] = asp(Math.round(520 - 320 * liveScale)); LIVE = pp(w, h); }
+    let GRID = null;
+    if (simP && simP.pfx) {
+      const shard = artId === 'shatter', L = Math.round(shard ? 64 - 46 * liveScale : 360 - 220 * liveScale);
+      const gw = imgW >= imgH ? L : Math.round(L * imgW / imgH), gh = imgW >= imgH ? Math.round(L * imgH / imgW) : L;
+      LIVE = pp(gw, gh); GRID = [gw, gh];
+    }
+    if (simP && simP.vel) { const [w, h] = asp(160); VEL = pp(w, h); const [dw, dh] = asp(Math.round(short / 2)); LIVE = pp(dw, dh); }
+    function live(p) {
+      gl.uniform1f(p.u('uStyle'), num('style', 0.5)); gl.uniform1f(p.u('uHold'), num('hold', 0.6));
+      gl.uniform1f(p.u('uFlow'), num('flow', 0.3)); gl.uniform1f(p.u('uMaskAlpha'), hasAlpha); gl.uniform1f(p.u('uInvert'), num('invert', 0));
+    }
+    function common(p, t, bass, kick, spec) {
+      gl.uniform2f(p.u('uRes'), W, H); gl.uniform1f(p.u('uTime'), t % 240); gl.uniform1f(p.u('uPeriod'), num('period', 240));
+      gl.uniform1f(p.u('uLevel'), num('level', 0.45)); gl.uniform1f(p.u('uBass'), bass); gl.uniform1f(p.u('uMid'), num('mid', 0.4));
+      gl.uniform1f(p.u('uHigh'), num('high', 0.3)); gl.uniform1f(p.u('uKick'), kick); gl.uniform1f(p.u('uKickAge'), 0.2);
+      gl.uniform1f(p.u('uEnergy'), 0.4); gl.uniform1fv(p.u('uSpec'), spec); gl.uniform3fv(p.u('uPal'), pal.colors.flatMap(hex));
+      gl.uniform1i(p.u('uSym'), 0); gl.uniform1f(p.u('uSymRot'), 0);
+      tex(0, A.t); tex(1, E.t); gl.uniform1i(p.u('uImage'), 0); gl.uniform1i(p.u('uEdge'), 1);
+      gl.uniform2f(p.u('uImgSize'), imgW, imgH); gl.uniform1f(p.u('uFit'), num('fit', 0)); live(p);
+    }
+    function stepSim(t, bass, kick, spec, frameNo) {
+      const dt = 1 / 30, reset = frameNo === 0 ? 1 : 0;
+      const seed = frameNo > 0 && Math.floor(t * 2) !== Math.floor(lastKick * 2);
+      lastKick = t; if (seed) seedCount++;
+      if (simP.pfx) {
+        const p = simP.pfx; gl.useProgram(p); common(p, t, bass, kick, spec);
+        gl.uniform1f(p.u('uDt'), dt * (0.4 + 1.2 * num('speed', 0.5))); gl.uniform1f(p.u('uReset'), reset);
+        gl.uniform1f(p.u('uSeed'), seedCount); gl.uniform1f(p.u('uSeedAmt'), seed ? 0.9 : 0);
+        gl.uniform1f(p.u('uShard'), artId === 'shatter' ? 1 : 0); gl.uniform4f(p.u('uTouch'), 0, 0, 0, 0);
+        tex(3, LIVE.cur().t); gl.uniform1i(p.u('uLive'), 3); draw(LIVE.next().f, LIVE.w, LIVE.h); LIVE.flip();
+      } else if (simP.rd) {
+        const p = simP.rd; gl.useProgram(p); common(p, t, bass, kick, spec);
+        gl.uniform2f(p.u('uSimSize'), LIVE.w, LIVE.h); gl.uniform1f(p.u('uContour'), artId === 'coral' ? 1 : 0);
+        gl.uniform1f(p.u('uLod'), Math.max(0, Math.log2(imgW / LIVE.w)));
+        gl.uniform1f(p.u('uGrowth'), bass * 0.6); gl.uniform4f(p.u('uTouch'), 0, 0, 0, 0);
+        const n = reset ? 1 : Math.round(4 + 12 * num('speed', 0.5) * (0.6 + 0.6 * bass));
+        for (let i = 0; i < n; i++) {
+          gl.uniform1f(p.u('uReset'), reset); gl.uniform1f(p.u('uSeed'), seedCount);
+          gl.uniform1f(p.u('uSeedAmt'), seed && i === 0 ? 0.8 : 0);
+          tex(3, LIVE.cur().t); gl.uniform1i(p.u('uLive'), 3);
+          draw(LIVE.next().f, LIVE.w, LIVE.h); LIVE.flip();
+        }
+      } else {
+        const sdt = dt * (0.4 + 1.2 * num('speed', 0.5));
+        let p = simP.vel; gl.useProgram(p); common(p, t, bass, kick, spec);
+        gl.uniform1f(p.u('uDt'), sdt); gl.uniform1f(p.u('uReset'), reset); gl.uniform1f(p.u('uSeed'), seedCount);
+        gl.uniform1f(p.u('uSeedAmt'), seed ? 0.9 : 0); gl.uniform4f(p.u('uTouch'), 0, 0, 0, 0);
+        tex(4, VEL.cur().t); gl.uniform1i(p.u('uLive2'), 4); draw(VEL.next().f, VEL.w, VEL.h); VEL.flip();
+        p = simP.dye; gl.useProgram(p); common(p, t, bass, kick, spec);
+        gl.uniform1f(p.u('uDt'), sdt); gl.uniform1f(p.u('uReset'), reset); gl.uniform1f(p.u('uSmoke'), artId === 'smoke' ? 1 : 0);
+        gl.uniform1f(p.u('uLod'), Math.max(0, Math.log2(imgW / LIVE.w))); gl.uniform4f(p.u('uTouch'), 0, 0, 0, 0);
+        tex(3, LIVE.cur().t); tex(4, VEL.cur().t); gl.uniform1i(p.u('uLive'), 3); gl.uniform1i(p.u('uLive2'), 4);
+        draw(LIVE.next().f, LIVE.w, LIVE.h); LIVE.flip();
+      }
+    }
+    let t0 = performance.now(), frameNo = 0;
+    const warm = simP ? num('frames', 400) : 0;
     function frame() {
-      const t = Q.get('animate') ? num('t', 0) + (performance.now() - t0) / 1000 : num('t', 0);
+      let t = Q.get('animate') ? num('t', 0) + (performance.now() - t0) / 1000 : num('t', 0);
+      if (Q.get('seq')) t = num('t', 0) + (frameNo - warm) / 30;
+      if (warm && frameNo < warm) t = num('t', 0) - (warm - frameNo) / 30;
+      if (t < 0) t += 240;
       const beat = (t * 2) % 1; // 120 bpm
       const kick = Q.has('kick') ? num('kick', 0) : Math.exp(-beat / 0.2);
       const bass = Q.has('bass') ? num('bass', 0) : 0.3 + 0.5 * kick;
@@ -126,12 +203,18 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16) / 255);
       gl.uniform1f(sceneP.u('uKickAge'), Q.has('kickAge') ? num('kickAge', 0.2) : beat * 0.5);
       gl.uniform1f(sceneP.u('uEnergy'), 0.4);
       const spec = []; for (let i = 0; i < 32; i++) spec.push(Math.max(0, 0.75 - i / 45 + 0.2 * Math.sin(i * 1.7 + num('specT', t) * 3)) * (i < 4 ? 0.6 + 0.4 * kick : 1));
+      if (warm && frameNo < warm) { // warm-up: only run the simulation
+        stepSim(t, bass, kick, spec, frameNo); frameNo++;
+        if (frameNo % 25 === 0) { gl.finish(); setTimeout(frame, 0); } else frame();
+        return;
+      }
       gl.uniform1fv(sceneP.u('uSpec'), spec);
       gl.uniform3fv(sceneP.u('uPal'), pal.colors.flatMap(hex));
       gl.uniform1i(sceneP.u('uSym'), num('sym', 0) | 0);
       gl.uniform1f(sceneP.u('uSymRot'), 0);
       draw(S.f, sw, sh);
       let SRC = S;
+      if (simP && (Q.get('animate') || Q.get('seq') || !warm)) stepSim(t, bass, kick, spec, frameNo);
       if (artP) {
         gl.useProgram(artP);
         gl.uniform2f(artP.u('uRes'), W, H);
@@ -146,8 +229,21 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16) / 255);
         gl.uniform2f(artP.u('uImgSize'), imgW, imgH);
         gl.uniform1f(artP.u('uFit'), num('fit', 0)); gl.uniform1f(artP.u('uAmount'), num('amount', 1));
         gl.uniform1f(artP.u('uTint'), num('tint', 0)); gl.uniform1f(artP.u('uBehind'), num('behind', 0));
+        live(artP); tex(3, LIVE ? LIVE.cur().t : A.t); tex(4, VEL ? VEL.cur().t : A.t); gl.uniform1i(artP.u('uLive'), 3); gl.uniform1i(artP.u('uLive2'), 4);
         gl.uniform1f(artP.u('uLine'), num('line', 0.4)); gl.uniform1f(artP.u('uFill'), num('fill', 0.15)); gl.uniform1f(artP.u('uDetail'), num('detail', 0.5));
         draw(AO.f, W, H);
+        if (simP && simP.draw) {
+          const p = simP.draw, shard = artId === 'shatter'; gl.useProgram(p);
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, shard ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
+          tex(0, A.t); tex(3, LIVE.cur().t); gl.uniform1i(p.u('uImage'), 0); gl.uniform1i(p.u('uLive'), 3);
+          gl.uniform2i(p.u('uGrid'), GRID[0], GRID[1]); gl.uniform2f(p.u('uRes'), W, H); gl.uniform2f(p.u('uImgSize'), imgW, imgH);
+          gl.uniform1f(p.u('uFit'), num('fit', 0)); gl.uniform1f(p.u('uShard'), shard ? 1 : 0);
+          gl.uniform1f(p.u('uPLod'), Math.max(0, Math.log2(imgW / GRID[0]))); gl.uniform1f(p.u('uMaxPoint'), 255);
+          gl.uniform1f(p.u('uKick'), kick); gl.uniform1f(p.u('uHigh'), num('high', 0.3)); gl.uniform1f(p.u('uTint'), num('tint', 0));
+          gl.uniform3fv(p.u('uPal'), pal.colors.flatMap(hex));
+          gl.bindFramebuffer(gl.FRAMEBUFFER, AO.f); gl.viewport(0, 0, W, H); gl.drawArrays(gl.POINTS, 0, GRID[0] * GRID[1]);
+          gl.disable(gl.BLEND);
+        }
         SRC = AO;
       }
       // bloom
@@ -163,7 +259,7 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16) / 255);
       gl.useProgram(compP);
       tex(0, SRC.t); tex(1, B1.t); tex(2, B2.t); tex(3, textTex);
       gl.uniform1i(compP.u('uScene'), 0); gl.uniform1i(compP.u('uBloom1'), 1); gl.uniform1i(compP.u('uBloom2'), 2); gl.uniform1i(compP.u('uText'), 3);
-      const neonArt = artId === 'neon';
+      const neonArt = !!(artMeta && artMeta.tone === 'glow');
       gl.uniform1f(compP.u('uBloomAmt'), num('bloom', 0.6) * (artId && !neonArt ? 0.35 : 1));
       gl.uniform1f(compP.u('uLinear'), artId && !neonArt ? 0.9 : 0);
       gl.uniform1f(compP.u('uPunch'), pal.punch);
@@ -173,7 +269,9 @@ const hex = (s) => [1, 3, 5].map((i) => parseInt(s.substr(i, 2), 16) / 255);
       gl.uniform1f(compP.u('uSeed'), (t * 60) % 97);
       gl.uniform2f(compP.u('uRes'), W, H);
       draw(null, W, H);
+      frameNo++;
       if (Q.get('animate')) requestAnimationFrame(frame); else { gl.finish(); document.title = 'ready'; }
+      window.nextFrame = () => { frame(); gl.finish(); return frameNo; };
     }
     frame();
   } catch (e) { document.title = 'error'; document.body.setAttribute('data-error', String(e.message || e)); console.error(e); }

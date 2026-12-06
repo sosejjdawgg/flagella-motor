@@ -552,6 +552,21 @@ class MainActivity : Activity(), AudioEngine.Listener, VisualRenderer.Events {
             }
         })
         glView.setOnTouchListener { _, e ->
+            // living modes with "Paint with finger": one finger stirs / seeds instead of swiping
+            if (paintingActive() && !multi && e.pointerCount == 1) {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; axis = 0; renderer.setTouch(e.x, e.y, true) }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (axis == 0 && (abs(e.x - downX) > slop || abs(e.y - downY) > slop)) axis = 3
+                        renderer.setTouch(e.x, e.y, true)
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> renderer.setTouch(e.x, e.y, false)
+                }
+                if (axis == 0) detector.onTouchEvent(e)
+                else if (e.actionMasked == MotionEvent.ACTION_UP) detector.onTouchEvent(MotionEvent.obtain(e).apply { action = MotionEvent.ACTION_CANCEL })
+                return@setOnTouchListener true
+            }
+            if (e.actionMasked == MotionEvent.ACTION_POINTER_DOWN) renderer.setTouch(0f, 0f, false)
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { downX = e.x; downY = e.y; lastY = e.y; axis = 0; multi = false }
                 MotionEvent.ACTION_POINTER_DOWN -> {
@@ -592,6 +607,8 @@ class MainActivity : Activity(), AudioEngine.Listener, VisualRenderer.Events {
             true
         }
     }
+
+    private fun paintingActive() = look.touchPaint && look.artOn && artLoaded && catalog.arts[look.artMode].living
 
     // ---- recording / stills ------------------------------------------------------------
 
@@ -684,7 +701,7 @@ class MainActivity : Activity(), AudioEngine.Listener, VisualRenderer.Events {
                 }
                 catalog.setArtPalette(loaded.palette)
                 rebuildQuickPalettes()
-                renderer.setArt(loaded.bitmap)
+                renderer.setArt(loaded.bitmap, loaded.hasAlpha)
                 artLoaded = true
                 if (uri != null) {
                     update { it.copy(artOn = true, palette = catalog.artPaletteIndex) }
@@ -930,6 +947,9 @@ class MainActivity : Activity(), AudioEngine.Listener, VisualRenderer.Events {
             col.addView(LabeledSlider(this, "Picture under lines", 0f, 1f, look.artFill, { pct(it) }) { v -> update { it.copy(artFill = v) } })
         }
 
+        val mode = catalog.arts[look.artMode]
+        if (mode.living) buildLiveControls(col, mode)
+
         col.addView(Ui.caption(this, "Picture"))
         col.addView(LabeledSlider(this, "Effect amount", 0f, 1f, look.artAmount, { pct(it) }) { v -> update { it.copy(artAmount = v) } })
         col.addView(LabeledSlider(this, "Fit (crop ↔ whole)", 0f, 1f, look.artFit, { pct(it) }) { v -> update { it.copy(artFit = v) } })
@@ -938,6 +958,68 @@ class MainActivity : Activity(), AudioEngine.Listener, VisualRenderer.Events {
         col.addView(Ui.text(this, "\"Scene behind\" shows ${catalog.scenes[look.scene].name} through transparent or dark parts of the art. The Art palette is taken from your image; pick it in Look. Swipe left/right to change art mode.", 12f, Ui.TEXT_DIM).apply {
             setPadding(dp(2f), dp(10f), 0, 0); setLineSpacing(0f, 1.25f)
         })
+    }
+
+    private fun patternName(v: Float) = listOf("Cells", "Coral", "Maze", "Holes", "Worms")[(v * 4f).roundToInt().coerceIn(0, 4)]
+
+    /** Sliders for the living modes; labels follow what each slider does in that simulation. */
+    private fun buildLiveControls(col: LinearLayout, mode: com.vibrations.visualiser.model.ArtMode) {
+        val sim = mode.sim
+        col.addView(Ui.caption(this, "Living · ${mode.name}"))
+        val acts = Ui.row(this)
+        val resetLabel = when (sim) { "rd" -> "Reseed"; "fluid" -> "Restore picture"; else -> "Reassemble" }
+        acts.addView(Chip(this, resetLabel) { glView.queueEvent { renderer.resetLive() } }, Ui.lp().apply { marginEnd = dp(8f) })
+        val paint = Chip(this, "Paint with finger") {}
+        paint.setChecked(look.touchPaint)
+        paint.setOnClickListener {
+            update { it.copy(touchPaint = !it.touchPaint) }
+            paint.setChecked(look.touchPaint)
+            showHud(if (look.touchPaint) "Finger paints" else "Finger swipes",
+                if (look.touchPaint) "drag on the picture · use the bar to change mode" else "swipe to change mode", 1600)
+        }
+        acts.addView(paint, Ui.lp().apply { marginEnd = dp(8f) })
+        if (sim == "rd") {
+            val inv = Chip(this, "Grow in the gaps") {}
+            inv.setChecked(look.liveInvert)
+            inv.setOnClickListener {
+                update { it.copy(liveInvert = !it.liveInvert) }
+                inv.setChecked(look.liveInvert)
+                glView.queueEvent { renderer.resetLive() }
+            }
+            acts.addView(inv)
+        }
+        col.addView(hScroll(acts))
+        fun slider(label: String, v: Float, fmt: (Float) -> String = { pct(it) }, set: (Look, Float) -> Look) =
+            col.addView(LabeledSlider(this, label, 0f, 1f, v, fmt) { x -> update { set(it, x) } })
+        when (sim) {
+            "rd" -> {
+                slider("Pattern", look.liveStyle, { patternName(it) }) { l, v -> l.copy(liveStyle = v) }
+                slider("Pattern size", look.liveScale) { l, v -> l.copy(liveScale = v) }
+                slider("Growth speed", look.liveSpeed) { l, v -> l.copy(liveSpeed = v) }
+                slider("Hold to picture", look.liveHold) { l, v -> l.copy(liveHold = v) }
+                slider("Swim", look.liveFlow) { l, v -> l.copy(liveFlow = v) }
+            }
+            "fluid" -> {
+                slider("Stir", look.liveFlow) { l, v -> l.copy(liveFlow = v) }
+                slider("Swirl size", look.liveStyle) { l, v -> l.copy(liveStyle = v) }
+                slider("Speed", look.liveSpeed) { l, v -> l.copy(liveSpeed = v) }
+                slider(if (mode.id == "smoke") "Smoke lingers" else "Re-form", look.liveHold) { l, v -> l.copy(liveHold = v) }
+            }
+            else -> {
+                slider(if (mode.id == "shatter") "Piece size" else "Particle size", look.liveScale) { l, v -> l.copy(liveScale = v) }
+                slider("Snap back", look.liveHold) { l, v -> l.copy(liveHold = v) }
+                slider("Swirl", look.liveFlow) { l, v -> l.copy(liveFlow = v) }
+                slider("Swirl size", look.liveStyle) { l, v -> l.copy(liveStyle = v) }
+                slider("Speed", look.liveSpeed) { l, v -> l.copy(liveSpeed = v) }
+            }
+        }
+        if (mode.id != "ink") slider("Picture underneath", look.artFill) { l, v -> l.copy(artFill = v) }
+        val how = when (sim) {
+            "rd" -> "Kicks start new colonies, bass speeds growth, mids make the pattern swim and the spectrum ripples out from the centre."
+            "fluid" -> "Kicks tear vortices into the picture, bass spins two slow whirlpools and mids stir it."
+            else -> "Kicks blast pieces from an epicentre, bass breathes them outward, mids swirl them, the spectrum lifts each column like an equaliser and highs make them shiver."
+        }
+        col.addView(Ui.text(this, how, 12f, Ui.TEXT_DIM).apply { setPadding(dp(2f), dp(8f), 0, 0); setLineSpacing(0f, 1.25f) })
     }
 
     private fun buildLookSheet(col: LinearLayout) {

@@ -1,4 +1,4 @@
-// Compiles every GLSL file used by the app (scenes + post) in WebGL2 and reports errors.
+// Compiles every GLSL file used by the app (scenes, post, art modes, living simulations) in WebGL2 and reports errors.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -8,7 +8,10 @@ const common = fs.readFileSync(path.join(A, 'common.glsl'), 'utf8');
 const jobs = [];
 for (const f of fs.readdirSync(path.join(A, 'post'))) if (f.endsWith('.frag')) jobs.push([f, fs.readFileSync(path.join(A, 'post', f), 'utf8')]);
 for (const f of fs.readdirSync(path.join(A, 'scenes'))) jobs.push([f, common + '\n' + fs.readFileSync(path.join(A, 'scenes', f), 'utf8')]);
-const artPre = '#define ART_PASS\n' + common + '\n' + fs.readFileSync(path.join(A, 'art/_main.glsl'), 'utf8') + '\n';
+const livePre = '#define ART_PASS\n' + common + '\n' + fs.readFileSync(path.join(A, 'art/_img.glsl'), 'utf8') + '\n';
+const artPre = livePre + fs.readFileSync(path.join(A, 'art/_main.glsl'), 'utf8') + '\n';
+for (const f of fs.readdirSync(path.join(A, 'live'))) if (f.endsWith('.frag') && f !== 'pfx_draw.frag') jobs.push(['live/' + f, livePre + fs.readFileSync(path.join(A, 'live', f), 'utf8')]);
+jobs.push(['live/pfx.vert+draw', fs.readFileSync(path.join(A, 'live/pfx_draw.frag'), 'utf8'), fs.readFileSync(path.join(A, 'live/pfx.vert'), 'utf8')]);
 for (const f of fs.readdirSync(path.join(A, 'art'))) if (!f.startsWith('_')) jobs.push(['art/' + f, artPre + fs.readFileSync(path.join(A, 'art', f), 'utf8')]);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -16,15 +19,15 @@ for (const f of fs.readdirSync(path.join(A, 'art'))) if (!f.startsWith('_')) job
   const res = await p.evaluate(({ vs, jobs }) => {
     const gl = document.createElement('canvas').getContext('webgl2');
     const out = [];
-    for (const [name, fs] of jobs) {
+    for (const [name, fs, vsx] of jobs) {
       const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, '#version 300 es\n' + s); gl.compileShader(sh); return sh; };
-      const v = mk(gl.VERTEX_SHADER, vs), f = mk(gl.FRAGMENT_SHADER, fs);
+      const v = mk(gl.VERTEX_SHADER, vsx || vs), f = mk(gl.FRAGMENT_SHADER, fs);
       const pr = gl.createProgram(); gl.attachShader(pr, v); gl.attachShader(pr, f); gl.linkProgram(pr);
-      out.push([name, gl.getProgramParameter(pr, gl.LINK_STATUS) ? 'ok' : (gl.getShaderInfoLog(f) || gl.getProgramInfoLog(pr))]);
+      out.push([name, gl.getProgramParameter(pr, gl.LINK_STATUS) ? 'ok' : (gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v) || gl.getProgramInfoLog(pr))]);
     }
     return out;
   }, { vs, jobs });
-  res.forEach(([n, r]) => console.log(n.padEnd(16), r));
+  res.forEach(([n, r]) => console.log(n.padEnd(22), r));
   await b.close();
   process.exit(res.every(([, r]) => r === 'ok') ? 0 : 1);
 })();

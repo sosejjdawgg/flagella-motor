@@ -29,7 +29,7 @@ data class Look(
     val textPlacement: TextPlacement = TextPlacement.BOTTOM_LEFT,
     // artwork
     val artOn: Boolean = false,
-    val artMode: Int = 1,          // Neon
+    val artMode: Int = 0,          // Grow
     val artFit: Float = 0f,        // 0 fill .. 1 fit
     val artAmount: Float = 1f,     // dry/wet of the mode
     val artTint: Float = 0f,       // 0 artwork colours .. 1 palette colours
@@ -38,6 +38,14 @@ data class Look(
     val artFill: Float = 0.12f,    // neon: picture left under the lines
     val artDetail: Float = 0.35f,  // neon: contour detail
     val artEnhance: Boolean = true,
+    // living modes (reaction-diffusion, fluid, particles)
+    val liveStyle: Float = 0.5f,   // RD pattern family / swirl size
+    val liveScale: Float = 0.5f,   // pattern / piece size (bigger = coarser, cheaper)
+    val liveSpeed: Float = 0.5f,
+    val liveHold: Float = 0.6f,    // how strongly the picture holds its shape
+    val liveFlow: Float = 0.4f,    // swirl / swim
+    val liveInvert: Boolean = false,
+    val touchPaint: Boolean = false,
 ) {
     fun toJson(catalog: Catalog): JSONObject = JSONObject().apply {
         put("scene", catalog.scenes[scene].id)
@@ -57,6 +65,8 @@ data class Look(
         put("artFit", artFit.toDouble()); put("artAmount", artAmount.toDouble()); put("artTint", artTint.toDouble())
         put("artBehind", artBehind.toDouble()); put("artLine", artLine.toDouble()); put("artFill", artFill.toDouble())
         put("artDetail", artDetail.toDouble()); put("artEnhance", artEnhance)
+        put("liveStyle", liveStyle.toDouble()); put("liveScale", liveScale.toDouble()); put("liveSpeed", liveSpeed.toDouble())
+        put("liveHold", liveHold.toDouble()); put("liveFlow", liveFlow.toDouble()); put("liveInvert", liveInvert)
     }
 
     companion object {
@@ -86,6 +96,12 @@ data class Look(
                 artFill = o.optDouble("artFill", d.artFill.toDouble()).toFloat(),
                 artDetail = o.optDouble("artDetail", d.artDetail.toDouble()).toFloat(),
                 artEnhance = o.optBoolean("artEnhance", true),
+                liveStyle = o.optDouble("liveStyle", d.liveStyle.toDouble()).toFloat(),
+                liveScale = o.optDouble("liveScale", d.liveScale.toDouble()).toFloat(),
+                liveSpeed = o.optDouble("liveSpeed", d.liveSpeed.toDouble()).toFloat(),
+                liveHold = o.optDouble("liveHold", d.liveHold.toDouble()).toFloat(),
+                liveFlow = o.optDouble("liveFlow", d.liveFlow.toDouble()).toFloat(),
+                liveInvert = o.optBoolean("liveInvert", false),
             )
         }
     }

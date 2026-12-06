@@ -11,10 +11,31 @@ This folder is self-contained so it can be moved to its own repository later.
 
 ![Artwork modes](docs/artwork.jpg)
 
+### Living modes: your art as a simulation
+
+![Shatter, Swarm, Grow and Coral on a logo](docs/living.jpg)
+
+The headline modes don't just filter the picture; they **run a simulation on it**. The image is the world the simulation lives in, the music is the force acting on it, and the sliders change the physics in real time. Everything runs on the GPU in half-float ping-pong textures (fragment shaders only, so any OpenGL ES 3.0 phone with half-float rendering can run it), with no per-frame CPU work.
+
+| Mode | Simulation | What the music does |
+|---|---|---|
+| **Grow** | Gray-Scott reaction-diffusion. The picture decides where the pattern can live (alpha for logos, brightness for photos), and the pattern is coloured with the picture's own colours | Kicks start new colonies, bass speeds growth (fresh growth glows hot), mids make the field swim along a curl flow, and the spectrum ripples out from the centre as a change in growth |
+| **Coral** | Reaction-diffusion fed by the picture's contours, so patterns creep out along the outlines | Bass feeds the contours harder; the rest is the same as Grow |
+| **Ink** | A velocity field plus advected dye; the picture itself is the dye, and it re-forms toward the original | Kicks tear vortex pairs into it, bass spins two slow whirlpools, mids stir it, and in the quiet it pulls back together |
+| **Smoke** | The same fluid; the picture's contours breathe out coloured smoke | Bass and kicks pump the emission |
+| **Shatter** | GPU particles, one textured tile per piece of the picture, spring-mounted to home | Kicks blast tiles out from an epicentre (they spin as they fly, with lit edges), bass breathes them outward, mids swirl them, the spectrum lifts each column like an equaliser, and they snap back together |
+| **Swarm** | The same particle engine with up to ~130k glowing points | Same forces, lighter particles: the picture dissolves into a murmuration and re-forms |
+
+Sliders (Art sheet → Living): **Pattern** (Cells, Coral, Maze, Holes, Worms), **Pattern / piece size**, **Speed**, **Hold to picture / Re-form / Snap back**, **Swim / Stir / Swirl**, **Swirl size** and **Picture underneath**, plus **Reseed / Reassemble**, **Grow in the gaps** (inverts the mask), and **Paint with finger**: drag to seed patterns, stir the fluid or push particles. While painting is on, use the bar to change mode.
+
+The particle renderer reads each particle straight from the state texture in the vertex shader (`gl_VertexID` → `texelFetch`) and draws it as a point sprite. Shatter's sprites sample their own rotated square of the image, so there are no vertex buffers and no CPU upload, whatever the particle count.
+
+### Adding art
+
 Tap the **Art** button and add your own image: an album cover, a photo, a drawing, or a transparent PNG logo. You can also share an image to Vibrations from any app.
 
 - **Up-res**: the image is enlarged to the output size with Catmull-Rom bicubic resampling, then an edge-preserving smooth and contrast-adaptive sharpening pass cleans it up. **Save image 2× / 4×** exports the enhanced PNG (up to 4096 px) to `Pictures/Vibrations`. This is classical image processing, not AI super-resolution, so it makes small images crisper but won't invent detail.
-- **Ten art modes** (swipe left/right to change):
+- **Ten filter modes** alongside the six living ones (swipe left/right to change):
   - **Neon**: the picture redrawn as glowing tubes along its contours, with light travelling through them and kicks flashing them.
   - **Breathe**, **Liquid**, **Ripple** and **Split**: the picture itself pushed, melted, rippled or channel-split by the music.
   - **Halftone** and **Print**: a printed dot screen, or a screen-print in palette inks.
@@ -79,7 +100,7 @@ node tools/render-previews.js out/ "scene=prism&palette=8&sym=6"  # specific loo
 node tools/compile-check.js                                      # compile-check every shader
 ```
 
-Art modes preview the same way. Point `PREVIEW_IMAGES` at a folder of test images and pass `art=<mode>&img=/ext/<file>`; `enhance`, `fit`, `amount`, `tint`, `behind`, `line`, `fill` and `detail` match the app's sliders:
+Art modes preview the same way (living modes are warmed up for `frames=` steps first; `style`, `lscale`, `speed`, `hold`, `flow` and `invert` match the Living sliders). Point `PREVIEW_IMAGES` at a folder of test images and pass `art=<mode>&img=/ext/<file>`; `enhance`, `fit`, `amount`, `tint`, `behind`, `line`, `fill` and `detail` match the app's sliders:
 
 ```bash
 PREVIEW_IMAGES=~/pics node tools/render-previews.js out/ "art=neon&img=/ext/cover.jpg&palette=8"
@@ -96,7 +117,8 @@ audio/   TrackPlayer (MediaExtractor → MediaCodec → AudioTrack), MicInput,
          AudioAnalyzer (2048-pt FFT, 32 log bands, auto-gain, spectral-flux kick detection,
          results kept on a timeline keyed by stream position), AudioRing (44.1 kHz stereo
          ring + resampler feeding the recorder, latency-compensated)
-gl/      VisualRenderer — scene and/or artwork (up-res → edge map → art mode) → feedback (crossfade + trails) → bloom (¼, ⅛) →
+gl/      LiveSim — reaction-diffusion, fluid and particle simulations on the artwork (live/*.frag, pfx.vert)
+         VisualRenderer — scene and/or artwork (up-res → edge map → art mode) → feedback (crossfade + trails) → bloom (¼, ⅛) →
          composite (tone map, grain/dither, text) → canvas → screen / encoder / PNG
 record/  ClipRecorder (Surface-input H.264 + AAC → MediaMuxer), MediaSaver (MediaStore)
 model/   Catalog (scenes/palettes JSON), Look/Output state, PresetStore
@@ -106,5 +128,7 @@ ui/      Line-drawn glyph buttons, chips, sliders and swatches (all views built 
 ## Status and known limitations
 
 - The APK builds, unit tests and lint pass, and every shader compiles and renders correctly in the WebGL2 harness. The app has **not yet been run on a physical device**. Recording, mic capture and GPU performance need a real-hardware pass.
+- Living modes are stateful simulations, so they don't repeat exactly: a loop clip made from them will have a visible seam where it wraps. Stable settings help (high Hold, low Swirl). Every other mode loops perfectly. In Shatter and Swarm, symmetry applies to the background but not to the particles.
+- Living modes need half-float render targets (`EXT_color_buffer_half_float`, which nearly every GLES 3 GPU has). Without them they fall back to Breathe.
 - Loop clips are video-only. Convert them to GIF with any tool, for example `ffmpeg -i loop.mp4 -vf "fps=24,scale=720:-1:flags=lanczos" loop.gif`.
 - Playback pauses when the app goes to the background. There is no background audio service.

@@ -48,7 +48,16 @@ class ArtStore(private val context: Context) {
             }
         }
         val argb = if (bmp.config == Bitmap.Config.ARGB_8888) bmp else bmp.copy(Bitmap.Config.ARGB_8888, false).also { bmp.recycle() }
-        return Loaded(argb, srcW, srcH, extractPalette(argb), argb.hasAlpha())
+        return Loaded(argb, srcW, srcH, extractPalette(argb), argb.hasAlpha() && hasTransparency(argb))
+    }
+
+    /** True when a real share of the picture is see-through (a logo), not just an unused alpha channel. */
+    private fun hasTransparency(b: Bitmap): Boolean {
+        val t = Bitmap.createScaledBitmap(b, 64, 64, false)
+        val px = IntArray(64 * 64)
+        t.getPixels(px, 0, 64, 0, 0, 64, 64)
+        if (t != b) t.recycle()
+        return px.count { Color.alpha(it) < 250 } > px.size / 50
     }
 
     /** k-means on a thumbnail → background (darkest, deepened), primary, secondary, highlight. */
