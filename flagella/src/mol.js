@@ -41,6 +41,9 @@ const PARTS = {
   cring:    ['#3a1800', '#843e00', '#d47016', '#ff9a2a', '#ffd49c'],   // its orange c-ring rotor
   stalk:    ['#062a30', '#145a62', '#2a96a2', '#3fc6d2', '#b6f6fa'],
   atp:      ['#2a1a00', '#7a4f00', '#f5b70a', '#ffd65a', '#ffffff'],
+  lyso:     ['#3a1e08', '#8a4a1c', '#e08a3a', '#ffc27a', '#fff0d6'],   // lysozyme: the enzyme burst, warm peach
+  lysoSite: ['#2a0a2a', '#5c1a5c', '#a84aa8', '#e08ae0', '#ffd6ff'],   // its active site, in the cleft
+  eps:      ['#0e2a08', '#2a5c14', '#5aa02a', '#a6e23a', '#e6ffb0'],   // biofilm sugar (EPS): the slime trail
 };
 const NAMES = Object.keys(PARTS), PI = {}; NAMES.forEach((n, i) => { PI[n] = i; });
 const RAMP = NAMES.map((n) => PARTS[n].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]));
@@ -325,6 +328,28 @@ export function cRingUnit() {
   sp(0, 5.6, 2.3, 'fliG', 3); sp(2.4, 6.6, 1.5, 'fliG', 4);                                 // FliG, and its torque helix: the tooth
   return m.done();
 }
+
+/** lysozyme: two lobes either side of a deep cleft where the sugar chain it cuts lies. About 4.5 nm */
+export function lysozyme() {
+  const m = new Model();
+  m.blob(-1.1, 0.2, 0, 1.6, 1.9, 1.6, 9, 1.0, 'lyso', 1, 0, 0, 1, 11);          // alpha domain
+  m.blob(1.3, -0.3, 0.2, 1.3, 1.6, 1.4, 7, 0.95, 'lyso', 1, 0, 0, 1, 12);       // beta domain
+  m.blob(0.1, 0.4, -1.2, 0.5, 0.7, 0.4, 3, 0.55, 'lysoSite', 1, 0, 0, 1, 13);   // the active site, glimpsed in the cleft
+  return m.done();
+}
+/** a strand of biofilm sugar: a branching chain of glucose rings, about 9 nm long */
+export function epsStrand(seed = 1) {
+  const m = new Model(), sub = ++m.sub;
+  let x = -4.5, y = 0, z = 0;
+  for (let i = 0; i < 9; i++) {
+    m.s(x, y, z, 0.75, 'eps', sub + (i & 1), 1);
+    if (rnd(seed * 31 + i) < 0.3) m.s(x + 0.3, y + 1.2, z + 0.4, 0.6, 'eps', sub + 2, 1);   // a side branch
+    x += 1.05; y += (rnd(seed * 17 + i) - 0.5) * 1.1; z += (rnd(seed * 13 + i) - 0.5) * 1.1;
+  }
+  return m.done();
+}
+/** a single glowing particle (a proton: in water, really H3O+) */
+export function particle(part = 'proton', r = 1) { return new Model().s(0, 0, 0, r, part, 1).done(); }
 
 // ---- animated extras ------------------------------------------------------------------------------------------
 /** protons pouring down through each stator's channel (they are what drives it) */

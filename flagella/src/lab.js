@@ -3,7 +3,7 @@
 import { COLORS, VIEW } from './config.js';
 import { ctx, rect, box, text, textO, wrap } from './gfx.js';
 import { stick } from './platform.js';
-import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
+import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W;
 const REAL = 2 * Math.PI * 100;          // a real E. coli motor: about 100 turns a second, in radians a second
@@ -54,7 +54,7 @@ const SPECS = [
   { tab: 'MOTOR', name: 'BACTERIAL FLAGELLAR MOTOR', scale: 2.4, cy: 0.66, pitch: 0.16,
     state: ['CCW: SWIMMING STRAIGHT', 'CW: TUMBLING'],
     facts: [
-      'THE C-RING: 34 COPIES EACH OF FLIG, FLIM AND FLIN. IT IS THE ROTOR, 45 NM ACROSS.',
+      'THE C-RING: 34 FLIG, 34 FLIM AND ABOUT 100 FLIN. IT IS THE ROTOR, 45 NM ACROSS.',
       'AROUND IT, 11 STATORS. EACH IS FIVE MOTA AROUND TWO MOTB, BOLTED TO THE CELL WALL.',
       'PROTONS FALLING THROUGH EACH STATOR TURN ITS MOTA RING, WHICH PUSHES THE C-RING LIKE A GEAR.',
       'THE ROD SPINS INSIDE THE P AND L RINGS: BEARINGS IN THE CELL WALL AND THE OUTER MEMBRANE.',
@@ -185,7 +185,7 @@ export function labScreen(ui, t, H) {
 }
 
 // ---- baked sprites for the game -------------------------------------------------------------------------------
-export const MOLSPR = { synthase: null, stator: new Map(), unit: null };
+export const MOLSPR = { synthase: null, stator: new Map(), unit: null, lyso: null, eps: null, proton: new Map(), motA: null };
 /** ATP synthase towers: 24 frames of a tall-stalked synthase, laid over the plinth of the old sprite so the beam,
  *  hit box and lamp position all stay where they were. lampY: the lamp's y in the sprite; base: the plinth sprite */
 export function bakeSynthase(base, lampY) {
@@ -223,5 +223,64 @@ export function drawHoop(x, y, r, t) {
   for (let i = 0; i < n; i++) {
     const a = spin + i / n * 6.283, f = fr[((((a / 6.283) * 8) | 0) % 8 + 8) % 8];
     ctx.drawImage(f, Math.round(x + Math.cos(a) * r - 7), Math.round(y + Math.sin(a) * r - 8));
+  }
+}
+
+// ---- the other weapons: molecular clouds ----------------------------------------------------------------------
+const hsh = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
+function molSprites() {
+  if (MOLSPR.lyso) return;
+  const tumble = { cx: 8, cy: 8, scale: 2.1, yaw: 0, pitch: 0.7, edge: 2, ao: 0.9, fog: 0 };
+  MOLSPR.lyso = bake(lysozyme(), 16, 16, tumble, 12);                                                // 12 tumbling frames
+  MOLSPR.eps = [1, 2, 3].map((seed) => bake(epsStrand(seed), 24, 18, { cx: 12, cy: 9, scale: 2.1, yaw: 0, pitch: 0.5, edge: 2, ao: 0.9, fog: 0, minR: 1.2 }, 8));
+  MOLSPR.motA = bake(statorGear({ bare: true }), 14, 14, { cx: 7, cy: 7, scale: 0.9, yaw: 0, pitch: 0.8, edge: 2, ao: 0.9, fog: 0, minR: 1.1 }, 6);
+}
+/** a glowing proton sprite of radius r pixels */
+function protonSprite(r) {
+  const key = Math.max(1, Math.min(6, Math.round(r)));
+  let c = MOLSPR.proton.get(key);
+  if (!c) { const s = key * 2 + 4; c = bake(particle('proton', 1), s, s, { cx: s / 2, cy: s / 2, scale: key, yaw: 0, pitch: 0, glowNoEdge: false }, 1)[0]; MOLSPR.proton.set(key, c); }
+  return c;
+}
+/** LYSOZYME BURST: a cloud of tumbling lysozyme. density 0..1 (it thins out as it fades) */
+export function drawLysoCloud(x, y, r, id, t, density) {
+  molSprites();
+  const n = Math.min(46, Math.max(4, Math.round(r * r / 55 * density))), fr = MOLSPR.lyso;
+  for (let k = 0; k < n; k++) {
+    const a = hsh(id * 131 + k) * 6.283, d = Math.sqrt(hsh(id * 71 + k * 3)) * (r - 5), wob = t * (1.5 + hsh(k * 7 + id) * 2);
+    const px = x + Math.cos(a + wob * 0.15) * d, py = y + Math.sin(a + wob * 0.15) * d;
+    ctx.drawImage(fr[((wob * 4 + k * 5) | 0) % 12], Math.round(px - 8), Math.round(py - 8));
+  }
+}
+/** a stator popping: its MotA subunits fly apart */
+export function drawStatorPop(x, y, r, id, age) {
+  molSprites();
+  for (let k = 0; k < 5; k++) {
+    const a = k * 1.257 + id, d = 3 + age * 70;
+    ctx.drawImage(MOLSPR.motA[(k + ((age * 20) | 0)) % 6], Math.round(x + Math.cos(a) * d - 7), Math.round(y + Math.sin(a) * d - 7));
+  }
+}
+/** SLIME TRAIL: a patch of biofilm sugar, strands tangled together */
+export function drawSlime(x, y, r, id, t, density) {
+  molSprites();
+  const n = Math.min(14, Math.max(2, Math.round(r * r / 70 * density)));
+  for (let k = 0; k < n; k++) {
+    const a = hsh(id * 97 + k) * 6.283, d = Math.sqrt(hsh(id * 53 + k)) * (r - 6), set = MOLSPR.eps[(id + k) % 3];
+    ctx.drawImage(set[((t * 3 + k * 3) | 0) % 8], Math.round(x + Math.cos(a) * d - 12), Math.round(y + Math.sin(a) * d - 9));
+  }
+}
+/** PROTON PULSE: an expanding shell of protons, a ring of big ones and a haze of small ones inside */
+export function drawPulse(x, y, r, id, thin) {
+  const n = Math.max(20, (r * 0.45) | 0), big = protonSprite(3.5), small = protonSprite(1.6);
+  for (let k = 0; k < n; k++) {
+    const a = k / n * 6.283 + id;
+    ctx.drawImage(big, Math.round(x + Math.cos(a) * r - big.width / 2), Math.round(y + Math.sin(a) * r - big.height / 2));
+  }
+  if (r < 150) {
+    const m = Math.min(60, (r * r / (thin ? 260 : 120)) | 0);
+    for (let k = 0; k < m; k++) {
+      const a = hsh(id * 13 + k) * 6.283, d = (0.35 + hsh(id * 29 + k) * 0.6) * (r - 6);
+      ctx.drawImage(small, Math.round(x + Math.cos(a) * d - small.width / 2), Math.round(y + Math.sin(a) * d - small.height / 2));
+    }
   }
 }

@@ -2,7 +2,7 @@
 import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
-import { MOLSPR, statorFrames, drawHoop } from './lab.js';
+import { MOLSPR, statorFrames, drawHoop, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
 import { drawBoss, drawBossTop, bossHud } from './boss.js';
@@ -129,20 +129,21 @@ function drawClouds() {
   for (let i = 0; i < clouds.n; i++) {
     const c = clouds.items[i], y = sy(c.wy), t = c.age / c.life;
     if (c.kind === 'nova') {
-      const n = Math.max(20, (c.r * 0.55) | 0);
-      ctx.fillStyle = FG;
-      for (let k = 0; k < n; k++) {
-        const a = k / n * 6.283 + c.id;
-        ctx.fillRect(Math.round(c.x + Math.cos(a) * c.r) - 3, Math.round(y + Math.sin(a) * c.r) - 3, 6, 6);
-        if (k & 1) ctx.fillRect(Math.round(c.x + Math.cos(a + 0.1) * c.r * 0.86) - 1, Math.round(y + Math.sin(a + 0.1) * c.r * 0.86) - 1, 3, 3);
-      }
-      if (c.r < 150) drawDisc(c.x, y, c.r - 6, t < 0.6 ? 1 : 2);        // billows out as a thick cloud, then thins
+      if (c.r < 150) drawDisc(c.x, y, c.r - 6, 2);                     // a faint dither keeps the hit area readable
+      drawPulse(c.x, y, c.r, c.id, t >= 0.6);                            // an expanding shell of protons, thinning as it goes
       continue;
     }
     if (y < -c.r || y > VH + c.r) continue;
     if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) drawHoop(c.x, y, c.r, G.t); continue; }      // a C-ring of FliG/M/N subunits, turning
     const sea = G.seaF > 0.5;                                        // at sea, lighter clouds: you can see the fight through them
-    drawDisc(c.x, y, c.r, (c.kind === 'puff' || c.kind === 'poof') ? (t < 0.1 ? (sea ? 1 : 0) : t < (sea ? 0.25 : 0.7) ? 1 : 2) : (t < (sea ? 0.3 : 0.65) ? 1 : 2));
+    if (c.kind === 'poof') { drawDisc(c.x, y, c.r, 2); drawStatorPop(c.x, y, c.r, c.id, c.age); continue; }
+    if (c.kind === 'puff') {                                         // a burst of lysozyme, tumbling, thinning as it fades
+      if (t < 0.1 && !sea) drawDisc(c.x, y, c.r, 3);
+      drawLysoCloud(c.x, y, c.r, c.id, G.t, t < (sea ? 0.25 : 0.7) ? 1 : 0.45);
+      continue;
+    }
+    if (t >= (sea ? 0.3 : 0.65)) drawDisc(c.x, y, c.r, 2);           // slime: a tangle of biofilm sugar over a faint wash
+    drawSlime(c.x, y, c.r, c.id, G.t, t < (sea ? 0.3 : 0.65) ? 1 : 0.5);
   }
 }
 // lighthouses: a fixed beam from each one points the way to the next (never explained: you work it out)
