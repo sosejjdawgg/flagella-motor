@@ -28,6 +28,7 @@ For link previews on social media, change `og:image` in `index.html` to the abso
 | `src/platform.js` | Save data (localStorage), synthesised sound, touch / keyboard / tilt input |
 | `marketing/` | itch.io kit: page copy (`itch-page.md`), cover / banner / social images, screenshots, upload zip. Regenerate images with `node tools/marketing.cjs` |
 | `flagella/` | **Flagella**, a standalone fork about molecules and the bacterial flagellar motor. Its own source, page, music, save and build; nothing outside it is needed. See `flagella/README.md` |
+| `docs/flagella/` | Flagella's website (built from `flagella/site/` by `flagella/tools/build_site.cjs`): a long-read on the flagellar motor with live figures, plus the game at `play/` |
 | `tools/` | Headless Playwright scripts: `balance.cjs` (invulnerable bot logs the power curve), `screens.cjs` (screenshots, `og.png`, `icon.png`), `shots.cjs` (smoke test) |
 
 Debug URL flags: `?bot=1` autoplay, `&god=1` no death, `&fast=8` time multiplier.

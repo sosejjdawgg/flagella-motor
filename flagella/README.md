@@ -71,6 +71,24 @@ Everything the player sees is new. This table is the key:
 Removed: every name, likeness, joke and political reference from the original, the opening track (a cover of a
 commercial song), the share text and the parody notice. The two CC-BY chiptunes stay, credited in Settings.
 
+## The website (site/)
+
+A long-read about the flagellar motor, with live figures drawn by the same renderer. Sections:
+- a hero motor;
+- a numbered anatomy figure you can drag to turn, with a deeper cutaway;
+- the stator;
+- the switch, with an "Add CheY-P" button;
+- self-assembly;
+- ATP synthase;
+- the motor in numbers;
+- further reading.
+
+The game gets one quiet line near the end.
+
+Build it with `node flagella/tools/bundle.cjs && node flagella/tools/build_site.cjs`. That writes `docs/flagella/`, which
+GitHub Pages serves at `/flagella/`, with the game at `/flagella/play/`. Figures render only while on screen, and
+respect reduced-motion. To remove Flagella completely, delete both `flagella/` and `docs/flagella/`.
+
 ## The molecular renderer (src/mol.js, src/lab.js)
 
 The motors are not sprites. They are built sphere by sphere, at roughly real size in nanometres, and drawn every
@@ -127,7 +145,11 @@ frame by a small software renderer written for pixel art. It follows David Goods
   - ATP synthase towers are 24 turning frames laid over the old plinth, so the beam and lamp position are
     unchanged;
   - Stator Ring orbs are MotA crowns spinning on their axles;
-  - C-ring hoops are rings of real FliG/FliM/FliN subunits, turning.
+  - C-ring hoops are rings of real FliG/FliM/FliN subunits, turning;
+  - Lysozyme Burst is a cloud of tumbling lysozyme, two lobes and a cleft;
+  - Slime Trail is tangled strands of biofilm sugar;
+  - Proton Pulse is an expanding shell of glowing protons;
+  - a popped stator throws its five MotA subunits apart.
 
 **Cost:** about 10 to 30 ms for a full-screen render. Live views re-render at most every 45 ms, and drop to half
 resolution on slow devices.
@@ -148,8 +170,6 @@ resolution on slow devices.
 
 - **The motor as the mechanic.** The reel's chapter 6 suggests the real hook, which the MOTOR LAB now shows: a
   **reverse** button. In game, the cell would tumble and pick a new heading.
-- **Weapon visuals.** The stator orbs and C-ring hoops are now molecular. The enzyme cloud and slime trail are still
-  white dither.
 - **Bosses for synthase 2 and 3**, again homages to retro games, picked from the reel:
   - fatty acid synthase as a *Tetris*-like assembly line;
   - a *Breakout* jumbo phage that you break by bouncing protons;

@@ -1,0 +1,406 @@
+// Molecular machines, built atom-cluster by atom-cluster and drawn the way David Goodsell's "Illustrate" draws
+// proteins, but in pixel art.
+//
+//   1. Every atom cluster is a sphere, rasterised into a depth buffer (plus which sphere won each pixel).
+//   2. Outlines come from that buffer, not from geometry: a black line wherever depth jumps (silhouettes), and a
+//      darker line wherever two different protein subunits touch, so every subunit of a ring reads on its own.
+//   3. Screen-space ambient occlusion: a pixel with nearer neighbours around it sits in a crevice and goes darker.
+//      That is what brings out the nooks: the grooves between C-ring subunits, the slot under each stator.
+//   4. Colour is never blended. Each part has a five-tone ramp (picked from the molecular-motor reel), and the
+//      light level is snapped to it through a 4x4 Bayer dither, so it sits with the rest of the game's pixels.
+//
+// Models are point lists in nanometres (roughly to scale, from cryo-EM structures: a 34-subunit C-ring 45 nm
+// across, 11 MotA5B2 stators, the rod, P and L rings, hook and filament). Parts flagged as rotor turn with the
+// motor; a stator's MotA ring turns about its own MotB axis the other way, like a gear on the C-ring.
+import { COLORS } from './config.js';
+
+// ---- parts and their ramps (dark -> light) ------------------------------------------------------------------
+const PARTS = {
+  filament: ['#3a2400', '#7a4f00', '#c88a00', '#f5b70a', '#ffe68a'],   // FliC, flagellin gold
+  hook:     ['#2a1e16', '#54402f', '#86684f', '#b8977a', '#e8cdb2'],   // FlgE
+  rod:      ['#33291a', '#66583a', '#a08c5c', '#d4bf88', '#fff2c4'],
+  pring:    ['#0c2a12', '#1d5428', '#38883a', '#6fc052', '#c2ec86'],   // FlgI, in the cell wall
+  lring:    ['#10301a', '#236036', '#3f9a50', '#7ad07a', '#ccf6b4'],   // FlgH, in the outer membrane
+  ms:       ['#2a1838', '#523470', '#8458a8', '#b888dc', '#ecc8ff'],   // FliF
+  fliG:     ['#161c48', '#2c3c88', '#4a6ccc', '#86a4ff', '#d0dcff'],   // the C-ring's top: the gear teeth
+  fliM:     ['#3a1600', '#843a00', '#d46c16', '#ffa436', '#ffdc9c'],
+  fliN:     ['#3a0808', '#741212', '#c42626', '#ff584a', '#ffb0a2'],
+  export:   ['#3a0004', '#7c000e', '#cc0e28', '#ff4c5c', '#ffc0c8'],   // FlhA, FliI: the red core
+  motA:     ['#3a0828', '#76124c', '#c4287c', '#ff5cb2', '#ffc2e4'],   // the stators: pink
+  motB:     ['#26263a', '#4c4c6a', '#7c7ca2', '#aeaed2', '#e6e6ff'],
+  imHead:   ['#082830', '#1c5864', '#3a96a6', '#7ee6f0', '#d0ffff'],   // inner membrane: pale cyan
+  tail:     ['#0e1216', '#1c242a', '#323e46', '#4e5c66', '#76868f'],
+  omHead:   ['#182805', '#3a5810', '#7a9c20', '#c4ee48', '#eeffae'],   // outer membrane: lime
+  pg:       ['#261e00', '#56460e', '#9a862c', '#d4bc5c', '#fff09c'],   // peptidoglycan mesh
+  lps:      ['#182000', '#3a4c0a', '#78881a', '#b4cc3e', '#e4ff96'],   // the sugar fringe
+  proton:   ['#06465e', '#1696c6', '#4fe3ff', '#b2f8ff', '#ffffff'],
+  cheY:     ['#0c3a18', '#1c742c', '#38ba4a', '#8cff8c', '#e0ffe0'],   // CheY-P: the reverse signal
+  alpha:    ['#2a2440', '#544a80', '#8a7cc0', '#bfaee8', '#ece4ff'],   // ATP synthase head: alpha lavender...
+  beta:     ['#0c1c46', '#1c3c88', '#3462cc', '#5f90f0', '#b6d0ff'],   // ...beta blue
+  gamma:    ['#3a2400', '#7a4f00', '#c88a00', '#f5b70a', '#ffe68a'],
+  cring:    ['#3a1800', '#843e00', '#d47016', '#ff9a2a', '#ffd49c'],   // its orange c-ring rotor
+  stalk:    ['#062a30', '#145a62', '#2a96a2', '#3fc6d2', '#b6f6fa'],
+  atp:      ['#2a1a00', '#7a4f00', '#f5b70a', '#ffd65a', '#ffffff'],
+  lyso:     ['#3a1e08', '#8a4a1c', '#e08a3a', '#ffc27a', '#fff0d6'],   // lysozyme: the enzyme burst, warm peach
+  lysoSite: ['#2a0a2a', '#5c1a5c', '#a84aa8', '#e08ae0', '#ffd6ff'],   // its active site, in the cleft
+  eps:      ['#0e2a08', '#2a5c14', '#5aa02a', '#a6e23a', '#e6ffb0'],   // biofilm sugar (EPS): the slime trail
+};
+const NAMES = Object.keys(PARTS), PI = {}; NAMES.forEach((n, i) => { PI[n] = i; });
+const RAMP = NAMES.map((n) => PARTS[n].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]));
+const GLOW = new Uint8Array(NAMES.length); for (const n of ['proton', 'cheY', 'atp']) GLOW[PI[n]] = 1;
+// what a cutaway removes: 1 = the envelope (membranes, wall, sugar), 2 = rings (only with o.cutRings)
+const CUT = new Uint8Array(NAMES.length);
+for (const n of ['imHead', 'tail', 'omHead', 'pg', 'lps']) CUT[PI[n]] = 1;
+for (const n of ['ms', 'fliG', 'fliM', 'fliN', 'pring', 'lring', 'alpha', 'beta', 'cring']) CUT[PI[n]] = 2;
+const SWITCH = new Uint8Array(NAMES.length); for (const n of ['fliG', 'fliM', 'fliN', 'cheY']) SWITCH[PI[n]] = 1;   // the C-ring widens when it switches
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+// ---- a model: flat arrays of spheres -------------------------------------------------------------------------
+// spin 0: fixed. 1: turns with the rotor about the y axis. 2: turns about its own axis (cx, cz) at k x the rotor.
+const F = 10;
+export class Model {
+  constructor() { this.a = []; this.n = 0; this.anchors = {}; this.sub = 0; }
+  /** add one sphere */
+  s(x, y, z, r, part, sub, spin = 0, cx = 0, cz = 0, k = 1) { this.a.push(x, y, z, r, PI[part], sub, spin, cx, cz, k); this.n++; return this; }
+  /** a protein: a lumpy cluster of n spheres in an ellipsoid (rx, ry, rz) about (x, y, z) */
+  blob(x, y, z, rx, ry, rz, n, ar, part, spin = 0, cx = 0, cz = 0, k = 1, seed = 1) {
+    const sub = ++this.sub;
+    for (let i = 0; i < n; i++) {
+      const u = rnd(seed * 97 + i * 3) * 2 - 1, v = rnd(seed * 89 + i * 7 + 1) * 6.283, w = Math.cbrt(rnd(seed * 83 + i * 11 + 2)) * 0.85;
+      const q = Math.sqrt(1 - u * u);
+      this.s(x + rx * w * q * Math.cos(v), y + ry * w * u, z + rz * w * q * Math.sin(v), ar * (0.8 + rnd(seed * 71 + i) * 0.4), part, sub, spin, cx, cz, k);
+    }
+    return sub;
+  }
+  /** freeze into typed arrays */
+  done() {
+    const n = this.n, a = this.a;
+    this.X = new Float32Array(n); this.Y = new Float32Array(n); this.Z = new Float32Array(n); this.R = new Float32Array(n);
+    this.P = new Uint8Array(n); this.S = new Int32Array(n); this.SP = new Uint8Array(n); this.CX = new Float32Array(n); this.CZ = new Float32Array(n); this.K = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const o = i * F; this.X[i] = a[o]; this.Y[i] = a[o + 1]; this.Z[i] = a[o + 2]; this.R[i] = a[o + 3]; this.P[i] = a[o + 4];
+      this.S[i] = a[o + 5]; this.SP[i] = a[o + 6]; this.CX[i] = a[o + 7]; this.CZ[i] = a[o + 8]; this.K[i] = a[o + 9];
+    }
+    this.a = null; return this;
+  }
+}
+/** a few spheres that change every frame (protons, CheY): same layout, reused without allocating */
+export class Dyn {
+  constructor(cap = 256) { this.n = 0; this.X = new Float32Array(cap); this.Y = new Float32Array(cap); this.Z = new Float32Array(cap); this.R = new Float32Array(cap); this.P = new Uint8Array(cap); this.S = new Int32Array(cap); this.SP = new Uint8Array(cap); this.CX = new Float32Array(cap); this.CZ = new Float32Array(cap); this.K = new Float32Array(cap); this.cap = cap; }
+  clear() { this.n = 0; return this; }
+  s(x, y, z, r, part, sub, spin = 0) { if (this.n >= this.cap) return this; const i = this.n++; this.X[i] = x; this.Y[i] = y; this.Z[i] = z; this.R[i] = r; this.P[i] = PI[part]; this.S[i] = sub; this.SP[i] = spin; this.CX[i] = 0; this.CZ[i] = 0; this.K[i] = 1; return this; }
+}
+function rnd(n) { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; }
+
+// ---- the renderer --------------------------------------------------------------------------------------------
+/** one off-screen view with its own buffers. draw() returns its canvas (transparent where there's nothing) */
+export class View {
+  constructor(w, h) { this.size(w, h); }
+  size(w, h) {
+    w = Math.max(1, w | 0); h = Math.max(1, h | 0);
+    if (w === this.w && h === this.h) return;
+    this.w = w; this.h = h;
+    this.c = document.createElement('canvas'); this.c.width = w; this.c.height = h; this.g = this.c.getContext('2d');
+    this.img = this.g.createImageData(w, h); this.zb = new Float32Array(w * h); this.ib = new Int32Array(w * h); this.sb = new Float32Array(w * h);
+    this.pb = new Uint8Array(w * h); this.ub = new Int32Array(w * h);
+  }
+  /** camera: o = { cx, cy (screen px of the model origin), scale (px per nm), yaw, pitch, angle (rotor),
+   *  cut (depth: membranes nearer than this are gone), cutRings (rings too), wedge (only cut right of this x: a quarter wedge),
+   *  envDim (push the envelope back by n tones), sAngle (stators: they keep turning one way when the rotor reverses),
+   *  switch (0..1: the C-ring's switch to clockwise, it widens), ao, aoT, edge, fog } */
+  project(x, y, z, o, spin = 0) {
+    if (spin === 1) { const c = Math.cos(o.angle), s = Math.sin(o.angle), nx = x * c + z * s; z = -x * s + z * c; x = nx; }
+    const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    const cp = Math.cos(o.pitch), sp = Math.sin(o.pitch);
+    return [o.cx + x1 * o.scale, o.cy - (y * cp + z1 * sp) * o.scale, z1 * cp - y * sp, z1];
+  }
+  draw(models, o) {
+    const { w, h, zb, ib, sb, pb, ub } = this, D = this.img.data;
+    zb.fill(1e9); ib.fill(-1);
+    const cyw = Math.cos(o.yaw), syw = Math.sin(o.yaw), cp = Math.cos(o.pitch), sp = Math.sin(o.pitch), s = o.scale;
+    const ca = Math.cos(o.angle), sa = Math.sin(o.angle), sAng = o.sAngle === undefined ? o.angle : o.sAngle, sw = 1 + (o.switch || 0) * 0.07;
+    let dmin = 1e9, dmax = -1e9;
+    const minR = o.minR || 0;                                       // tiny sprites: no sphere smaller than this many pixels
+    const base = 0;
+    for (let mi = 0; mi < models.length; mi++) {
+      const m = models[mi]; if (!m || !m.n) continue;
+      const { X, Y, Z, R, P, S, SP, CX, CZ, K } = m;
+      for (let i = 0; i < m.n; i++) {
+        let x = X[i], y = Y[i], z = Z[i];
+        const spin = SP[i];
+        if (spin === 1) { const nx = x * ca + z * sa; z = -x * sa + z * ca; x = nx; if (sw !== 1 && SWITCH[P[i]]) { x *= sw; z *= sw; } }
+        else if (spin === 2) { const a = (K[i] < 0 ? sAng : o.angle) * K[i], c = Math.cos(a), sn = Math.sin(a), dx = x - CX[i], dz = z - CZ[i]; x = CX[i] + dx * c + dz * sn; z = CZ[i] - dx * sn + dz * c; }
+        const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
+        const cu = CUT[P[i]];
+        if (o.cut !== undefined && cu && (cu === 1 || o.cutRings) && z1 < o.cut && (o.wedge === undefined || x1 > o.wedge)) continue;   // cutaway: the front half (or a front quarter wedge) of every ring and membrane is gone
+        const sx = o.cx + x1 * s, sY = o.cy - (y * cp + z1 * sp) * s, d = z1 * cp - y * sp, r = R[i], pr = Math.max(minR, r * s);
+        if (sx + pr < 0 || sx - pr >= w || sY + pr < 0 || sY - pr >= h) continue;
+        if (d < dmin) dmin = d; if (d > dmax) dmax = d;
+        const id = base + i, part = P[i], sub = S[i] + mi * 1000000;
+        if (pr < 0.75) {                                            // smaller than a pixel: one pixel
+          const px = sx | 0, py = sY | 0; if (px < 0 || py < 0 || px >= w || py >= h) continue;
+          const k = py * w + px; if (d < zb[k]) { zb[k] = d; ib[k] = id; sb[k] = 0.6; pb[k] = part; ub[k] = sub; }
+          continue;
+        }
+        const inv = 1 / pr, x0 = Math.max(0, Math.floor(sx - pr)), x9 = Math.min(w - 1, Math.ceil(sx + pr)), y0 = Math.max(0, Math.floor(sY - pr)), y9 = Math.min(h - 1, Math.ceil(sY + pr));
+        for (let py = y0; py <= y9; py++) {
+          const dy = (py + 0.5 - sY) * inv, dy2 = dy * dy; if (dy2 > 1) continue;
+          let k = py * w + x0;
+          for (let px = x0; px <= x9; px++, k++) {
+            const dx = (px + 0.5 - sx) * inv, q = dx * dx + dy2; if (q > 1) continue;
+            const nz = Math.sqrt(1 - q), dd = d - nz * r;
+            if (dd < zb[k]) { zb[k] = dd; ib[k] = id; sb[k] = -dx * 0.42 - dy * 0.5 + nz * 0.78; pb[k] = part; ub[k] = sub; }   // light from the upper left, in front
+          }
+        }
+      }
+    }
+    // ---- post: outlines, ambient occlusion, ramps, dither ----
+    const T = o.edge || 2.2, aoT = o.aoT || 1.6, aoR = Math.max(2, Math.round((o.ao || 2.6) * s)), fog = o.fog === undefined ? 0.35 : o.fog, span = Math.max(1, dmax - dmin);
+    const envDim = o.envDim || 0, q7 = aoR * 0.7 | 0, OX = [aoR, -aoR, 0, 0, q7, -q7, q7, -q7], OY = [0, 0, aoR, -aoR, q7, q7, -q7, -q7];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = y * w + x, p4 = k * 4, id = ib[k];
+      if (id < 0) { D[p4 + 3] = 0; continue; }
+      const d = zb[k], part = pb[k], sub = ub[k], glow = GLOW[part];
+      let edge = false, seam = false;
+      for (let n = 0; n < 4; n++) {
+        const nx = n === 0 ? x - 1 : n === 1 ? x + 1 : x, ny = n === 2 ? y - 1 : n === 3 ? y + 1 : y;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) { edge = true; break; }
+        const kk = ny * w + nx;
+        if (ib[kk] < 0 || zb[kk] > d + T) { edge = true; break; }
+        if (ub[kk] !== sub && zb[kk] > d - 0.3) seam = true;
+      }
+      let v;
+      if (glow) v = 0.78 + sb[k] * 0.3;
+      else {
+        let occ = 0;
+        for (let n = 0; n < 8; n++) { const ax = x + OX[n], ay = y + OY[n]; if (ax < 0 || ay < 0 || ax >= w || ay >= h) continue; const kk = ay * w + ax; if (ib[kk] >= 0 && zb[kk] < d - aoT) occ++; }
+        v = 0.34 + sb[k] * 0.62 - occ * 0.075 - fog * (d - dmin) / span;
+      }
+      let lvl = Math.floor(v * 5 + BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5);
+      if (seam && !glow) lvl -= 2;
+      if (envDim && CUT[part] === 1) lvl -= envDim;
+      lvl = lvl < 0 ? 0 : lvl > 4 ? 4 : lvl;
+      if (edge && !(glow && o.glowNoEdge)) { D[p4] = 0; D[p4 + 1] = 0; D[p4 + 2] = 0; D[p4 + 3] = 255; continue; }
+      const c = RAMP[part][lvl];
+      D[p4] = c[0]; D[p4 + 1] = c[1]; D[p4 + 2] = c[2]; D[p4 + 3] = 255;
+    }
+    this.g.putImageData(this.img, 0, 0);
+    return this.c;
+  }
+}
+
+// ---- builders ------------------------------------------------------------------------------------------------
+/** a lipid bilayer disc (heads, tails, heads) at height y, radius R, with holes where things pass through */
+function bilayer(m, y, R, head, holes, half = 2.6, step = 2.7) {
+  const sub = ++m.sub, tsub = ++m.sub;
+  for (let gz = -R; gz <= R; gz += step * 0.866) {
+    const row = Math.round(gz / (step * 0.866));
+    for (let gx = -R + ((row & 1) ? step / 2 : 0); gx <= R; gx += step) {
+      const r = Math.hypot(gx, gz); if (r > R) continue;
+      let hit = false; for (const [hx, hz, hr] of holes) if (Math.hypot(gx - hx, gz - hz) < hr) { hit = true; break; }
+      if (hit) continue;
+      const j = rnd(row * 131 + Math.round(gx * 7));
+      m.s(gx + j * 0.6, y + half + j * 0.4, gz, 1.35, head, sub);
+      m.s(gx - j * 0.6, y - half - j * 0.4, gz, 1.35, typeof head === 'string' && head === 'omHead' ? 'imHead' : head, sub);
+      if (((row + Math.round(gx)) & 1) === 0) { m.s(gx, y + 0.9, gz, 0.95, 'tail', tsub); m.s(gx, y - 0.9, gz, 0.95, 'tail', tsub); }
+    }
+  }
+}
+/** call fn for n subunits round a ring: fn(i, cos, sin, angle) */
+function ring(n, fn, phase = 0) { for (let i = 0; i < n; i++) { const a = phase + i / n * Math.PI * 2; fn(i, Math.cos(a), Math.sin(a), a); } }
+
+/** The bacterial flagellar motor in its envelope. y = 0 is the inner membrane; +y points out of the cell.
+ *  opts: { envelope (membranes, wall, sugar fringe), filament (length in nm), R (membrane radius) } */
+export function flagellarMotor(opts = {}) {
+  const m = new Model(), env = opts.envelope !== false, R = opts.R || 46, fil = opts.filament === undefined ? 150 : opts.filament;
+  const STATORS = 11, SR = 26.5;
+  // C-ring (FliG / FliM / FliN), 34 copies: a bell hanging under the membrane, the rotor's big wheel
+  ring(34, (i, c, s) => {
+    m.blob(c * 22.5, -16.5, s * 22.5, 1.9, 2.4, 1.9, 5, 1.55, 'fliN', 1, 0, 0, 1, 1000 + i);
+    m.blob(c * 21.5, -10.5, s * 21.5, 1.8, 3.0, 1.8, 6, 1.6, 'fliM', 1, 0, 0, 1, 2000 + i);
+    m.blob(c * 21.0, -4.6, s * 21.0, 1.7, 1.6, 1.7, 4, 1.45, 'fliG', 1, 0, 0, 1, 3000 + i);
+    m.blob(c * 23.4, -3.8, s * 23.4, 1.1, 1.0, 1.1, 2, 1.1, 'fliG', 1, 0, 0, 1, 3500 + i);   // the torque helix: what the stators push on
+  });
+  // MS-ring (FliF), 34 copies, set in the inner membrane: the rotor's mounting plate
+  ring(34, (i, c, s) => {
+    const sub = ++m.sub;
+    for (const [r, y, ar] of [[7, 1.2, 1.4], [10, 0.4, 1.5], [13, -0.4, 1.5], [16, -1.6, 1.3], [10, 3.4, 1.3]]) m.s(c * r, y, s * r, ar, 'ms', sub, 1);
+  }, 0.05);
+  // the rod: a driveshaft up through the periplasm, a hollow helical stack
+  for (let y = 2.5, row = 0; y < 30; y += 1.6, row++) ring(5, (i, c, s) => m.s(c * 2.8, y, s * 2.8, 1.25, 'rod', 50000 + ((row >> 2) * 5 + i), 1), row * 0.62);
+  // the hook: a short curved universal joint. It turns with the rotor, so it wobbles
+  const hook = (t) => [Math.sin(t * Math.PI / 2) * 7, 30 + t * 22];
+  for (let k = 0, row = 0; k <= 1; k += 1 / 14, row++) {
+    const [hx, hy] = hook(k);
+    ring(11, (i, c, s) => m.s(hx + c * 6.2, hy, s * 6.2, 1.75, 'hook', 60000 + ((row >> 1) * 11 + i), 1), row * 0.29);
+  }
+  // the filament (FliC): eleven protofilaments in a hollow tube, coiled into a helix. Turning it is what swims
+  for (let y = 52, row = 0; y < 52 + fil; y += 2.1, row++) {
+    const ramp = Math.min(1, (y - 52) / 24), ph = (y - 52) * 0.06, hx = 7 + Math.cos(ph) * 9 * ramp, hz = Math.sin(ph) * 9 * ramp;
+    ring(11, (i, c, s) => m.s(hx + c * 5.6, y, hz + s * 5.6, 1.6, 'filament', 70000 + ((row >> 1) * 11 + i), 1), row * 0.31);
+  }
+  // fixed parts: the P ring (cell wall) and L ring (outer membrane): bushings the rod spins inside
+  ring(26, (i, c, s) => { const sub = ++m.sub; for (const r of [8.5, 11]) { m.s(c * r, 13.5, s * r, 1.55, 'pring', sub); m.s(c * r, 15.8, s * r, 1.45, 'pring', sub); } });
+  ring(26, (i, c, s) => { const sub = ++m.sub; for (const r of [9, 11.8]) { m.s(c * r, 23.4, s * r, 1.6, 'lring', sub); m.s(c * r, 26.2, s * r, 1.5, 'lring', sub); } }, 0.1);
+  // the export gate (FlhA nonamer) and the ATPase (FliI hexamer) under it, tied to the C-ring by FliH spokes
+  ring(9, (i, c, s) => m.blob(c * 6.2, -7.5, s * 6.2, 2.4, 2.2, 2.4, 6, 1.6, 'export', 0, 0, 0, 1, 4000 + i));
+  ring(6, (i, c, s) => m.blob(c * 3.6, -21, s * 3.6, 2.2, 2.6, 2.2, 6, 1.5, 'export', 0, 0, 0, 1, 4100 + i));
+  for (let y = -18.5; y < -10; y += 1.4) m.s(0, y, 0, 1.15, 'export', 4200);
+  ring(6, (i, c, s) => { const sub = ++m.sub; for (let r = 5.5; r < 20; r += 1.6) m.s(c * r, -19 + (r - 5.5) * 0.05, s * r, 0.85, 'export', sub); }, 0.26);
+  // stators: MotA5 rings that spin about a MotB2 axle anchored in the wall: eleven little engines round the rotor
+  const stators = [];
+  ring(STATORS, (i, c, s) => {
+    const sx = c * SR, sz = s * SR; stators.push([sx, sz]);
+    ring(5, (j, c2, s2) => m.blob(sx + c2 * 3.1, -1.5, sz + s2 * 3.1, 1.5, 4.2, 1.5, 6, 1.35, 'motA', 2, sx, sz, -2.6, 5000 + i * 7 + j), i * 0.9);
+    const b = ++m.sub;
+    for (const off of [-0.9, 0.9]) for (let y = 1; y < 13; y += 1.1) m.s(sx + off * -s + Math.sin(y * 0.8) * 0.3, y, sz + off * c, 0.75, 'motB', b);
+    m.blob(sx, 13.2, sz, 2.2, 1.3, 2.2, 5, 1.25, 'motB', 0, 0, 0, 1, 5900 + i);                // its anchor in the cell wall
+  }, 0.12);
+  m.stators = stators;
+  if (env) {
+    const holes = [[0, 0, 17.5], ...stators.map(([x, z]) => [x, z, 5])];
+    bilayer(m, 0, R, 'imHead', holes);                                                         // inner membrane
+    const pg = ++m.sub, pg2 = ++m.sub;                                                          // the cell wall: glycan strands and peptide bridges
+    for (let gz = -R; gz <= R; gz += 4.2) for (let gx = -R; gx <= R; gx += 1.5) { const r = Math.hypot(gx, gz); if (r > R || r < 12.5) continue; m.s(gx, 14.6 + Math.sin(gx * 0.5 + gz) * 0.4, gz, 0.95, 'pg', pg); }
+    for (let gx = -R; gx <= R; gx += 6.3) for (let gz = -R; gz <= R; gz += 1.6) { const r = Math.hypot(gx, gz); if (r > R || r < 12.5 || (Math.round(gz / 1.6) & 3)) continue; m.s(gx, 14.6, gz, 0.8, 'pg', pg2); }
+    bilayer(m, 24.8, R, 'omHead', [[0, 0, 13.5]]);                                             // outer membrane
+    for (let gz = -R; gz <= R; gz += 4.6) for (let gx = -R; gx <= R; gx += 4.6) {               // the sugar fringe (LPS) on the outside
+      const j = rnd(Math.round(gx * 13 + gz * 7)), x0 = gx + j * 2, z0 = gz + rnd(Math.round(gz * 5 - gx)) * 2, r = Math.hypot(x0, z0);
+      if (r > R - 2 || r < 16) continue;
+      const sub = ++m.sub, len = 4 + ((j * 4) | 0);
+      for (let k = 0; k < len; k++) m.s(x0 + Math.sin(k * 1.3 + j * 6) * 0.8, 28.6 + k * 1.5, z0 + Math.cos(k * 1.1 + j * 5) * 0.8, 0.85, 'lps', sub);
+    }
+  }
+  m.anchors = {
+    FILAMENT: [7, 52 + Math.min(fil, 90) * 0.7, 0], HOOK: [5, 42, 0], 'L RING': [-12, 25, 0], 'P RING': [-10, 14.6, 0], ROD: [0, 20, 0],
+    'MS RING': [-14, -0.5, 0], STATOR: [stators[2][0], 0, stators[2][1]], 'C RING': [-22.5, -11, 0], 'EXPORT GATE': [0, -8, 0], ATPASE: [0, -21, 0],
+  };
+  return m.done();
+}
+
+/** ATP synthase: protons flowing through the c-ring turn it and the gamma stalk; the stalk twists the
+ *  alpha3/beta3 head, and every 120 degrees a beta site lets go of a fresh ATP */
+export function atpSynthase(opts = {}) {
+  const m = new Model(), env = opts.envelope !== false, R = opts.R || 26, L = opts.lift || 0;
+  ring(10, (i, c, s) => { const sub = ++m.sub; for (let y = -4; y <= 4; y += 1.6) { m.s(c * 3.4, y, s * 3.4, 1.25, 'cring', sub, 1); m.s(c * 5.6, y, s * 5.6, 1.35, 'cring', sub, 1); } });
+  m.blob(8.8, -0.5, 0, 2.4, 4.4, 3.2, 14, 1.4, 'stalk', 0, 0, 0, 1, 77);                            // subunit a: where protons enter
+  for (let y = 4; y < 26 + L; y += 1.2) m.s(Math.sin(y * 0.4) * 0.9, y, Math.cos(y * 0.4) * 0.9, 1.35, 'gamma', 88, 1);   // gamma: the crankshaft
+  m.blob(0, 6.5, 0, 3, 1.8, 3, 8, 1.3, 'gamma', 1, 0, 0, 1, 89);                                  // epsilon, on its foot
+  ring(6, (i, c, s) => m.blob(c * 6.2, 24 + L, s * 6.2, 3.6, 6, 3.6, 22, 1.75, i & 1 ? 'beta' : 'alpha', 0, 0, 0, 1, 300 + i), 0.3);
+  m.blob(0, 32 + L, 0, 3.2, 1.8, 3.2, 8, 1.4, 'stalk', 0, 0, 0, 1, 99);                               // delta cap
+  const b = ++m.sub;
+  for (let y = 2; y < 31 + L; y += 1.1) { const x = 9.6 - Math.max(0, y - 24 - L) * 0.9; m.s(x, y, 0.8, 0.8, 'stalk', b); m.s(x, y, -0.8, 0.8, 'stalk', b); }   // the peripheral stalk: the stator that holds the head still
+  if (env) bilayer(m, 0, R, 'imHead', [[0, 0, 6.8], [8.8, 0, 3.6]]);
+  m.head = 24 + L;
+  m.anchors = { 'F1 HEAD': [-7, 26 + L, 0], 'GAMMA STALK': [0, 12, 0], 'C-RING ROTOR': [-5, 0, 0], 'SUBUNIT A': [9, -3, 0], 'SIDE STALK': [9.5, 18, 0] };
+  return m.done();
+}
+
+/** a stator close up: one MotA5 ring spinning on its MotB2 axle, meshing like a gear with the C-ring's teeth below */
+export function statorGear(opts = {}) {
+  const m = new Model(), RC = 30, bare = !!opts.bare;                                                                    // the C-ring's centre is 30 nm behind us
+  ring(5, (j, c, s) => {
+    const sub = ++m.sub;
+    for (let h = 0; h < 4; h++) {                                                                  // each MotA: a bundle of four helices
+      const a = j / 5 * 6.283 + h * 0.5, r = 3.2 + (h & 1) * 1.6;
+      for (let y = -6; y <= 5; y += 1.05) m.s(Math.cos(a) * r + Math.sin(y + h) * 0.25, y, Math.sin(a) * r, 0.95, 'motA', sub, 2, 0, 0, -4);
+    }
+  });
+  const b = ++m.sub;
+  for (const off of [-0.8, 0.8]) for (let y = -4; y < (bare ? 6 : 18); y += 0.9) m.s(off, y, Math.sin(y * 0.5) * 0.3, 0.7, 'motB', b);
+  if (!bare) m.blob(0, 19, 0, 3.2, 1.8, 3.2, 10, 1.2, 'motB', 0, 0, 0, 1, 5);                      // its anchor in the cell wall
+  if (!bare) for (let a = -0.62; a <= 0.62; a += 0.062) {                                                       // a sweep of C-ring under it: FliG teeth, FliM below
+    const cz = RC - 3, x = Math.sin(a) * RC, z = cz - Math.cos(a) * RC, i = Math.round(a * 100);
+    m.blob(x, -8.6, z, 1.5, 1.2, 1.5, 4, 1.1, 'fliG', 2, 0, cz, 0.6, 9000 + i);
+    m.blob(x * 1.03, -8.2, z - 1.8, 0.9, 0.8, 0.9, 2, 0.9, 'fliG', 2, 0, cz, 0.6, 9200 + i);       // the tooth: FliG's torque helix
+    m.blob(x, -13, z + 0.4, 1.5, 2.6, 1.5, 5, 1.2, 'fliM', 2, 0, cz, 0.6, 9100 + i);
+  }
+  if (!bare) bilayer(m, 0, 15, 'imHead', [[0, 0, 7]], 2.6, 2.3);
+  m.anchors = { MOTA: [-5, 4, 0], MOTB: [0, 13, 0], 'FLIG TEETH': [-8, -8.4, 1], MEMBRANE: [12, 2.6, 0] };
+  return m.done();
+}
+
+/** one C-ring subunit, FliG on FliM on FliN: the in-game ring weapons are made of these */
+export function cRingUnit() {
+  const m = new Model(), sp = (x, y, r, part, sub) => m.s(x, y, 0, r, part, sub, 1);       // spin 1: bake() turns it to face any way
+  sp(0, -6, 2.5, 'fliN', 1); sp(0.4, -3.2, 2.1, 'fliN', 1);
+  sp(0, -0.2, 2.6, 'fliM', 2); sp(-0.3, 2.6, 2.2, 'fliM', 2);
+  sp(0, 5.6, 2.3, 'fliG', 3); sp(2.4, 6.6, 1.5, 'fliG', 4);                                 // FliG, and its torque helix: the tooth
+  return m.done();
+}
+
+/** lysozyme: two lobes either side of a deep cleft where the sugar chain it cuts lies. About 4.5 nm */
+export function lysozyme() {
+  const m = new Model();
+  m.blob(-1.1, 0.2, 0, 1.6, 1.9, 1.6, 9, 1.0, 'lyso', 1, 0, 0, 1, 11);          // alpha domain
+  m.blob(1.3, -0.3, 0.2, 1.3, 1.6, 1.4, 7, 0.95, 'lyso', 1, 0, 0, 1, 12);       // beta domain
+  m.blob(0.1, 0.4, -1.2, 0.5, 0.7, 0.4, 3, 0.55, 'lysoSite', 1, 0, 0, 1, 13);   // the active site, glimpsed in the cleft
+  return m.done();
+}
+/** a strand of biofilm sugar: a branching chain of glucose rings, about 9 nm long */
+export function epsStrand(seed = 1) {
+  const m = new Model(), sub = ++m.sub;
+  let x = -4.5, y = 0, z = 0;
+  for (let i = 0; i < 9; i++) {
+    m.s(x, y, z, 0.75, 'eps', sub + (i & 1), 1);
+    if (rnd(seed * 31 + i) < 0.3) m.s(x + 0.3, y + 1.2, z + 0.4, 0.6, 'eps', sub + 2, 1);   // a side branch
+    x += 1.05; y += (rnd(seed * 17 + i) - 0.5) * 1.1; z += (rnd(seed * 13 + i) - 0.5) * 1.1;
+  }
+  return m.done();
+}
+/** a single glowing particle (a proton: in water, really H3O+) */
+export function particle(part = 'proton', r = 1) { return new Model().s(0, 0, 0, r, part, 1).done(); }
+
+// ---- animated extras ------------------------------------------------------------------------------------------
+/** protons pouring down through each stator's channel (they are what drives it) */
+export function motorProtons(d, model, t, rate = 1) {
+  for (let i = 0; i < model.stators.length; i++) {
+    const [sx, sz] = model.stators[i];
+    for (let j = 0; j < 3; j++) {
+      const ph = ((t * 0.55 * rate + j / 3 + i * 0.37) % 1 + 1) % 1, y = 13 - ph * 26, sw = Math.sin(ph * 12 + i) * 0.9;
+      d.s(sx + sw, y, sz - sw, ph > 0.85 ? 1.1 : 1.45, 'proton', 800000 + i * 3 + j);
+    }
+  }
+  return d;
+}
+/** CheY-P docking on the C-ring: amount 0..1. When enough are on, the motor flips */
+export function motorCheY(d, amount) {
+  for (let i = 0; i < 34; i++) {
+    if (rnd(i * 37 + 5) > amount) continue;
+    const a = i / 34 * 6.283 + 0.09;
+    d.s(Math.cos(a) * 25, -11, Math.sin(a) * 25, 1.5, 'cheY', 810000 + i, 1);
+  }
+  return d;
+}
+export function synthaseProtons(d, t, rate = 1, head = 24) {
+  for (let j = 0; j < 5; j++) {
+    const ph = ((t * 0.6 * rate + j / 5) % 1 + 1) % 1, y = -12 + ph * 16;
+    d.s(8.8 + Math.sin(ph * 9 + j) * 1.2, y, 3.6 - ph * 2, 1, 'proton', 820000 + j);
+  }
+  for (let j = 0; j < 3; j++) {                                                                      // fresh ATP leaving the head
+    const ph = ((t * 0.18 * rate + j / 3) % 1 + 1) % 1, a = j * 2.094 + 0.6, r = 9 + ph * 16;
+    if (ph > 0.05) d.s(Math.cos(a) * r, head + ph * 4, Math.sin(a) * r, 1.3 - ph * 0.4, 'atp', 830000 + j);
+  }
+  return d;
+}
+export function gearProtons(d, t, rate = 1) {
+  for (let j = 0; j < 6; j++) {
+    const ph = ((t * 0.7 * rate + j / 6) % 1 + 1) % 1, a = j * 1.2;
+    d.s(Math.cos(a) * 1.6, 9 - ph * 20, Math.sin(a) * 1.6 + 1.5, 0.9, 'proton', 840000 + j);
+  }
+  return d;
+}
+
+// ---- sprite atlases for the game -----------------------------------------------------------------------------
+/** pre-render n frames of a model turning (angles over one full repeat) into canvases. Used for small sprites. */
+export function bake(model, w, h, o, n, repeat = Math.PI * 2, extra = null) {
+  const v = new View(w, h), out = [];
+  for (let f = 0; f < n; f++) {
+    const dyn = extra ? extra(f / n) : null;
+    const c = v.draw(dyn ? [model, dyn] : [model], { ...o, angle: f / n * repeat });
+    const copy = document.createElement('canvas'); copy.width = w; copy.height = h; copy.getContext('2d').drawImage(c, 0, 0);
+    out.push(copy);
+  }
+  return out;
+}
+export const MOL_COLORS = { gold: COLORS.GINGER };

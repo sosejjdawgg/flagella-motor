@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The flagellar motor</title>
+<meta name="description" content="A rotary engine 45 nanometres across: how the bacterial flagellar motor is built, how it turns, and how it reverses. With live molecular illustrations.">
+<meta property="og:title" content="The flagellar motor">
+<meta property="og:description" content="A rotary engine 45 nanometres across, turning a hundred times a second. Live molecular illustrations.">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-text">
+    <p class="eyebrow">Molecular machines &nbsp;·&nbsp; I</p>
+    <h1>The flagellar motor</h1>
+    <p class="lede">A rotary engine forty-five nanometres across, built by the cell from about two dozen kinds of protein. It is powered by a stream of protons, turns about a hundred times a second, and can reverse in a few thousandths of one.</p>
+    <a class="scroll" href="#read">Read on ↓</a>
+  </div>
+  <canvas class="mol" id="hero" data-w="320" data-h="340" role="img" aria-label="A bacterial flagellar motor, cut open, turning in its membranes"></canvas>
+  <p class="hero-note mono">Live illustration · about 400× slower than life</p>
+</header>
+
+<main>
+
+<section class="prose" id="read">
+  <p class="drop">An <i>Escherichia coli</i> cell is two micrometres long. To swim, it turns four to six long helical filaments, each driven at its base by a motor set into the cell envelope. When the motors run counter-clockwise (seen from outside the cell) the filaments slide into a single bundle and push the cell forward. When one or more motors reverse, the bundle flies apart and the cell tumbles, then sets off in a new direction.</p>
+  <p>That simple routine of runs and tumbles is how bacteria steer towards food. Underneath it is one of the most complete machines in biology: a rotor, a set of stators, a drive shaft, bushings, a universal joint, a propeller, a gearbox that switches direction, and a protein-export system that builds the whole thing from the inside out.</p>
+</section>
+
+<section class="figure-block">
+  <figure class="fig wide" id="fig-anatomy">
+    <div class="stage">
+      <canvas class="mol" id="anatomy" data-w="360" data-h="300" role="img" aria-label="The motor cut away, with numbered parts"></canvas>
+      <div class="markers" aria-hidden="true"></div>
+    </div>
+    <figcaption>
+      <span class="mono">Fig. 1</span> The motor in its envelope, the front half of the membranes cut away. Drag to turn it.
+      <button class="chip" data-cut>Cut deeper</button>
+    </figcaption>
+  </figure>
+  <ol class="parts" id="parts">
+    <li data-part="FILAMENT"><b>Filament</b> The propeller: a hollow helical tube of about 20,000 flagellin (FliC) proteins, 20 nm wide and up to 10 µm long, in eleven protofilaments.</li>
+    <li data-part="HOOK"><b>Hook</b> A curved, flexible coupling about 55 nm long, made of FlgE. It is a universal joint that lets the turning shaft drive a filament pointing any way.</li>
+    <li data-part="L RING"><b>L ring</b> A bushing in the outer membrane (FlgH).</li>
+    <li data-part="P RING"><b>P ring</b> A bushing in the peptidoglycan cell wall (FlgI). The rod spins inside the two rings.</li>
+    <li data-part="ROD"><b>Rod</b> The drive shaft, a short hollow stack that crosses the periplasm.</li>
+    <li data-part="STATOR"><b>Stators</b> Up to eleven MotA<sub>5</sub>B<sub>2</sub> units, fixed to the cell wall. They are the engines.</li>
+    <li data-part="MS RING"><b>MS ring</b> A ring of FliF, set into the inner membrane. It is the mounting plate everything else is built on.</li>
+    <li data-part="C RING"><b>C ring</b> The rotor and the switch: about 34 copies of FliG and FliM, with roughly three times as many FliN.</li>
+    <li data-part="EXPORT GATE"><b>Export gate</b> A type III secretion system (FlhA, FlhB, FliPQR) that feeds new parts up the motor's central channel.</li>
+    <li data-part="ATPASE"><b>ATPase</b> FliI, a hexamer that helps load cargo into the gate, held under the motor on spokes of FliH.</li>
+  </ol>
+</section>
+
+<section class="prose">
+  <h2>An engine that runs on a gradient</h2>
+  <p>The cell keeps more protons outside its inner membrane than inside. Each stator is a gated channel for that flow, and roughly <b>1,200 protons</b> pass through the motor's stators for every turn of the rotor. Some marine bacteria, such as <i>Vibrio</i>, run on sodium ions instead, and reach well over a thousand turns per second.</p>
+  <p>At full load the motor delivers a torque of around <b>1,300 piconewton-nanometres</b>, and it converts the energy of the ion flow into rotation with an efficiency close to 100% under high load. Stators are not permanent. They come and go from a pool in the membrane, and more are recruited when the load rises, like engines cutting in.</p>
+</section>
+
+<section class="figure-block">
+  <figure class="fig" id="fig-stator">
+    <canvas class="mol" id="stator" data-w="300" data-h="220" role="img" aria-label="One stator: a pentamer of MotA turning around a MotB dimer"></canvas>
+    <figcaption><span class="mono">Fig. 2</span> One stator. Five MotA (pink) turn around a pair of MotB (grey), whose top grips the cell wall. Below the membrane, MotA meshes with teeth of FliG (blue) on the rim of the C ring.</figcaption>
+  </figure>
+  <div class="prose side">
+    <h2>A wheel on an axle</h2>
+    <p>For decades the stator was a box on diagrams. In 2020, cryo-electron microscopy structures from two groups showed what it is: a ring of five MotA proteins wrapped around two MotB. Protons passing through the interface ratchet the MotA ring around the MotB axle, a small motor in its own right.</p>
+    <p>MotB's top end is a plug and a hook. Until the stator finds the cell wall it stays plugged and idle. Once it is anchored, the plug opens, protons flow, and the MotA ring turns, pushing the C ring along like one gear driving another.</p>
+  </div>
+</section>
+
+<section class="figure-block flip">
+  <figure class="fig" id="fig-switch">
+    <canvas class="mol" id="switch" data-w="300" data-h="240" role="img" aria-label="The motor seen from inside the cell, switching direction"></canvas>
+    <figcaption>
+      <span class="mono">Fig. 3</span> Seen from inside the cell. <span id="switch-state">Running counter-clockwise.</span>
+      <button class="chip" data-switch>Add CheY-P</button>
+    </figcaption>
+  </figure>
+  <div class="prose side">
+    <h2>The switch</h2>
+    <p>Direction is set by a small signalling protein, CheY. When the cell's sensors find things are getting worse, they phosphorylate it, and CheY-P binds to FliM and FliN on the C ring. The response is very steep. A small change in CheY-P makes the motor flip almost all the way, a cooperative, all-or-nothing switch.</p>
+    <p>The stators never change direction. Recent structures suggest that the whole C ring changes shape instead, so its FliG teeth meet the stators from the opposite side. The same clockwise-turning stator then drives the rotor the other way.</p>
+  </div>
+</section>
+
+<section class="prose">
+  <h2>It builds itself</h2>
+  <p>About fifty genes are involved, and assembly runs strictly from the inside out:</p>
+  <ol class="steps">
+    <li><span class="mono">01</span> The MS ring and the export gate form in the inner membrane.</li>
+    <li><span class="mono">02</span> The C ring assembles beneath them.</li>
+    <li><span class="mono">03</span> Rod proteins are exported through the gate and stack up across the periplasm.</li>
+    <li><span class="mono">04</span> The P and L rings form around the rod, and an enzyme on the rod's tip clears a hole through the cell wall.</li>
+    <li><span class="mono">05</span> The hook grows. A protein called FliK measures it, like a tape measure, and stops it at about 55 nm.</li>
+    <li><span class="mono">06</span><span>Junction proteins and a cap (FliD) are added. Then the filament grows <i>at its tip</i>: every new flagellin travels up a channel about 2 nm wide, sometimes ten micrometres long, and is folded into place under the cap.</span></li>
+  </ol>
+</section>
+
+<section class="figure-block">
+  <figure class="fig" id="fig-atp">
+    <canvas class="mol" id="atp" data-w="260" data-h="240" role="img" aria-label="ATP synthase, its head cut open to show the central stalk"></canvas>
+    <figcaption><span class="mono">Fig. 4</span> ATP synthase, its head cut open to show the gamma stalk turning inside.</figcaption>
+  </figure>
+  <div class="prose side">
+    <h2>A cousin</h2>
+    <p>The cell has another proton-driven rotary motor: ATP synthase. Protons turn a ring of c subunits in the membrane, which turns the gamma stalk inside a head of three α and three β subunits. Each third of a turn squeezes one β site and releases one ATP.</p>
+    <p>The resemblance runs deep. The flagellar ATPase FliI is a close relative of the synthase's β subunit. In 1997, Noji and colleagues fixed a fluorescent actin filament to the gamma stalk and watched a single molecule of the enzyme turn under a microscope.</p>
+  </div>
+</section>
+
+<section class="numbers">
+  <h2 class="center">In numbers</h2>
+  <dl>
+    <div><dt>45 nm</dt><dd>across the C ring</dd></div>
+    <div><dt>~100 Hz</dt><dd>typical speed in <i>E. coli</i></dd></div>
+    <div><dt>1,700 Hz</dt><dd>sodium-driven <i>Vibrio</i> motors</dd></div>
+    <div><dt>~1,200</dt><dd>protons per revolution</dd></div>
+    <div><dt>11</dt><dd>stators at most</dd></div>
+    <div><dt>~20,000</dt><dd>flagellins in one filament</dd></div>
+    <div><dt>~50</dt><dd>genes to build and run it</dd></div>
+    <div><dt>0.1 Å</dt><dd>how far the cell coasts when it stops</dd></div>
+  </dl>
+  <p class="aside">The last number is Edward Purcell's. At this scale water behaves like thick syrup, and inertia means nothing. If the motors stop, the cell stops in well under a microsecond, having coasted less than the width of an atom.</p>
+</section>
+
+<section class="prose method">
+  <h2>About these pictures</h2>
+  <p>The illustrations are drawn live in your browser, sphere by sphere, from simplified models based on published cryo-EM structures. The style follows David Goodsell's <i>Illustrate</i>. Outlines are found where depth jumps, a darker seam marks where two protein subunits meet, crevices are shaded by screen-space ambient occlusion, and colours are drawn from a small palette through an ordered dither. Proportions are approximate and copy numbers are simplified.</p>
+</section>
+
+<aside class="game">
+  <img src="icon.png" alt="" width="64" height="64">
+  <div>
+    <p class="mono">Also</p>
+    <p>We made a small free game around this motor. You are the bacterium, and protons are the currency. <a href="play/">Play Flagella&nbsp;→</a></p>
+  </div>
+</aside>
+
+<section class="prose sources">
+  <h2>Further reading</h2>
+  <ul>
+    <li>Berg, H. C. <a href="https://doi.org/10.1146/annurev.biochem.72.121801.161737">The rotary motor of bacterial flagella</a>. <i>Annual Review of Biochemistry</i>, 2003.</li>
+    <li>Santiveri, M. et al. <a href="https://doi.org/10.1016/j.cell.2020.08.016">Structure and function of stator units of the bacterial flagellar motor</a>. <i>Cell</i>, 2020.</li>
+    <li>Deme, J. C. et al. <a href="https://doi.org/10.1038/s41564-020-0788-8">Structures of the stator complex that drives rotation of the bacterial flagellum</a>. <i>Nature Microbiology</i>, 2020.</li>
+    <li>Johnson, S. et al. <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11087270/">CryoEM structures reveal how the bacterial flagellum rotates and switches direction</a>. <i>Nature Microbiology</i>, 2024.</li>
+    <li><a href="https://frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2022.911114/full">A review of the flagellar motor's structure and function</a>. <i>Frontiers in Microbiology</i>, 2022.</li>
+    <li>Cluzel, P., Surette, M. &amp; Leibler, S. <a href="https://doi.org/10.1126/science.287.5458.1652">An ultrasensitive bacterial motor revealed by monitoring signaling proteins in single cells</a>. <i>Science</i>, 2000.</li>
+    <li>Noji, H. et al. <a href="https://doi.org/10.1038/386299a0">Direct observation of the rotation of F1-ATPase</a>. <i>Nature</i>, 1997.</li>
+    <li>Purcell, E. M. <a href="https://doi.org/10.1119/1.10903">Life at low Reynolds number</a>. <i>American Journal of Physics</i>, 1977.</li>
+    <li>Goodsell, D. S., Autin, L. &amp; Olson, A. J. <a href="https://pubmed.ncbi.nlm.nih.gov/31519398/">Illustrate: software for biomolecular illustration</a>. <i>Structure</i>, 2019.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="mono">
+  <p>Flagella · a free, non-commercial project · illustrations rendered live</p>
+</footer>
+
+<script type="module" src="site.js"></script>
+</body>
+</html>
