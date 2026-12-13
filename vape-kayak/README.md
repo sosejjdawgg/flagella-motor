@@ -1,7 +1,7 @@
 # Angela Rayner's: Vape Kayak (archive)
 
 > Side project, kept for reference. The main project in this repository is **Flagella** (see the root `README.md`).
-> Everything for this game lives in `vape-kayak/`, and its website in `docs/vape-kayak/` (served at `/flagella/vape-kayak/`).
+> Everything for this game lives in `vape-kayak/`, and its website in `docs/vape-kayak/` (served at `/flagella-motor/vape-kayak/`).
 > Commands below run from inside `vape-kayak/`.
 
 A portrait, one-thumb endless runner that turns into a bullet-heaven. Political satire / parody — not affiliated with anyone.

@@ -5,8 +5,8 @@ bacterial flagellar motor. You are a rod-shaped bacterium, spinning a gold helic
 cytoplasm, the cell wall and a dying neuron, then out into the open medium. Collect protons, power the motor,
 and digest the horde.
 
-Play it at https://sosejjdawgg.github.io/flagella/play/, and read about the motor at
-https://sosejjdawgg.github.io/flagella/.
+Play it at https://sosejjdawgg.github.io/flagella-motor/play/, and read about the motor at
+https://sosejjdawgg.github.io/flagella-motor/.
 
 ## Repository layout
 
