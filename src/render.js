@@ -1,5 +1,5 @@
 // Draws the world and the in-run HUD. Three colours only: black, white, ginger.
-import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS } from './config.js';
+import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS, KINESIN } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
 import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse, drawVent, drawCapsule } from './lab.js';
@@ -75,6 +75,10 @@ function drawBanks(lo, hi) {
     if (lp !== null && lp !== l) rect(Math.min(l, lp) - t, y + 7, Math.abs(l - lp) + t, 2, c);
     if (rp !== null && rp !== r) rect(Math.min(r, rp), y + 7, Math.abs(r - rp) + t, 2, c);
     lp = l; rp = r;
+    if (b < 2.9) {                                              // a microtubule laid along the inside of each wall: the kinesins' track
+      const [ta, tb] = KINESIN.TRACK; ctx.globalAlpha = KINESIN.TRACK_ALPHA * Math.min(1, 2.9 - b);
+      for (let i = 0; i < 8; i++) { const c2 = ((wy + 8 - i) % 24 + 24) % 24 < 12 ? ta : tb; rect(l, y + i, 3, 1, c2); rect(r - 3, y + i, 3, 1, c2); }
+    }
     ctx.globalAlpha = A.deco;
     for (let k = 1; k <= 4; k++) {
       if (hash(j * 977 + k * 31) < 0.45 / k) bankGlyph(bi, l - 4 - k * 8, y, j + k, edge);
@@ -89,6 +93,48 @@ function drawBanks(lo, hi) {
   }
 }
 /** static bezel: the face is split down the middle and the split sits at the screen edges */
+/** a strip of lipid bilayer, 32 wide: a row of heads on each face, two tails each hanging into the middle.
+ *  Cached per colour, pose and height (22 for the bridge deck, 12 for a lock wall) */
+const bilayers = {};
+function bilayer(col, pose, H = 22) {
+  const key = col + pose + H; if (bilayers[key]) return bilayers[key];
+  const c = document.createElement('canvas'); c.width = 32; c.height = H;
+  const g = c.getContext('2d'), P = (x, y, k) => { g.fillStyle = k; g.fillRect(x, y, 1, 1); };
+  const mix = (a, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const lite = '#' + [1, 3, 5].map((i) => Math.round(255 - (255 - parseInt(col.slice(i, i + 2), 16)) * 0.45).toString(16).padStart(2, '0')).join('');
+  const hr = H > 14 ? 4 : 3, mid = H >> 1;
+  for (let face = 0; face < 2; face++) for (let i = 0; i < 8; i++) {
+    const x0 = i * 4 + face * 2, sway = Math.round(Math.sin(i * 1.7 + pose * 1.57 + face * 2) * 0.8), up = face === 0;
+    const hy = up ? 0 : H - hr;                                            // the polar head: a bead, lit from above
+    for (let yy = 0; yy < hr; yy++) for (let xx = 0; xx < 3; xx++) {
+      const e = up ? yy : hr - 1 - yy;                                     // 0 at the outer face
+      if (e === 0 && xx !== 1) continue;                                   // rounded off: a bead, not a brick
+      P((x0 + xx) & 31, hy + yy, e <= 1 && xx < 2 ? lite : e === hr - 1 ? mix(col, 0.72) : col);
+    }
+    for (let t = 0; t < 2; t++) {                                          // two fatty tails, one kinked (a cis double bond)
+      const tx = x0 + t * 2;
+      for (let yy = hr; yy < mid; yy++) {
+        const d = up ? yy : H - 1 - yy, kink = t === 1 && d > hr + 2 ? sway : 0;
+        P((tx + kink) & 31, d, mix(col, 0.62 - (yy - hr) * 0.04));
+      }
+    }
+  }
+  return bilayers[key] = c;
+}
+/** kinesins walking up the inside of the lane walls, heads on the microtubule, cargo held out into the lane */
+function drawKinesins() {
+  const F = SPR.kinesin, n = F.length;
+  ctx.globalAlpha = KINESIN.ALPHA;
+  for (const k of G.kins) {
+    const c = Math.floor(k.t / KINESIN.CYCLE), p = (k.t / KINESIN.CYCLE) - c, a = k.wy0 + c * 48, y = sy(a);   // drawn double size: 48 px a cycle
+    if (y < -40 || y > VH + 140) continue;
+    const wall = k.side < 0 ? Math.round(leftAt(a + 24) / 4) * 4 + 3 : Math.round(rightAt(a + 24) / 4) * 4 - 3;
+    const [img, ox, oy] = F[Math.min(n - 1, (p * n) | 0)];
+    ctx.save(); ctx.translate(wall, y); ctx.transform(0, -1, k.side < 0 ? -1 : 1, 0, 0, 0);   // turned on its side: walking up the screen
+    ctx.scale(2, 2); ctx.drawImage(img, -ox, -oy); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
 function drawHazards(top) {
   // the upper layer goes in two passes, decks then septums: the pool reorders items as others die (sweep swaps the
   // last one into the gap), so a bridge's deck could otherwise be drawn after its septums and paint them out,
@@ -111,18 +157,26 @@ function drawHazardPass(top, decksOnly) {
     } else if (h.type === 'sandbar') draw(SPR.sandbar[h.seed % 3], h.x, y);
     else if (h.type === 'debris') draw(SPR[h.kind], h.x, y + Math.round(Math.sin(G.t * 3 + h.seed) * 1));
     else if (h.type === 'gate') {
-      const x = Math.round(h.x - h.hw), w = Math.round(h.hw * 2);
-      rect(x, y - 5, w, 10); ctx.fillStyle = BG;
-      for (let gx = x + 3; gx < x + w - 1; gx += 5) ctx.fillRect(gx, y - 3, 1, 6);
-      const inner = h.side < 0 ? x + w : x;   // gap-side post
-      rect(inner - 3, y - 8, 6, 16); rect(inner - 1, y - 6, 2, 12, BG);
+      // a wall of solid membrane (pink, like the septums: it kills) with a channel protein lining the gap
+      const x = Math.round(h.x - h.hw), w = Math.round(h.hw * 2), tile = bilayer('#ff4fa8', 0, 12);
+      rect(x - 1, y - 7, w + 2, 14, BG);
+      for (let gx = x; gx < x + w; gx += 32) ctx.drawImage(tile, 0, 0, Math.min(32, x + w - gx), 12, gx, y - 6, Math.min(32, x + w - gx), 12);
+      const inner = h.side < 0 ? x + w : x;
+      draw(SPR.channel, inner + (h.side < 0 ? -3 : 3), y);
     } else if (h.type === 'vine') {
-      const x0 = h.side < 0 ? h.x - h.hw : h.x + h.hw, n = (h.len / 4) | 0;
-      ctx.fillStyle = FG;
-      for (let k = 0; k < n; k++) {
-        const x = x0 - h.side * k * 4, yy = y + Math.round(Math.sin(k * 0.7 + h.seed) * 3);
-        ctx.fillRect(x - 2, yy - 1, 4, 2);
-        if (k % 3 === 1) { ctx.fillRect(x - 1, yy - 5, 3, 3); ctx.fillRect(x - 3, yy + 2, 3, 3); }
+      // an actin filament: two strands of G-actin beads twisting round each other, with Arp2/3 side branches
+      const x0 = h.side < 0 ? h.x - h.hw : h.x + h.hw, n = (h.len / 3) | 0;
+      for (let pass = 0; pass < 2; pass++) for (let k = 0; k < n; k++) {
+        const x = x0 - h.side * k * 3, yy = y + Math.round(Math.sin(k * 0.23 + h.seed) * 3), tw = Math.sin(k * 0.45 + G.t * 0.6);
+        for (const s of [1, -1]) {
+          if ((s * Math.cos(k * 0.45 + G.t * 0.6) > 0) !== (pass === 1)) continue;   // the far strand first
+          rect(x - 1, yy + Math.round(tw * 2.2 * s) - 1, 3, 3, BG);
+          rect(x - 1, yy + Math.round(tw * 2.2 * s) - 1, 2, 2, pass ? '#ffc8a0' : '#c8684a');
+        }
+        if (pass && k % 11 === 6) for (let q = 1; q <= 4; q++) {           // a branch, off at 70 degrees
+          const bx = x - h.side * q, by = yy - (k & 1 ? 1 : -1) * q * 2.6;
+          rect(bx - 1, by - 1, 3, 3, BG); rect(bx - 1, by - 1, 2, 2, q === 1 ? '#ffd36a' : '#ffb08a');
+        }
       }
     } else if (h.type === 'vortex') {
       ctx.fillStyle = FG;
@@ -131,10 +185,13 @@ function drawHazardPass(top, decksOnly) {
         ctx.fillRect(Math.round(h.x + Math.cos(a) * rad), Math.round(y + Math.sin(a) * rad * 0.9), s, s);
       }
     } else if (h.type === 'deck') {
-      const l = Math.round(leftAt(h.wy)) - 6, r = Math.round(rightAt(h.wy)) + 6;
-      ctx.globalAlpha = 0.55;                                           // the deck is a bridge you pass under: kept see-through
-      rect(l, y - 11, r - l, 22, BG); dither(l, y - 9, r - l, 18);
-      rect(l, y - 12, r - l, 3); rect(l, y + 9, r - l, 3);
+      const l = Math.round(leftAt(h.wy)) - 6, r = Math.round(rightAt(h.wy)) + 6, b = Math.min(3, Math.floor(biomeAt(h.wy)));
+      const tile = bilayer(BIOMES.DECK_COLORS[b], ((G.t * 3) | 0) & 3);   // lipids jostle: four poses
+      ctx.globalAlpha = 0.75;                                           // a membrane you pass under: kept see-through
+      for (let x = l - (((l % 32) + 32) % 32); x < r; x += 32) {
+        const sx = Math.max(0, l - x), w = Math.min(32, r - x) - sx;
+        if (w > 0) ctx.drawImage(tile, sx, 0, w, 22, x + sx, y - 11, w, 22);
+      }
       ctx.globalAlpha = 1;
     } else if (h.type === 'pier') draw(SPR.pier, h.x, y);
   }
@@ -270,7 +327,7 @@ function drawPods() {
       const y = sy(o.wy);
       const left = Math.cos(o.ang) < 0;
       ctx.save(); ctx.translate(Math.round(o.x), y); ctx.rotate(-o.ang); if (left) ctx.scale(1, -1);   // side-on, belly always down
-      if (o.up) { const s = SPR.orca; ctx.drawImage(s, -(s.width >> 1), -(s.height >> 1)); }
+      if (o.up) { const s = SPR.orca[((G.t / 0.55 * SPR.orca.length + i * 5) | 0) % SPR.orca.length]; ctx.drawImage(s, -(s.width >> 1), -(s.height >> 1)); }   // striding fast: it can't be stopped
       else { ctx.fillStyle = shadowFill; ctx.fillRect(-34, -6, 68, 14); ctx.fillRect(-26, -9, 50, 20); }   // the dark shape under the surface...
       ctx.restore();
       if (!o.up) {                                                      // ...and the fin slicing through it
@@ -313,6 +370,7 @@ export function drawWorld(mode = 'full') {
   if (full) { drawHazards(false); drawClouds(); }
   drawBanks(lo, hi);
   if (full) {
+    drawKinesins();
     drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawLanders(); drawEnemies(); drawPods();
     for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // DNA darts from jumbo phages
     if (!G.boss) for (const o of orbs) { const f = statorFrames(o.r)[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); }   // stators: MotA5 spinning on MotB

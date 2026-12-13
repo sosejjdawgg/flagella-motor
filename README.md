@@ -112,6 +112,12 @@ reaching about 250 px by the end of the neuron, before the open medium blows it 
 are walls of membrane rather than a shoreline, so they are drawn quietly (`BIOMES.BANK_ALPHA`); the toxic-edge warning
 after 1500 µm stays bright.
 
+**Kinesins walk the walls.** Along the inside of each lane wall runs a microtubule (alternating alpha and beta tubulin),
+and kinesins walk up it hand over hand, hauling purple cargo vesicles. Each cycle is two steps. The rear head lets go,
+kicking off a phosphate, swings forward over its partner and lands two dimers ahead, so its feet never slide. The
+coiled-coil stalk twists, the cargo drags, lurches and settles, and the cargo tumbles inside its bilayer. They are
+scenery: you overtake them (`KINESIN` in `config.js`; the developer menu can spawn them or switch them off).
+
 **Settings → Music and sound** has every audio option, saved per device:
 
 | Option | Choices |
@@ -162,10 +168,11 @@ Everything the player sees is new. This table is the key:
 | distance in metres | micrometres (µM) |
 | swan, pap, tumble, piranha, mozzie, croc | phage, antibody, tau tangle, Bdellovibrio, free radical, amoeba |
 | puffer, gull, cutter (fires shells) | spore (resists damage), antibiotic capsules (dive in flocks), jumbo phage (fires DNA darts) |
-| orca pods | kinesin convoys hauling cargo vesicles |
-| barge, pier, lock gate | microtubule, septum, porin gate |
+| orca pods | kinesin convoys: giant kinesins charging heads first, a cargo vesicle slung behind |
+| barge, pier, bridge deck, lock gate | microtubule (alpha/beta tubulin), septum (solid, pink), a see-through lipid bilayer you pass under, a pink membrane wall with a channel protein at the gap |
+| (new, scenery) | kinesins walking hand over hand up a microtubule along each lane wall |
 | debris: trolley, barrel, cone | amyloid plaque, ribosome, misfolded protein |
-| sandbar, vortex, vines, red banks | lipid raft, proton pump, tau, toxic membranes |
+| sandbar, vortex, vines, red banks | lipid raft, proton pump, branched actin filaments, toxic membranes |
 | lighthouses | ATP synthase towers (+10% damage each; each beam points at the next) |
 | Snake boss, eggs, tail of kayaks | Pilus, pilins, a tail of daughter cells |
 | Vape Cloud, Vapetrail, Big Vape Clouds, Vape Storm | Lysozyme Burst, Slime Trail, Proton Pulse, Stator Ring |

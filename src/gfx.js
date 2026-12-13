@@ -197,7 +197,8 @@ function makeBarge(len) {
     const inset = y < 3 ? 3 - y : y > len - 4 ? y - (len - 4) : 0;
     for (let x = inset; x < w - inset; x++) {
       const pf = ((x - 1) / 2.2) | 0, joint = ((y + pf * 2) % 8) === 0;
-      g.fillStyle = joint ? BG : (pf & 1) ? '#d9c389' : '#a88f52'; g.fillRect(x, y, 1, 1);
+      const beta = (((y + pf * 3) / 6) | 0) & 1;                  // alpha/beta tubulin dimers, staggered along the helix
+      g.fillStyle = joint ? '#123a2a' : beta ? ((pf & 1) ? '#5fb888' : '#3f8a64') : ((pf & 1) ? '#bff0cc' : '#8fd0a8'); g.fillRect(x, y, 1, 1);
     }
   }
   g.fillStyle = FG; g.fillRect(0, 3, 1, len - 6); g.fillRect(w - 1, 3, 1, len - 6);       // highlights down the tube's edges
@@ -335,25 +336,24 @@ function makeLighthouse() {
   return outlined(c);
 }
 
-/** a kinesin convoy (code: orca), side-on, walking right: a big blue cargo vesicle riding on a gold stalk, two gold
- *  heads stepping along underneath. Kinesin can't be stopped: it hauls cargo at 100 steps a second */
-function makeOrcaSide() {
-  const [c, g] = mk(46, 26), P = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
-  for (let y = 0; y < 22; y++) for (let x = 0; x < 30; x++) {                            // the cargo vesicle
-    const q = Math.hypot(x - 15, y - 10.5); if (q > 10.5) continue;
-    P(x, y, 1, 1, q > 9.3 ? FG : hash(x * 13 + y * 7) < 0.2 ? '#8f9bff' : '#5b6cff');
+/** a channel protein (lines the gap in a lock's membrane wall): a barrel of gold helices, top to bottom */
+function makeChannel() {
+  const [c, g] = mk(8, 18);
+  for (let y = 0; y < 18; y++) for (let x = 0; x < 8; x++) {
+    const helix = x < 3 ? 0 : x > 4 ? 1 : -1; if (helix < 0) continue;                  // two helices, the pore between
+    const band = ((y + helix * 2) % 4) < 2;
+    g.fillStyle = band ? (x === 0 || x === 5 ? '#fff0b0' : GINGER) : '#a87a00'; g.fillRect(x, y, 1, 1);
   }
-  P(9, 5, 3, 2, FG); P(8, 7, 1, 2, FG);                                                   // a glint
-  for (let k = 0; k < 12; k++) P(24 + k, 14 + (k >> 2), 2, 2, (k & 1) ? GINGER : '#a87a00');   // the coiled-coil stalk
-  for (const [x, y] of [[34, 18], [40, 21]]) { P(x, y, 5, 4, GINGER); P(x + 1, y + 1, 3, 2, '#ffd65a'); }   // two heads, hand over hand
-  P(36, 17, 2, 2, GINGER); P(39, 19, 2, 3, GINGER);
-  return outlined(c, FG);
+  return outlined(c);
 }
-/** what you see before a convoy breaks through: the top of its vesicle */
+/** what you see before a convoy breaks through: the top of its vesicle, a bilayer dome */
 function makeOrcaFin() {
-  const [c, g] = mk(12, 12); g.fillStyle = '#5b6cff';
-  for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (Math.hypot(x - 5.5, y - 11.5) < 6.5) g.fillRect(x, y, 1, 1);
-  g.fillStyle = FG; g.fillRect(3, 6, 2, 1);
+  const [c, g] = mk(14, 8);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 14; x++) {
+    const q = Math.hypot(x - 6.5, y - 8); if (q > 7.4) continue;
+    g.fillStyle = q > 6.2 ? ((Math.atan2(y - 8, x - 6.5) * 4) & 1 ? '#f0dcff' : '#b48cff') : q > 4.8 ? '#5a3a8a' : '#24143a'; g.fillRect(x, y, 1, 1);
+  }
+  g.fillStyle = FG; g.fillRect(3, 3, 2, 1);
   return outlined(c, FG);
 }
 /** an amoeba (code: croc): a big lobed blob with pseudopods, a nucleus and a food vacuole. Facing down the screen */
@@ -367,6 +367,106 @@ function makeAmoeba() {
   for (const [x, y] of [[6, 7], [7, 7], [6, 8], [7, 8], [8, 8], [7, 9]]) P(x, y, BG);       // nucleus
   P(9, 12, '#a6e23a'); P(10, 12, '#a6e23a'); P(9, 13, '#a6e23a');                       // a swallowed sugar
   return outlined(c, ENEMY);
+}
+
+/** a kinesin walking hand over hand, side-on, heading +x along a microtubule at y = 0 (the sprite's bottom edge).
+ *  p: 0..1 through one cycle of two steps; each head strides 2 * KIN_U (one tubulin dimer is KIN_U), the body KIN_U
+ *  per step. big: the giant convoy version (bigger cargo, no track). Returns [canvas, ox, oy]: where local (0, 0), the
+ *  trailing head's binding site at the start of the cycle, sits in the canvas */
+export const KIN_U = 12, KIN_FRAMES = 24;
+function makeKinesin(p, big = false) {
+  const W = big ? 80 : 60, H = big ? 42 : 58, ox = big ? 40 : 10, oy = H - 2, [c, g] = mk(W, H);
+  const img = g.createImageData(W, H), d = img.data, hex = {};
+  const rgb = (col) => hex[col] || (hex[col] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)));
+  const put = (x, y, col) => {
+    x = Math.round(x) + ox; y = Math.round(y) + oy; if (x < 0 || y < 0 || x >= W || y >= H) return;
+    const [r, gg, b] = rgb(col), i = (y * W + x) * 4; d[i] = r; d[i + 1] = gg; d[i + 2] = b; d[i + 3] = 255;
+  };
+  const ease = (t) => t * t * (3 - 2 * t), U = KIN_U, S = 2 * U;
+  // where each head is: the trailing one lifts, swings forward over its partner and lands a full stride ahead
+  const step = p < 0.5 ? 0 : 1, sp = (p % 0.5) * 2, sw = ease(Math.min(1, Math.max(0, (sp - 0.18) / 0.6)));
+  const lift = Math.sin(Math.PI * sw) * (big ? 13 : 16), landed = sp > 0.78;
+  const home = [0, U];                                       // head A trails at 0, head B leads at U
+  const heads = [0, 1].map((h) => {
+    const moving = h === step, x0 = home[h] + (step === 1 && h === 0 ? S : 0);
+    return { x: moving ? x0 + S * sw : x0, y: moving ? -lift : 0, rot: moving ? -Math.sin(Math.PI * sw) * 1.1 : 0, moving, h };
+  });
+  const bound = heads[1 - step], free = heads[step];
+  // the neck: the two neck linkers meet here, pulled towards the bound head while its partner is in the air
+  const J = { x: bound.x * 0.55 + free.x * 0.45 + 1, y: -12 - lift * 0.3 };
+  // the stalk rises, leaning back as the cargo drags; the cargo lurches with each step, then settles
+  const drag = Math.sin(Math.PI * sw) * 3.5, bob = (landed ? Math.sin((sp - 0.78) / 0.22 * Math.PI) : 0) * 1.5;
+  // the walkers on the walls trail their cargo back at a slant (it keeps them out of the lane); the convoy charges
+  // heads first with its cargo slung out behind, long and low, the shape it hits you with
+  const T = big ? { x: J.x - 15 - drag, y: J.y - 4 + bob } : { x: J.x - 10 - drag, y: J.y - 11 + bob };
+  const R = big ? 10.5 : 8.5, C = big ? { x: T.x - R + 1, y: T.y - 3 } : { x: T.x - R * 0.75, y: T.y - R * 0.6 };
+
+  // ---- the cargo: a vesicle, a lipid bilayer bag of cargo
+  const ang0 = p * 0.6;
+  for (let y = -R - 1; y <= R + 1; y++) for (let x = -R - 1; x <= R + 1; x++) {
+    const q = Math.hypot(x, y); if (q > R + 0.4) continue;
+    const a = Math.atan2(y, x), bead = (((a + ang0) / (Math.PI * 2) * (R * 4.2)) | 0) & 1;
+    let col;
+    if (q > R - 1.4) col = bead ? '#f0dcff' : '#b48cff';                        // outer heads
+    else if (q > R - 3) col = ((x + y) & 1) ? '#6a4aa0' : '#4a2f78';            // tails
+    else if (q > R - 4.2) col = bead ? '#b48cff' : '#8a64d8';                   // inner heads
+    else col = hash((x + 40) * 31 + (y + 40) * 7) < 0.12 ? '#3a2458' : '#24143a';
+    if (q > R - 1.4 && x + y < -R * 0.9) col = '#ffffff';                       // glint on the upper rim
+    put(C.x + x, C.y + y, col);
+  }
+  const cargo = big ? [['#ffd36a', 3], ['#7fe8f0', 2], ['#ff8fc8', 2], ['#c8f04a', 2], ['#ffd36a', 1]] : [['#ffd36a', 2], ['#7fe8f0', 1.5], ['#ff8fc8', 1.5]];
+  cargo.forEach(([col, r], i) => {                                                // neurotransmitter, tumbling slowly inside
+    const a = i * 2.4 + p * Math.PI * 2 * (i & 1 ? 1 : -1), rr = (R - 6) * (0.3 + 0.5 * ((i * 0.37) % 1));
+    const cx = Math.cos(a) * rr, cy = Math.sin(a) * rr * 0.8;
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= r * r) put(C.x + cx + x, C.y + cy + y, x + y < 0 ? '#ffffff' : col);
+    put(C.x + cx, C.y + cy, col);
+  });
+  // ---- light chains: the tail's grip on the cargo
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) put(T.x + s * (1 + k * 0.7), T.y - k * 0.9, k & 1 ? '#ffb0d8' : '#ff6fb8');
+
+  // ---- the stalk: a coiled coil, two helices winding round each other, the twist rippling up it
+  const dx = T.x - J.x, dy = T.y - J.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+  const pts = [];
+  for (let k = 0; k <= L * 2; k++) {
+    const t = k / (L * 2), ph = t * L / 2.1 - p * Math.PI * 4, o = Math.sin(ph) * 1.4;
+    const kink = Math.sin(t * Math.PI) * drag * 0.25;                            // the hinge in the middle flexes
+    const bx = J.x + dx * t + nx * kink, by = J.y + dy * t + ny * kink;
+    pts.push([bx + nx * o, by + ny * o, Math.cos(ph) > 0, '#9ff4fa', '#3fb6c8'], [bx - nx * o, by - ny * o, Math.cos(ph) <= 0, '#ffffff', '#7fb8d0']);
+  }
+  for (const [x, y, front, , back] of pts) if (!front) put(x, y, back);          // the far strand first
+  for (const [x, y, front, col] of pts) if (front) put(x, y, col);
+
+  // ---- neck linkers: zipped tight along the bound head, flung loose from the swinging one
+  const neck = (hd) => {
+    const s = Math.sin(hd.rot), co = Math.cos(hd.rot), tx = hd.x + 2.5 * co + 4 * s, ty = hd.y - 5 * co + 2.5 * s;
+    const n = Math.ceil(Math.hypot(J.x - tx, J.y - ty) * 2);
+    for (let k = 0; k <= n; k++) { const t = k / n, sag = hd.moving ? Math.sin(t * Math.PI) * 1.5 : 0; put(tx + (J.x - tx) * t, ty + (J.y - ty) * t + sag, hd.moving ? '#ffb040' : '#ffe08a'); }
+  };
+  // ---- the heads: the motor domains, two amber teardrops. Bright ATP in the pocket of a head that has just landed,
+  //      a dull ADP in one that is about to let go
+  const head = (hd) => {
+    const s = Math.sin(hd.rot), co = Math.cos(hd.rot), a = 5.8, b = 4.1;
+    for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) {
+      const lx = x * co + y * s, ly = -x * s + y * co, cy = ly + 3.9;           // local frame: sits on y = 0
+      const w = a * (1 - 0.18 * cy / b);                                          // a teardrop: fatter at the foot
+      const q = (lx / w) ** 2 + (cy / b) ** 2; if (q > 1) continue;
+      const lit = -lx * 0.5 - cy * 0.85;
+      const cleft = Math.abs(lx * 0.8 + cy * 0.6 - 0.6) < 0.5 && q < 0.6;   // the cleft between its lobes
+      const col = cleft ? '#a85a08' : q > 0.72 ? (lit > 0.3 ? '#ffc04a' : '#b86a10') : lit > 1.5 ? '#fff0b0' : lit > -0.6 ? '#ffb02a' : '#e07a10';
+      put(hd.x + x, hd.y + y - 0.2, col);
+    }
+    const atp = hd.moving ? sw > 0.6 : (hd === bound && (sp > 0.12 || step === 1 - hd.h));
+    const px = hd.x - 1.5 * co + 0.5 * s, py = hd.y - 4.2 * co - 0.5;
+    put(px, py, atp ? '#ffffff' : '#6a3a08'); put(px + 1, py, atp ? '#7fe8f0' : '#8a5010');
+    if (!hd.moving) { for (const fx of [-4, -3, 3, 4]) put(hd.x + fx, 0, '#7a4408'); }   // feet pressed to the track
+  };
+  // the phosphate kicked out as the rear head lets go: a little cyan Pi drifting off
+  if (sp < 0.5) { const t = sp / 0.5; put(free.x - 3 - t * 4, -6 - t * 9, t < 0.7 ? '#7fe8f0' : '#3fb6c8'); put(free.x - 2 - t * 4, -6 - t * 9, '#ffffff'); }
+  const back = free.moving && sw < 0.5 ? free : bound, front = back === free ? bound : free;   // the swinging head passes in front
+  neck(bound); neck(free); head(back); head(front);
+  put(J.x, J.y, '#ffffff'); put(J.x + 1, J.y, '#ffe08a'); put(J.x, J.y + 1, '#ffe08a');   // the neck junction
+  g.putImageData(img, 0, 0);
+  return [outlined(c), ox + 1, oy + 1];
 }
 
 export const SPR = {};
@@ -399,7 +499,12 @@ export function buildSprites() {
   SPR.puffer = art([                                                    // spore: a hard coat shrugs off most enzyme
     '.#..#..#..#.', '..########..', '#.##xxxx##.#', '.##xoooox##.', '###xoooox###', '.##xoooox##.', '#.##xxxx##.#', '..########..', '.#..#..#..#.'], ENEMY);
   SPR.gull = art(['..###..', '.#####.', '.#####.', '.ppppp.', '.ppppp.', '..ppp..'], ENEMY);   // antibiotic capsule
-  SPR.orca = doubled(makeOrcaSide());                                   // kinesin convoy: big, unstoppable
+  SPR.kinesin = Array.from({ length: KIN_FRAMES }, (_, i) => makeKinesin(i / KIN_FRAMES));   // walkers on the lane walls
+  SPR.orca = Array.from({ length: KIN_FRAMES }, (_, i) => {           // kinesin convoy: a giant one, hauling hard. Each
+    const f = makeKinesin(i / KIN_FRAMES, true)[0], [c, g] = mk(f.width, f.height);   // frame slides back by the body's
+    g.drawImage(f, -Math.round(i / KIN_FRAMES * KIN_U * 2), 0); return c;              // progress, so it holds still on screen
+  });
+  SPR.channel = makeChannel();                                          // the pore in a lock's membrane wall
   SPR.orcaFin = doubled(makeOrcaFin());
   SPR.cutter = doubled(art([                                            // jumbo phage: big head, long tail, fibres. It fires DNA
     '....ccccc....', '...ccc#ccc...', '..ccc###ccc..', '.ccc#####ccc.', 'ccc#######ccc', 'ccc#######ccc', '.ccc#####ccc.', '..ccc###ccc..',

@@ -4,14 +4,14 @@
 import { MUSIC, VERSION, DEV_CODE, WEAPONS, PASSIVES, EVOLUTIONS, SHOP, BIOMES, BANKS, SEA, ENEMIES, COLORS, VIEW } from './config.js';
 import { view, text, textO, rect, box } from './gfx.js';
 import {
-  G, S, DEV, newRun, calcStats, addEnemy, addPickup, gainXp, hurt, devJump, devNextLight, devRing, devKill, orcaPod, gullFlock, fleet, devBoss, devFirstLight, spawnLander,
+  G, S, DEV, newRun, calcStats, addEnemy, addPickup, gainXp, hurt, devJump, devNextLight, devRing, devKill, orcaPod, gullFlock, fleet, devBoss, devFirstLight, spawnLander, spawnKinesin,
   enemies, clouds, vapes, hazards, metres, biomeAt,
 } from './game.js';
 import { save, writeSave, resetSave, sfx, nokia } from './platform.js';
 import { bossDev } from './boss.js';
 
 const { FG, BG, GINGER } = COLORS, W = VIEW.W;
-const KEY = 'flagella.dev', OLD_KEY = 'vapekayak.dev', PERSIST = ['unlocked', 'god', 'oneHit', 'noSpawn', 'noHazards', 'hitbox', 'info', 'speed', 'infDash', 'noWhales', 'noFleets', 'noGulls', 'noLanders'];
+const KEY = 'flagella.dev', OLD_KEY = 'vapekayak.dev', PERSIST = ['unlocked', 'god', 'oneHit', 'noSpawn', 'noHazards', 'hitbox', 'info', 'speed', 'infDash', 'noWhales', 'noFleets', 'noGulls', 'noLanders', 'noKinesins'];
 export function loadDev() { try { Object.assign(DEV, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch { /* private mode */ } }
 function saveDev() { try { const o = {}; for (const k of PERSIST) o[k] = DEV[k]; localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* ignore */ } }
 
@@ -131,6 +131,8 @@ export function devScreen(ui) {
     runAct('PHAGE LANDS LEFT', () => spawnLander(-1), 'PHAGE INBOUND'); runAct('PHAGE LANDS RIGHT', () => spawnLander(1), 'PHAGE INBOUND');
     runAct('PHAGES BOTH BANKS', () => { spawnLander(-1); spawnLander(1); }, 'PHAGES INBOUND');
     toggle('NO LANDINGS', 'noLanders');
+    runAct('KINESINS X4', () => { for (let i = 0; i < 4; i++) spawnKinesin(i & 1 ? 1 : -1, 260 + i * 70); }, 'KINESINS WALKING');
+    toggle('NO KINESINS', 'noKinesins');
     runAct('SURROUND RING X16', () => devRing('swan', 16), 'RING INCOMING');
     runAct('BDELLOVIBRIO RING X24', () => devRing('piranha', 24), 'RING INCOMING');
     runAct('WAVE NOW', () => { G.waveT = 0; }, G.seaF > 0.5 ? 'WAVE!' : 'WAVES ONLY RUN IN THE OPEN MEDIUM');

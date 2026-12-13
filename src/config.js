@@ -80,6 +80,7 @@ export const BIOMES = {
   // through ordered dither. FADE rows are [distance from the edge, band width, pixel density].
   // the reel's membranes: pale cyan inner membrane, lime outer membrane with its sugar fringe, then tau-tangle magenta
   BANK_COLORS: [['#7fe8f0', '#1f7f9a'], ['#c8f04a', '#5f8f1f'], ['#ff4fa8', '#8a1f5a'], ['#ff4fa8', '#8a1f5a']],
+  DECK_COLORS: ['#7fe8f0', '#c8f04a', '#b48cff', '#b48cff'],   // bridge membranes (never pink: pink is the septums)
   BANK_FADE: [[0, 12, 1], [12, 24, 0.5], [36, 36, 0.25]],   // like the PICO-8 cart: solid, chequered, sparse
   BANK_DITHER_PX: 3,         // size of one dither square (a PICO-8 pixel is about 3 of ours)
   DESERT_AT: 650,            // metres where the blend into the cell wall starts
@@ -116,6 +117,17 @@ export const RAM = { MIN_BURST: 30, TIP_Y: 17, TIP_W: 3, TIP_H: 4, BOOST_KEEP: 0
 
 // (code still calls it the sea) Level 4: OPEN MEDIUM, outside the cell. Lighthouses are ATP SYNTHASE towers: each
 // one's proton beam points at the next. Reaching one isn't food, but it powers up every weapon.
+// Kinesins: scenery, walking hand over hand up microtubules laid along the inside of each lane wall, hauling
+// vesicles of cargo. They never hurt you; you just overtake them. Canal biomes only.
+export const KINESIN = {
+  EVERY: [2.2, 5.5],      // seconds between new walkers
+  CYCLE: 1.5,             // seconds for one full cycle: two steps, each head striding two tubulin dimers. Unhurried
+  MAX: 5,                 // alive at once
+  ALPHA: 0.85,
+  TRACK_ALPHA: 0.45,      // the microtubule track along the wall
+  TRACK: ['#9fe0b0', '#4fa878'],   // alpha- and beta-tubulin: one dimer is 24 px (the walkers are drawn double), the kinesin step
+};
+
 // Phages landing on the shore: they drift in from beyond the bank (their shadow grows where they will land),
 // plant their legs, contract their tail and inject a burst of enemies into the river. Canal biomes only.
 export const LANDERS = {

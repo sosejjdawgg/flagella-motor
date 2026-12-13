@@ -1,7 +1,7 @@
 // Simulation: canal, chunks, pickups, enemies, weapons, level-ups. No drawing here.
 import {
   VIEW, WORLD, PLAYER, ENGINE, XP, PICKUPS, BIOMES, HAZARDS, ENEMIES, SPAWN,
-  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS,
+  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS, KINESIN,
 } from './config.js';
 import { view } from './gfx.js';
 import { cellTier, CELL_TIERS } from './lab.js';
@@ -33,7 +33,7 @@ export const S = { area: 1, dmg: 1, cd: 1, dur: 1, magnet: 1, nudge: 1, xp: 1, c
 export const orbs = [];
 // developer options (see dev.js): switched on from the hidden developer menu
 export const DEV = { unlocked: false, god: false, oneHit: false, noSpawn: false, noHazards: false, hitbox: false, info: false, speed: 1, fps: 0,
-  infDash: false, noWhales: false, noFleets: false, noGulls: false, noLanders: false };
+  infDash: false, noWhales: false, noFleets: false, noGulls: false, noLanders: false, noKinesins: false };
 
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
@@ -82,7 +82,7 @@ export function newRun() {
     weapons: { cloud: 1 + shopLvl('starter') }, passives: {}, evo: {},
     cd: { cloud: 0.5, trail: 0, nova: 1.5, rings: 0.5 }, orbA: 0, orbState: [], cloudId: 0,
     genY: 240, chunkN: 0, spawnT: 0, shake: 0, flash: 0, hitstop: 0, dead: false, deadT: 0,
-    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
+    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, kins: [], kinT: 0.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
   });
   G.ph = [rnd(6.28), rnd(6.28), rnd(6.28)];
   G.px = centreAt(0);
@@ -664,6 +664,22 @@ export function spawnLander(side = Math.random() < 0.5 ? -1 : 1) {
   const D = LANDERS, T = D.FALL + D.LAND + D.INJECT;
   G.landers.push({ side, wy: G.dist + G.speed * T + D.LEAD + rnd(-40, 60), t: 0, landed: false, done: false, seed: rnd(100) });
 }
+// ---- kinesins: scenery walking up the lane walls --------------------------------------------------------------
+/** put a walker on a wall, just off the top of the screen. Its heads land on whole tubulin dimers (KIN_U apart) */
+export function spawnKinesin(side = Math.random() < 0.5 ? -1 : 1, ahead = 520) {
+  const U = 24, wy = Math.round((G.dist + ahead + rnd(0, 80)) / U) * U + 18;   // drawn double: heads land on beta-tubulin
+  G.kins.push({ side, wy0: wy, t: rnd(0, KINESIN.CYCLE) });
+}
+function updateKinesins(dt) {
+  if (!G.boss && G.seaF < 0.05 && !DEV.noKinesins) {
+    G.kinT -= dt;
+    if (G.kinT <= 0) { if (G.kins.length < KINESIN.MAX) spawnKinesin(); G.kinT = rnd(KINESIN.EVERY[0], KINESIN.EVERY[1]); }
+  }
+  for (let i = G.kins.length - 1; i >= 0; i--) {
+    const k = G.kins[i]; k.t += dt;
+    if (k.wy0 + (k.t / KINESIN.CYCLE) * 48 < G.dist - 420 || G.seaF > 0.6) G.kins.splice(i, 1);
+  }
+}
 function updateLanders(dt, m) {
   const D = LANDERS;
   if (!DEV.noSpawn && !G.boss && G.seaF < 0.05 && m > D.START_M) {
@@ -965,6 +981,7 @@ export function update(dt) {
   }
 
   updateLanders(dt, m);
+  updateKinesins(dt);
   updateLights();
   if (G.boss) updateBoss(dt);
   if (G.shots.length) updateShots(dt);
