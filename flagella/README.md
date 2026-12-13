@@ -5,6 +5,9 @@ the bacterial flagellar motor. You are a rod-shaped bacterium, spinning a gold h
 cytoplasm, the cell wall and a dying neuron, then out into the open medium. Collect protons, power the motor,
 and digest the horde.
 
+Play it at https://sosejjdawgg.github.io/angela-rayner-vape-kayak/flagella/play/, and read about the motor at
+https://sosejjdawgg.github.io/angela-rayner-vape-kayak/flagella/.
+
 This folder is **self-contained**. It has its own source (`src/`), page, music, icon, save slot and build. Nothing in it
 imports from the rest of the repository, so the original game around it can be deleted without touching this.
 
