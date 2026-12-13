@@ -133,18 +133,20 @@ frame by a small software renderer written for pixel art. It follows David Goods
 
 The player is no longer a hand-drawn sprite. It is a rod-shaped cell built by the same renderer:
 - an envelope shell of lipid heads, with an eyespot at the front;
-- a flagellar motor set out behind the rear pole like an engine nacelle;
+- its flagellar motor laid open at the rear pole like the title's cutaway, every ring stacked in order and turning: C ring, stators round the MS ring, inner membrane, wall and P ring, outer membrane and L ring, hook, filament;
 - its flagella turning faster the faster you swim.
 
 The motor visibly evolves through a run, and each step is announced with a MOTOR UPGRADE banner:
 
 | Tier | Reached at | What you see |
 |---|---|---|
-| 0 | level 1 | Prototype: one short, thin, pale flagellum on a bare rotor |
-| 1 | level 4 | A real motor: gold filament, hook, C ring, MS ring, four stators |
-| 2 | level 9 | Two flagella in a bundle, P ring on the hook, six stators |
-| 3 | level 16 | Three flagella, L ring, eight stators on MotB posts, protons pouring in |
-| 4 | level 25, or MEGAMOTOR | Four flagella in a thick bundle, a double C ring, eleven stators |
+| 0 | level 1 | Prototype: a bare 8-part rotor in a single membrane, one pale stub of a flagellum |
+| 1 | level 4 | A real motor: 12-part C ring with FliG teeth, MS ring, four spinning stators, both membranes, a gold filament |
+| 2 | level 9 | 14-part C ring, six stators, the export gate and ATPase on spokes, the wall and P ring, two flagella in a bundle |
+| 3 | level 16 | 16-part C ring, eight stators, L ring and sugar fringe, three flagella, two lateral motors turning on the flanks |
+| 4 | level 25, or MEGAMOTOR | A double 18-part C ring, eleven stators wider than the cell, four flagella, four lateral motors |
+
+The motor grows with each tier, and protons fall through every stator. The sprite has 40 frames a turn, so the rings spin without strobing.
 
 Small sprites use an outer outline (`outer: true`), so thin filaments keep their colour instead of turning into lines.
 

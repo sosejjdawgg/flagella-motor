@@ -3,7 +3,7 @@
 import { COLORS, VIEW } from './config.js';
 import { ctx, rect, box, text, textO, wrap } from './gfx.js';
 import { stick } from './platform.js';
-import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, phage, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
+import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, cellProtons, phage, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W;
 const REAL = 2 * Math.PI * 100;          // a real E. coli motor: about 100 turns a second, in radians a second
@@ -311,11 +311,13 @@ function haloOf(src) {
   return c;
 }
 /** 8 frames of each tier, centred on the cell's body so it turns about its middle, not its tail */
+export const CELL_FRAMES = 40;               // a whole turn: the rotor's subunits step a fraction of their spacing per frame
 export function bakeCells() {
   MOLSPR.cell = [0, 1, 2, 3, 4].map((tier) => {
-    const m = bacterium(tier), e = m.extent, s = 1.1;
+    const m = bacterium(tier), e = m.extent, s = 1.6, d = new Dyn(64);
     const w = Math.ceil(e.side * 2 * s) + 6, h = Math.ceil(Math.max(e.front, e.back) * 2 * s) + 6;
-    const raw = bake(m, w, h, { cx: w / 2, cy: h / 2, scale: s, yaw: 0.35, pitch: 0.3, edge: 2.2, ao: 1.5, aoT: 1.2, fog: 0.2, minR: 0.9, outer: true }, 8, -Math.PI * 2);
+    const raw = bake(m, w, h, { cx: w / 2, cy: h / 2, scale: s, yaw: 0.25, pitch: 0.35, edge: 1.3, ao: 0.85, aoT: 1.0, fog: 0.08, minR: 0.75, outer: true },
+      CELL_FRAMES, -Math.PI * 2, (u) => cellProtons(d.clear(), m, u));
     const frames = raw.map((r) => { const c = haloOf(r); c.getContext('2d').drawImage(r, 1, 1); return c; });   // its own 1-pixel outline
     return { frames, halo: frames.map(haloOf) };
   });
@@ -329,7 +331,8 @@ export function cellTier(G) {
 /** the cell's current sprite (halo: its black edge). The filaments turn faster the faster it swims */
 export function cellSprite(G, halo = false, tier = cellTier(G)) {
   const c = MOLSPR.cell && MOLSPR.cell[tier]; if (!c) return null;
-  const f = ((G.t * (9 + (G.speed || 100) / 16 + (G.dashT > 0 ? 12 : 0))) | 0) & 7;
+  const turns = 1.1 + (G.speed || 100) / 220 + (G.dashT > 0 ? 1.2 : 0);                    // turns a second, on screen
+  const f = ((G.t * turns * CELL_FRAMES) | 0) % CELL_FRAMES;
   return (halo ? c.halo : c.frames)[f];
 }
 
