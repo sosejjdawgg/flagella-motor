@@ -49,9 +49,16 @@ export function biomeAt(wy) {
   const m = wy / WORLD.PX_PER_M;
   return smooth((m - BIOMES.DESERT_AT) / BIOMES.BLEND) + smooth((m - BIOMES.JUNGLE_AT) / BIOMES.BLEND) + smooth((m - BIOMES.SEA_AT) / BIOMES.BLEND);
 }
+/** how much the lane has widened by metre m: a step every WIDEN.EVERY metres, frozen once the open medium begins */
+function widenAt(m) {
+  const D = BIOMES.WIDEN; m = Math.min(Math.max(0, m), BIOMES.SEA_AT);
+  const k = Math.floor(m / D.EVERY);
+  return D.STEP * (k + smooth((m - k * D.EVERY - (D.EVERY - D.RAMP)) / D.RAMP));
+}
 export function widthAt(wy) {
-  const b = biomeAt(wy), W = BIOMES.WIDTH;
-  const w = b <= 2 ? lerp3(W, b) : W[2] + (W[3] - W[2]) * Math.pow(b - 2, 2.6);   // the sea opens slowly, then all at once
+  const b = biomeAt(wy), W = BIOMES.WIDTH, D = BIOMES.WIDEN, g = widenAt(wy / WORLD.PX_PER_M);
+  const base = Math.min(D.MAX, (b <= 2 ? lerp3(W, b) : W[2]) + g);
+  const w = b <= 2 ? base : base + (W[3] - base) * Math.pow(b - 2, 2.6);   // the sea opens slowly, then all at once
   return w + 10 * Math.sin(wy * 0.0037 + G.ph[2]);
 }
 export function centreAt(wy) {

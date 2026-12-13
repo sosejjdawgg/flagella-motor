@@ -86,7 +86,12 @@ export const BIOMES = {
   JUNGLE_AT: 1700,
   SEA_AT: 2500,              // the neuron's axon opens out into the open medium (level 4)
   BLEND: 220,                // metres a transition takes
-  WIDTH: [186, 236, 172, 3600],   // canal width per biome (the sea is so wide the banks leave the screen)
+  WIDTH: [176, 178, 180, 3600],   // lane width per biome before widening (the sea is so wide the banks leave the screen)
+  // the lane widens in steps as you go: STEP px every EVERY metres (each step eases in over RAMP metres), up to MAX,
+  // until the open medium takes over. About 176 px at the start, ~250 by the neuron's end
+  WIDEN: { EVERY: 250, STEP: 8, RAMP: 70, MAX: 262 },
+  // the banks are walls of membrane now, not a shoreline: kept quiet so the molecules read first
+  BANK_ALPHA: { land: 0.5, edge: 0.65, deco: 0.45, danger: 0.9 },
   MEANDER: 52,               // max sideways wander of the canal centre
   CHUNK_GAP: [150, 130, 105, 90],// clear water between chunks
   // chunk pattern weights per biome [canal, desert, jungle]

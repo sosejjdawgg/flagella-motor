@@ -62,16 +62,20 @@ function drawBanks(lo, hi) {
     if (l > CX) rect(CX, y, l - CX, 8, BG); if (r < CX + VW) rect(r, y, CX + VW - r, 8, BG);
     const b = biomeAt(wy), bi = Math.min(BIOMES.BANK_COLORS.length - 1, Math.floor(b) + (hash(j * 53) < b % 1 ? 1 : 0));
     const [edge, land] = BIOMES.BANK_COLORS[bi];
+    const A = BIOMES.BANK_ALPHA;
+    ctx.globalAlpha = A.land;
     for (const [off, w, dens] of BIOMES.BANK_FADE) {            // coloured land, dithering out to black
       ctx.fillStyle = dens >= 1 ? land : ditherFill(land, dens);
       ctx.fillRect(l - 3 - off - w, y, w, 8); ctx.fillRect(r + 3 + off, y, w, 8);
     }
-    // late game: the bank edge flickers red and white, and bites
+    // late game: the bank edge flickers red and white, and bites (kept bright: it is a warning)
     const hot = dangerAt(wy), c = hot ? (((G.t * 6) | 0) & 1 ? FG : COLORS.ENEMY) : edge, t = 3;
+    ctx.globalAlpha = hot ? A.danger : A.edge;
     rect(l - t, y, t, 8, c); rect(r, y, t, 8, c);
     if (lp !== null && lp !== l) rect(Math.min(l, lp) - t, y + 7, Math.abs(l - lp) + t, 2, c);
     if (rp !== null && rp !== r) rect(Math.min(r, rp), y + 7, Math.abs(r - rp) + t, 2, c);
     lp = l; rp = r;
+    ctx.globalAlpha = A.deco;
     for (let k = 1; k <= 4; k++) {
       if (hash(j * 977 + k * 31) < 0.45 / k) bankGlyph(bi, l - 4 - k * 8, y, j + k, edge);
       if (hash(j * 613 + k * 17) < 0.45 / k) bankGlyph(bi, r - 2 + k * 8, y, j + k, edge);
@@ -81,6 +85,7 @@ function drawBanks(lo, hi) {
       const s = bi === 0 ? (dh < 0.011 ? SPR.signs[(dh * 9973 | 0) % SPR.signs.length] : dh < 0.025 ? SPR.lamp : SPR.bollard) : bi === 1 ? SPR.cactus : SPR.palm;
       if (dh * 1000 % 2 < 1) { if (l - CX > s.width + 20) ctx.drawImage(s, l - s.width - 10, y); } else if (r < CX + VW - s.width - 20) ctx.drawImage(s, r + 11, y);
     }
+    ctx.globalAlpha = 1;
   }
 }
 /** static bezel: the face is split down the middle and the split sits at the screen edges */

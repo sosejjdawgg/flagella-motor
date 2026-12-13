@@ -107,6 +107,11 @@ Saves go to `localStorage['flagella.v1']`. The developer menu is still there:
 tap the version number on the title screen and enter **1980**. Besides runs, builds, spawns and the boss, it can force the motor
 tier (AUTO, 0-4), grant the MEGAMOTOR, drop phages on either bank (or stop them landing), and change the music.
 
+**The lane widens as you go.** It starts about 176 px wide and steps out by 8 px every 250 µm (each step eases in),
+reaching about 250 px by the end of the neuron, before the open medium blows it wide open (`BIOMES.WIDEN`). The banks
+are walls of membrane rather than a shoreline, so they are drawn quietly (`BIOMES.BANK_ALPHA`); the toxic-edge warning
+after 1500 µm stays bright.
+
 **Settings → Music and sound** has every audio option, saved per device:
 
 | Option | Choices |
