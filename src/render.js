@@ -1,7 +1,7 @@
 // Draws the world and the in-run HUD. Three colours only: black, white, ginger.
 import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS, KINESIN, OVERDRIVE } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, halo, LIGHTHOUSE_LAMP_Y } from './gfx.js';
-import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres, buildPower } from './game.js';
+import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres, buildPower, kinesinCargo } from './game.js';
 import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse, drawVent, drawCapsule } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
@@ -135,6 +135,22 @@ function drawKinesins() {
     ctx.scale(2, 2); ctx.drawImage(img, -ox, -oy); ctx.restore();
   }
   ctx.globalAlpha = 1;
+  for (const k of G.kins) {                                       // the warning: a dotted line where the spray will go
+    if (k.state !== 'arm') continue;
+    const [x, wy] = kinesinCargo(k), y = sy(wy), on = ((G.t * 8) | 0) & 1, far = k.side < 0 ? rightAt(wy) : leftAt(wy);
+    for (let px = x, i = 0; k.side < 0 ? px < far : px > far; px -= k.side * 8, i++) if ((i & 1) === on) rect(px - 2, y - 1, 4, 2, COLORS.ENEMY);
+    if (on) { drawDisc(x, y, 12 + Math.round((1 - k.armT / KINESIN.WARN) * 5), 3); textO('!', x, y - 26, 3, COLORS.ENEMY, 0.5); }   // the vesicle swells, ready to burst
+  }
+}
+const CARGO = ['#ffd36a', '#7fe8f0', '#c8a8ff'];
+/** kinesin cargo in flight: little vesicles of neurotransmitter, outlined pink because they hurt */
+function drawCargo() {
+  for (const p of G.cargo) {
+    const x = Math.round(p.x), y = sy(p.wy), c = CARGO[p.c];
+    for (let t = 1; t <= 3; t++) rect(x - Math.sign(p.vx) * t * 5 - 1, y - 1, 2, 2, c);       // a short trail
+    rect(x - 6, y - 4, 12, 8, COLORS.ENEMY); rect(x - 4, y - 6, 8, 12, COLORS.ENEMY);
+    rect(x - 5, y - 3, 10, 6, c); rect(x - 3, y - 5, 6, 10, c); rect(x - 2, y - 3, 2, 2, FG);
+  }
 }
 function drawHazards(top) {
   // the upper layer goes in two passes, decks then septums: the pool reorders items as others die (sweep swaps the
@@ -415,7 +431,7 @@ export function drawWorld(mode = 'full') {
   drawBanks(lo, hi);
   if (full) {
     drawKinesins();
-    drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawLanders(); drawEnemies(); drawPods();
+    drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawLanders(); drawEnemies(); drawCargo(); drawPods();
     for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // DNA darts from jumbo phages
     drawWarnings();
   }

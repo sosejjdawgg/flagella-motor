@@ -120,9 +120,17 @@ export const RAM = { MIN_BURST: 30, TIP_Y: 17, TIP_W: 3, TIP_H: 4, BOOST_KEEP: 0
 // Kinesins: scenery, walking hand over hand up microtubules laid along the inside of each lane wall, hauling
 // vesicles of cargo. They never hurt you; you just overtake them. Canal biomes only.
 export const KINESIN = {
-  EVERY: [2.2, 5.5],      // seconds between new walkers
+  EVERY: [7, 13],         // seconds between new walkers
   CYCLE: 1.5,             // seconds for one full cycle: two steps, each head striding two tubulin dimers. Unhurried
-  MAX: 5,                 // alive at once
+  MAX: 2,                 // alive at once
+  // CARGO DUMP: as you draw level, a walker flings its vesicle open (exocytosis) and sprays a dashed line of cargo
+  // across the lane. Warned first: the vesicle blinks and a pink dotted line marks where the spray will go
+  START_M: 150,           // they only walk past harmlessly before this
+  CHANCE: 0.75,           // chance a walker attacks
+  ARM_AT: 300,            // starts its warning when it is this many px ahead of you
+  WARN: 0.9,              // seconds of warning
+  SHOTS: 7, SHOT_EVERY: 0.13, SHOT_SPEED: 230, SHOT_R: 6,   // the spray: packets fired one after another, each a hit
+  SHOTS_PER_KM: 1.5,      // a longer spray further in
   ALPHA: 0.85,
   TRACK_ALPHA: 0.45,      // the microtubule track along the wall
   TRACK: ['#9fe0b0', '#4fa878'],   // alpha- and beta-tubulin: one dimer is 24 px (the walkers are drawn double), the kinesin step
@@ -382,7 +390,7 @@ export const FLAVOUR = {
     'THE KAI CLOCK KEEPS 24 HOURS WITH THREE PROTEINS. NO GEARS.',
   ],
   CAUSES: {
-    dev: 'PULLED BY A DEVELOPER', snake: 'REELED IN BY THE PILUS', cutter: 'INJECTED BY A JUMBO PHAGE', orca: 'RUN OVER BY A KINESIN CONVOY', puffer: 'CRACKED ON A SPORE', gull: 'DOSED WITH ANTIBIOTICS',
+    dev: 'PULLED BY A DEVELOPER', snake: 'REELED IN BY THE PILUS', cutter: 'INJECTED BY A JUMBO PHAGE', orca: 'RUN OVER BY A KINESIN CONVOY', kinesin: 'HIT BY KINESIN CARGO', puffer: 'CRACKED ON A SPORE', gull: 'DOSED WITH ANTIBIOTICS',
     barge: 'RAMMED A MICROTUBULE', pier: 'HIT A SEPTUM', gate: 'SHUT OUT BY A PORIN', vortex: 'SUCKED INTO A PROTON PUMP',
     debris: 'CLOGGED BY AMYLOID', bank: 'TOUCHED A TOXIC MEMBRANE', sandbar: 'STUCK IN A LIPID RAFT', swan: 'INFECTED BY A PHAGE', pap: 'TAGGED BY AN ANTIBODY',
     tumble: 'KNOTTED IN TAU', piranha: 'EATEN BY BDELLOVIBRIO', mozzie: 'OXIDISED BY FREE RADICALS', croc: 'SWALLOWED BY AN AMOEBA',
