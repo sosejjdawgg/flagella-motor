@@ -1,7 +1,7 @@
 // Simulation: canal, chunks, pickups, enemies, weapons, level-ups. No drawing here.
 import {
   VIEW, WORLD, PLAYER, ENGINE, XP, PICKUPS, BIOMES, HAZARDS, ENEMIES, SPAWN,
-  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS, KINESIN,
+  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS, KINESIN, OVERDRIVE,
 } from './config.js';
 import { view } from './gfx.js';
 import { cellTier, CELL_TIERS } from './lab.js';
@@ -83,6 +83,7 @@ export function newRun() {
     cd: { cloud: 0.5, trail: 0, nova: 1.5, rings: 0.5 }, orbA: 0, orbState: [], cloudId: 0,
     genY: 240, chunkN: 0, spawnT: 0, shake: 0, flash: 0, hitstop: 0, dead: false, deadT: 0,
     banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, kins: [], kinT: 0.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
+    od: 0, odT: 0, eliteT: 0, eliteKills: 0, mut: { dmg: 0, magnet: 0 },
   });
   G.ph = [rnd(6.28), rnd(6.28), rnd(6.28)];
   G.px = centreAt(0);
@@ -93,10 +94,10 @@ export function newRun() {
 const plvl = (id) => G.passives[id] || 0;
 export function calcStats() {
   S.area = (1 + plvl('lungs') * PASSIVES.lungs.per) * (G.seaF > 0.5 ? SEA.AREA : 1);
-  S.dmg = 1 + (G.lighthouses || 0) * SEA.LIGHT_DMG;
+  S.dmg = (1 + (G.lighthouses || 0) * SEA.LIGHT_DMG) * (1 + (G.mut?.dmg || 0) * OVERDRIVE.MUT_DMG);
   S.cd = Math.pow(1 - PASSIVES.chain.per, plvl('chain'));
   S.dur = 1 + plvl('linger') * PASSIVES.linger.per;
-  S.magnet = (1 + plvl('magnet') * PASSIVES.magnet.per) * (1 + shopLvl('magnet') * 0.15);
+  S.magnet = (1 + plvl('magnet') * PASSIVES.magnet.per) * (1 + shopLvl('magnet') * 0.15) * (1 + (G.mut?.magnet || 0) * OVERDRIVE.MUT_MAGNET);
   S.nudge = 1 + plvl('paddle') * PASSIVES.paddle.per;
   S.xp = 1 + shopLvl('xp') * 0.1;
   S.cash = 1 + shopLvl('cash') * 0.2;
@@ -147,11 +148,18 @@ export function buildPower() {
   for (const k in G.passives) p += G.passives[k] * 0.5;
   return p;
 }
+/** every weapon evolved and every passive maxed: nothing left to pick, so the run goes into OVERDRIVE */
+export function buildComplete() {
+  for (const id in WEAPONS) if (!G.evo[id]) return false;
+  for (const id in PASSIVES) if (plvl(id) < PASSIVES[id].maxLvl) return false;
+  return true;
+}
 export function addEnemy(type, x, wy, behind) {
   const e = enemies.spawn(); if (!e) return null;
   const d = ENEMIES[type];
   e.type = type; e.wy = wy; e.x = clamp(x, leftAt(wy) + d.r + 2, rightAt(wy) - d.r - 2);
-  e.hp = e.maxHp = d.hp * (1 + G.dist / WORLD.PX_PER_M / 1000 * SPAWN.HP_GROWTH_PER_KM) * (G.seaF > 0.5 ? SEA.HP_MULT * (1 + (buildPower() / SEA.POWER_REF) ** 2) * Math.exp(G.seaT / SEA.HP_TAU) : 1);
+  e.hp = e.maxHp = d.hp * (1 + G.dist / WORLD.PX_PER_M / 1000 * SPAWN.HP_GROWTH_PER_KM) * (G.seaF > 0.5 ? SEA.HP_MULT * (1 + (buildPower() / SEA.POWER_REF) ** 2) * Math.exp(G.seaT / SEA.HP_TAU) : 1) * Math.pow(OVERDRIVE.HP, G.od || 0);
+  e.elite = false; e.scale = 1;
   e.r = d.r; e.chasing = !!behind; e.vx = (Math.random() < 0.5 ? -1 : 1) * d.steer; e.seed = rnd(100);
   e.ox = rnd(-9, 9); e.oy = rnd(-12, 12); e.novaId = -1; e.flash = 0; e.puffs = 0; e.chaseT = 0; e.gaveUp = false;
   e.ang = Math.atan2(G.dist - wy, G.px - e.x); e.inflate = 0; e.vwy = 0;
@@ -284,6 +292,40 @@ function genChunk() {
   G.genY += len + lerp3(BIOMES.CHUNK_GAP, b);
 }
 
+// ---- end game: OVERDRIVE -------------------------------------------------------------------------------------------
+/** an elite: a big, armoured, marked version of an ordinary enemy. It ignores the capsule shield and pays sugar */
+export function spawnElite() {
+  let type, x, wy;
+  if (G.seaF > 0.5) { type = pick(['swan', 'pap', 'piranha', 'puffer']); [x, wy] = seaSpot(rnd(6.283)); }
+  else {
+    const bi = Math.min(2, Math.floor(biomeAt(G.dist))); type = pick(Object.keys(SPAWN.TABLE[bi]).filter((k) => k !== 'croc'));
+    wy = G.dist + playerY() + 30; x = laneX(wy, rnd(0.2, 0.8), 20);
+  }
+  const e = addEnemy(type, x, wy, true); if (!e) return null;
+  e.elite = true; e.scale = OVERDRIVE.ELITE_SCALE; e.r = ENEMIES[type].r * e.scale;
+  e.hp = e.maxHp = OVERDRIVE.ELITE_HP * Math.pow(OVERDRIVE.HP, Math.max(0, G.od - 1)) * (G.seaF > 0.5 ? 1 + G.seaT / 60 : 1); e.chaseT = -99;            // elites never tire of the chase
+  return e;
+}
+function updateOverdrive(dt) {
+  if (!G.od) {
+    if (G.boss || !buildComplete()) return;
+    G.od = 1; G.odT = 0; G.eliteT = 3;
+    G.banner = 'BUILD COMPLETE!\nOVERDRIVE 1: SURVIVE, HUNT ELITES'; G.bannerT = 4; G.flash = 0.2; sfx.level();
+    return;
+  }
+  if (G.boss) return;
+  G.odT += dt;
+  if (G.odT >= OVERDRIVE.TIER_EVERY) {
+    G.odT -= OVERDRIVE.TIER_EVERY; G.od++;
+    G.banner = 'OVERDRIVE ' + G.od + '\nENEMIES X' + Math.pow(OVERDRIVE.HP, G.od).toFixed(1) + ' HEALTH'; G.bannerT = 3; sfx.level();
+  }
+  if (DEV.noSpawn) return;
+  G.eliteT -= dt;
+  if (G.eliteT <= 0) {
+    const [a, b] = OVERDRIVE.ELITE_EVERY; G.eliteT = a + (b - a) * clamp((G.od - 1) / 7, 0, 1);
+    spawnElite();
+  }
+}
 function spawnWave(b) {
   const bi = Math.min(2, Math.floor(b) + (Math.random() < b % 1 ? 1 : 0)), table = SPAWN.TABLE[bi];
   let total = 0; for (const k in table) total += table[k];
@@ -311,7 +353,7 @@ export function seaSpot(a) {
 }
 function seaSpawns(dt) {
   G.seaT += dt;
-  G.spawnT += SEA.RATE * (1 + G.seaT * SEA.RATE_GROWTH) * dt;
+  G.spawnT += SEA.RATE * (1 + G.seaT * SEA.RATE_GROWTH) * (1 + (G.od || 0) * OVERDRIVE.RATE) * dt;
   while (G.spawnT >= 1) { G.spawnT--; if (enemies.n < SEA.MAX_ALIVE) { const [x, wy] = seaSpot(rnd(6.283)); addEnemy(seaType(), x, wy, true); } }
   G.waveT -= dt;
   if (G.waveT <= 0) {                     // a full ring closes in
@@ -474,8 +516,10 @@ export function die(cause) {
   G.hitstop = JUICE.HITSTOP_DEATH; G.shake = JUICE.SHAKE_DEATH; G.flash = 0.2; sfx.death();
   for (let i = 0; i < 70; i++) { const a = rnd(6.28), s = rnd(20, 260); addPart(G.px + rnd(-6, 6), G.dist + rnd(-14, 14), Math.cos(a) * s, Math.sin(a) * s, rnd(0.4, 1.3), pick([2, 2, 3, 4])); }
   const m = metres(), bonus = Math.floor(m / 100) * REWARD.CASH_PER_100M + (G.level - 1) * REWARD.CASH_PER_LEVEL;
-  const total = G.cash + Math.round(bonus * S.cash);
-  G.result = { title: pick(FLAVOUR.DEATH_TITLES), tip: pick(FLAVOUR.TIPS), vapes: G.vapes, m, level: G.level, kills: G.kills, cash: total, lights: G.lighthouses, newBest: G.vapes > save.best };
+  const total = Math.round((G.cash + Math.round(bonus * S.cash)) * (1 + (G.od || 0) * OVERDRIVE.CASH_PER_TIER));
+  const newBestOd = (G.od || 0) > (save.bestOd || 0);
+  if (G.od) save.bestOd = Math.max(save.bestOd || 0, G.od);
+  G.result = { od: G.od || 0, newBestOd, elites: G.eliteKills || 0, title: pick(FLAVOUR.DEATH_TITLES), tip: pick(FLAVOUR.TIPS), vapes: G.vapes, m, level: G.level, kills: G.kills, cash: total, lights: G.lighthouses, newBest: G.vapes > save.best };
   save.cash += total; save.runs++; save.best = Math.max(save.best, G.vapes); save.bestDist = Math.max(save.bestDist, m);
   writeSave();
 }
@@ -517,7 +561,12 @@ function damageEnemy(e, dmg) {
   const d = ENEMIES[e.type];
   e.dead = true; G.kills++;
   if (e.puffs) { const s = G.puffStats[e.type] || (G.puffStats[e.type] = [0, 0]); s[0] += e.puffs; s[1]++; }   // balance telemetry: puffs per kill
-  gainXp(d.xp);
+  gainXp(d.xp * (e.elite ? 10 : 1));
+  if (e.elite) {                                                       // an elite pays out in sugar, more the higher the tier
+    const n = Math.round(OVERDRIVE.ELITE_CASH * Math.max(1, G.od) * S.cash); G.cash += n; G.eliteKills++;
+    addFloater('ELITE +' + n + ' SUGAR', e.x, e.wy + 16, 2); burst(e.x, e.wy, 30, 180, 0.6, 3); G.shake = Math.max(G.shake, 5); sfx.cash();
+    addPickup('big', e.x, e.wy);
+  }
   burst(e.x, e.wy, d.big ? 16 : 6, d.big ? 120 : 80, 0.35, d.big ? 3 : 2);
   if (G.seaF > 0.5) { addPart(e.x, e.wy, 0, 0, 0.3, e.r + 3, 3); burst(e.x, e.wy, 5, 60, 0.3, 2); }   // a clear pop out at sea
   G.shake = Math.max(G.shake, JUICE.SHAKE_KILL); sfx.kill();
@@ -547,8 +596,12 @@ function rollChoices() {
     for (; i < c.length - 1; i++) { r -= c[i].w; if (r <= 0) break; }
     out.push(c.splice(i, 1)[0]);
   }
-  if (out.length < 3) out.push({ kind: 'cash', title: 'GLUCOSE SNACK', desc: '+' + LEVELUP.FILLER_CASH + ' SUGAR FOR THE SHOP.', tag: '' });
+  if (!out.length) {                                                  // a complete build: stacking mutations for the end game
+    out.push({ kind: 'mut', id: 'dmg', title: 'VIRULENCE', desc: '+' + Math.round(OVERDRIVE.MUT_DMG * 100) + '% DAMAGE TO EVERYTHING. STACKS.', tag: 'X' + ((G.mut?.dmg || 0) + 1) });
+    out.push({ kind: 'mut', id: 'magnet', title: 'SHARPER NOSE', desc: '+' + Math.round(OVERDRIVE.MUT_MAGNET * 100) + '% PICKUP RANGE. STACKS.', tag: 'X' + ((G.mut?.magnet || 0) + 1) });
+  }
   if (out.length < 3) out.push({ kind: 'heal', title: 'CHAPERONE', desc: 'REFOLDS EVERYTHING. RESTORE ALL HEALTH', tag: '' });
+  if (out.length < 3) out.push({ kind: 'cash', title: 'GLUCOSE SNACK', desc: '+' + LEVELUP.FILLER_CASH + ' SUGAR FOR THE SHOP.', tag: '' });
   return out;
 }
 export function choose(i) {
@@ -558,6 +611,7 @@ export function choose(i) {
   else if (c.kind === 'evo') { G.evo[c.id] = true; G.flash = 0.2; G.shake = 8; }
   else if (c.kind === 'cash') G.cash += LEVELUP.FILLER_CASH;
   else if (c.kind === 'heal') G.hp = G.maxHp;
+  else if (c.kind === 'mut') G.mut[c.id] = (G.mut[c.id] || 0) + 1;
   calcStats(); sfx.pick(); G.grinT = c.kind === 'evo' ? 3 : 1.2;
   G.inv = Math.max(G.inv, PLAYER.INVULN_LEVELUP);
   G.pending--;
@@ -586,7 +640,7 @@ function updateWeapons(dt) {
     if (p.prox && !enemyWithin(p.prox * S.area)) cd.cloud = 0.05;
     else {
       const sp = WEAPONS.cloud.speed * p.size / 13 * S.area;
-      for (const a of dirsFor(p.dirs + extra())) {
+      for (const a of dirsFor(p.dirs + (G.evo.cloud ? 0 : extra()))) {
         const sx = Math.sin(a + G.heading), sy = Math.cos(a + G.heading);
         addCloud('puff', G.px + sx * 10, G.dist + sy * 16, sx * sp, sy * sp, p.size * 0.45 * S.area, p.size * S.area, p.life * S.dur, p.dmg, 0);
       }
@@ -633,15 +687,15 @@ function updateWeapons(dt) {
   if (G.weapons.storm) {
     const p = wp('storm'), Wst = WEAPONS.storm;
     G.orbA += Wst.spin * dt;
-    const n = p.n + extra(), total = n + (p.outer || 0);
+    const n = p.n + (G.evo.storm ? 0 : extra()), total = n + (p.outer || 0);
     while (G.orbState.length < total) G.orbState.push({ cd: 0, age: 1 });
     for (let i = 0; i < total; i++) {
       const st = G.orbState[i];
       if (st.cd > 0) { if ((st.cd -= dt) <= 0) st.age = 0; continue; }      // popped: regrowing
       st.age += dt;
       const outer = i >= n, k = outer ? i - n : i, m = outer ? p.outer : n;
-      const a = outer ? -G.orbA * 0.7 + k / m * 6.283 : G.orbA + k / m * 6.283, rad = p.orbit * (outer ? 1.9 : 1) * S.area;
-      const o = { x: G.px + Math.cos(a) * rad, wy: G.dist + Math.sin(a) * rad, r: p.r * (outer ? 1.2 : 1) * S.area * Math.min(1, 0.3 + st.age / Wst.grow) };
+      const a = outer ? -G.orbA * 0.7 + k / m * 6.283 : G.orbA + k / m * 6.283, rad = p.orbit * (outer ? 1.7 : 1) * Math.min(S.area, 1.4);   // the ring stays inside the lane however big the build
+      const o = { x: G.px + Math.cos(a) * rad, wy: G.dist + Math.sin(a) * rad, r: p.r * (outer ? 1.15 : 1) * Math.min(S.area, 1.25) * Math.min(1, 0.3 + st.age / Wst.grow) };
       let hitE = null;
       for (let j = 0; j < enemies.n; j++) {
         const e = enemies.items[j], dx = e.x - o.x, dy = e.wy - o.wy, rr = o.r + e.r;
@@ -734,9 +788,9 @@ function updateClouds(dt) {
 
 // ---- per-frame updates ------------------------------------------------------------
 function updateEnemies(dt) {
-  const below = G.dist - (view.H - playerY()) - 60;
+  const below = G.dist - (view.H - playerY()) - 60, odv = 1 + (G.od || 0) * OVERDRIVE.SPEED;
   for (let i = 0; i < enemies.n; i++) {
-    const e = enemies.items[i], d = ENEMIES[e.type];
+    const e = enemies.items[i], d = ENEMIES[e.type], big = d.big || e.elite, spd = d.speed * odv;
     const dx = G.px + e.ox - e.x, dwy = G.dist + e.oy - e.wy, dist = Math.hypot(dx, dwy) || 1;
     if (e.flash > 0) e.flash -= dt;
     if (G.seaF > 0.5) {                                                   // at sea everything homes in, from every side
@@ -760,7 +814,7 @@ function updateEnemies(dt) {
         const sp = d.speed * SEA.ENEMY_SPEED * (1 + G.seaT * SEA.SPEED_GROWTH) * (d.mode === 'drift' ? 1.6 : 1);
         e.x += dx / dist * sp * dt; e.wy += (dwy / dist * sp + SEA.CURRENT) * dt;
       }
-      if (e.inflate > 0) { e.inflate -= dt; e.r = d.r * (1 + 0.7 * Math.min(1, e.inflate)); } else e.r = d.r;
+      if (e.inflate > 0) { e.inflate -= dt; e.r = d.r * e.scale * (1 + 0.7 * Math.min(1, e.inflate)); } else e.r = d.r * e.scale;
       if (e.type === 'mozzie') e.x += Math.sin(G.t * 9 + e.seed) * 40 * dt;
       if (dist > SEA.DESPAWN) { e.dead = true; continue; }
     } else if (d.mode === 'chase') {
@@ -770,15 +824,15 @@ function updateEnemies(dt) {
         let diff = Math.atan2(dwy, dx) - e.ang;
         diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         e.ang += clamp(diff, -d.turn * dt, d.turn * dt);
-        e.x += Math.cos(e.ang) * d.speed * dt; e.wy += (G.speed + Math.sin(e.ang) * d.speed) * dt;
+        e.x += Math.cos(e.ang) * spd * dt; e.wy += (G.speed + Math.sin(e.ang) * spd) * dt;
         if (e.type === 'mozzie') e.x += Math.sin(G.t * 9 + e.seed) * 40 * dt;
         e.chaseT += dt;
         if (e.chaseT > d.stamina) { e.chasing = false; e.gaveUp = true; }      // knackered: drifts away downstream
       }
     } else if (d.mode === 'bounce') {
-      e.wy -= d.speed * dt; e.x += e.vx * dt;
+      e.wy -= spd * dt; e.x += e.vx * dt;
     } else {
-      e.wy -= d.speed * dt; e.x += clamp(dx, -d.steer * dt, d.steer * dt);
+      e.wy -= spd * dt; e.x += clamp(dx, -d.steer * dt, d.steer * dt);
     }
     if (e.push) { e.x += e.push * dt; e.push *= Math.exp(-dt * 2.2); if (Math.abs(e.push) < 2) e.push = 0; }   // shot out of a landed phage
     const l = leftAt(e.wy) + e.r + 2, r = rightAt(e.wy) - e.r - 2;
@@ -786,16 +840,16 @@ function updateEnemies(dt) {
     if (G.seaF <= 0.5 && e.wy < below) { e.dead = true; continue; }
     if (G.burst >= RAM.MIN_BURST && Math.abs(e.x - G.px) < e.r + RAM.TIP_W && Math.abs(e.wy - (G.dist + RAM.TIP_Y)) < e.r + RAM.TIP_H) {
       // boosting: the tip of the cell rams it. Obliterated, but it knocks the boost down
-      G.burst *= d.big ? RAM.BOOST_KEEP_BIG : RAM.BOOST_KEEP;
-      damageEnemy(e, 1e6); burst(e.x, e.wy, 16, 160, 0.45, 3); addFloater('RAMMED!', e.x, e.wy + 12, 1);
+      G.burst *= big ? RAM.BOOST_KEEP_BIG : RAM.BOOST_KEEP;
+      damageEnemy(e, e.elite ? e.maxHp * 0.08 : 1e6); if (!e.dead) { G.inv = Math.max(G.inv, 0.4); continue; } burst(e.x, e.wy, 16, 160, 0.45, 3); addFloater('RAMMED!', e.x, e.wy + 12, 1);
       G.shake = Math.max(G.shake, 4); G.hitstop = Math.max(G.hitstop, 0.04); sfx.kill();
       continue;
     }
     if (Math.abs(e.x - G.px) < e.r + PLAYER.HIT_W && Math.abs(e.wy - G.dist) < e.r + PLAYER.HIT_H && G.inv <= 0) {
-      if (shopLvl('immunity') && G.shieldT <= 0 && !d.big) {            // Zorya defence: it dies, you don't
+      if (shopLvl('immunity') && G.shieldT <= 0 && !big) {            // Zorya defence: it dies, you don't
         G.shieldT = IMMUNITY.COOLDOWN[shopLvl('immunity') - 1];
         damageEnemy(e, 1e6); burst(G.px, G.dist, 18, 150, 0.4); addFloater('IMMUNE!', G.px, G.dist + 26, 1); sfx.nova(); G.shake = Math.max(G.shake, 3);
-      } else { hurt(1, e.type); e.dead = true; burst(e.x, e.wy, 6, 80); }
+      } else { hurt(1, e.type); if (!e.elite) { e.dead = true; burst(e.x, e.wy, 6, 80); } }
     }
   }
 }
@@ -976,10 +1030,11 @@ export function update(dt) {
   else if (G.seaF > 0.5) seaSpawns(dt);
   else if (m > SPAWN.START_M) {
     G.spawnT += lerp3(SPAWN.RATE, b) * (1 + m / 1000 * SPAWN.RATE_GROWTH_PER_KM) * Math.sqrt(G.speed / PLAYER.SPEED_START)
-      * Math.min(SPAWN.LEVEL_MAX, SPAWN.LEVEL_BASE + G.level * SPAWN.LEVEL_PER) * dt;
+      * Math.min(SPAWN.LEVEL_MAX, SPAWN.LEVEL_BASE + G.level * SPAWN.LEVEL_PER) * (1 + G.od * OVERDRIVE.RATE) * dt;
     while (G.spawnT >= 1) { G.spawnT--; if (enemies.n < SPAWN.MAX_ALIVE) spawnWave(b); }
   }
 
+  updateOverdrive(dt);
   updateLanders(dt, m);
   updateKinesins(dt);
   updateLights();

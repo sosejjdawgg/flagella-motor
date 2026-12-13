@@ -90,7 +90,8 @@ Code names are still kayak-era. The README has the full table.
 These are the latest shipped changes, all live:
 - Bridge decks redrawn as lipid bilayers.
 - Kinesins walking up both lane walls on a microtubule track.
-- Convoy redrawn as a giant striding kinesin.
+- Convoy redrawn as a giant striding kinesin; underwater it's now an out-of-focus kinesin silhouette (`SPR.orcaShadow`).
+- Bank props redrawn in biome colours: porin beta-barrel, phospholipid, proton, ATP, chemoreceptor, dendrite.
 - Lock gates are pink membrane with a channel protein.
 - Actin filaments replace the vines.
 - Microtubules use tubulin colours.
@@ -102,8 +103,18 @@ Earlier changes:
 - Motor Lab labels dim when their part is hidden.
 - Septum draw-order fix.
 
-## Ideas not done
+## End game: OVERDRIVE
 
-- Some bank props are still small glyphs from the canal days: porin "lamp", chemoreceptor "cactus", dendrite "palm", lipid "bollard" and the H+/ATP signs. They are acceptable, but could be redrawn.
-- The underwater convoy "shadow" is still a plain dithered slab.
+- When the build is complete (every weapon evolved, every passive maxed), the run enters **OVERDRIVE** (`OVERDRIVE` in
+  `config.js`, `updateOverdrive` in `game.js`). Every 25 s the tier rises: enemy health x1.5 per tier, a little faster,
+  more of them. **Elites** (`spawnElite`) arrive every few seconds: double size, pink brackets, a health bar, immune
+  to the capsule shield, worth sugar. End-of-run sugar is multiplied by tier. `save.bestOd` is the end-game score.
+- Level-ups past a complete build offer stacking mutations (VIRULENCE damage, SHARPER NOSE pickup range) via `G.mut`.
+- Clutter control: your own weapon effects draw *under* hazards and enemies and thin out as build power grows
+  (`OVERDRIVE.FX_MIN/FX_POWER`, `FXA` in `render.js`). Evolved Lysis and Megamotor no longer gain Gene Duplication
+  copies. Stators are flagellin gold, not pink (pink = harmful). Enemies get a black halo; solid hazards in your column
+  ahead get blinking pink brackets (`drawWarnings`).
+- Dev menu RUN tab: OVERDRIVE +1, SPAWN ELITE. `window.__vc.maxBuild()` maxes everything for headless tests.
+
+## Ideas not done
 - Repo description and topics: the API is blocked from the cloud sandbox, so set them by hand in GitHub.

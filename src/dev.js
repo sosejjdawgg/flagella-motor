@@ -4,7 +4,7 @@
 import { MUSIC, VERSION, DEV_CODE, WEAPONS, PASSIVES, EVOLUTIONS, SHOP, BIOMES, BANKS, SEA, ENEMIES, COLORS, VIEW } from './config.js';
 import { view, text, textO, rect, box } from './gfx.js';
 import {
-  G, S, DEV, newRun, calcStats, addEnemy, addPickup, gainXp, hurt, devJump, devNextLight, devRing, devKill, orcaPod, gullFlock, fleet, devBoss, devFirstLight, spawnLander, spawnKinesin,
+  G, S, DEV, newRun, calcStats, addEnemy, addPickup, gainXp, hurt, devJump, devNextLight, devRing, devKill, orcaPod, gullFlock, fleet, devBoss, devFirstLight, spawnLander, spawnKinesin, spawnElite,
   enemies, clouds, vapes, hazards, metres, biomeAt,
 } from './game.js';
 import { save, writeSave, resetSave, sfx, nokia } from './platform.js';
@@ -92,6 +92,8 @@ export function devScreen(ui) {
     cell('MOTOR TIER: ' + (G.devTier >= 0 ? G.devTier : 'AUTO'), () => { G.devTier = G.devTier >= 4 ? -1 : (G.devTier >= 0 ? G.devTier : -1) + 1; }, G.devTier >= 0);
     runAct('MEGAMOTOR NOW', () => { G.weapons.storm = WEAPONS.storm ? WEAPONS.storm.maxLvl : 1; G.evo.storm = true; calcStats(); }, 'MEGAMOTOR');
     runAct('MAX BOOST', () => { G.burst = 200; });
+    runAct('OVERDRIVE +1', () => { G.od = (G.od || 0) + 1; G.odT = 0; G.eliteT = 1; }, 'OVERDRIVE');
+    runAct('SPAWN ELITE', () => { if (!G.od) G.od = 1; spawnElite(); }, 'ELITE INBOUND');
     toggle('INFINITE DASH', 'infDash');
     runAct('DASH READY', () => { G.dashCd = 0; });
     act('NEW RUN', () => { newRun(); devState.from = 'pause'; G.mode = 'dev'; }, 'NEW RUN STARTED');

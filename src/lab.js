@@ -236,6 +236,18 @@ export function bakeSynthase(base, lampY) {
     g.drawImage(fr, 0, 0); return c;
   });
 }
+/** recolour a baked frame into a gold ramp by brightness, keeping its shading and alpha */
+function goldTint(src) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
+  g.drawImage(src, 0, 0); const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const l = (d[i] * 0.3 + d[i + 1] * 0.55 + d[i + 2] * 0.15) / 255;
+    const [r, gg, b] = l < 0.12 ? [122, 79, 0] : l < 0.3 ? [214, 150, 8] : l < 0.5 ? [245, 183, 10] : l < 0.7 ? [255, 214, 90] : [255, 244, 200];
+    d[i] = r; d[i + 1] = gg; d[i + 2] = b;
+  }
+  g.putImageData(im, 0, 0); return c;
+}
 /** Stator Ring orbs: a MotA5B2 stator seen from above, spinning on its axle (8 frames cover one fifth of a turn) */
 export function statorFrames(r) {
   const key = Math.max(4, Math.round(r));
@@ -244,6 +256,7 @@ export function statorFrames(r) {
     if (!statorFrames.m) statorFrames.m = statorGear({ bare: true });
     const s = key * 2 + 4;
     f = bake(statorFrames.m, s, s, { cx: s / 2, cy: s / 2, scale: key / 5.2, yaw: 0, pitch: 1.25, edge: 3, ao: 1.4, fog: 0.1, minR: Math.min(2.2, 0.9 + key * 0.08) }, 8, -Math.PI * 2 / 5 / 4);
+    f = f.map(goldTint);                                  // yours, so flagellin gold: pink is kept for things that hurt you
     MOLSPR.stator.set(key, f);
   }
   return f;
@@ -254,8 +267,8 @@ export function unitFrames() {
   return MOLSPR.unit;
 }
 /** draw a C-ring hoop of radius r at (x, y), turning */
-export function drawHoop(x, y, r, t) {
-  const fr = unitFrames(), n = Math.max(6, Math.min(34, Math.round(r * 6.283 / 7))), spin = t * 2.4;
+export function drawHoop(x, y, r, t, k = 1) {
+  const fr = unitFrames(), n = Math.max(5, Math.min(34, Math.round(r * 6.283 / 7 * k * k))), spin = t * 2.4;   // k < 1: a sparser hoop
   for (let i = 0; i < n; i++) {
     const a = spin + i / n * 6.283, f = fr[((((a / 6.283) * 8) | 0) % 8 + 8) % 8];
     ctx.drawImage(f, Math.round(x + Math.cos(a) * r - 7), Math.round(y + Math.sin(a) * r - 8));
@@ -305,7 +318,7 @@ export function drawCapsule(x, y, R, charge, t) {
 /** LYSOZYME BURST: a cloud of tumbling lysozyme. density 0..1 (it thins out as it fades) */
 export function drawLysoCloud(x, y, r, id, t, density) {
   molSprites();
-  const n = Math.min(46, Math.max(4, Math.round(r * r / 55 * density))), fr = MOLSPR.lyso;
+  const n = Math.min(Math.round(46 * density * density), Math.max(3, Math.round(r * r / 55 * density))), fr = MOLSPR.lyso;   // a faded cloud is a sparse one too
   for (let k = 0; k < n; k++) {
     const a = hsh(id * 131 + k) * 6.283, d = Math.sqrt(hsh(id * 71 + k * 3)) * (r - 5), wob = t * (1.5 + hsh(k * 7 + id) * 2);
     const px = x + Math.cos(a + wob * 0.15) * d, py = y + Math.sin(a + wob * 0.15) * d;
@@ -330,14 +343,14 @@ export function drawSlime(x, y, r, id, t, density) {
   }
 }
 /** PROTON PULSE: an expanding shell of protons, a ring of big ones and a haze of small ones inside */
-export function drawPulse(x, y, r, id, thin) {
-  const n = Math.max(20, (r * 0.45) | 0), big = protonSprite(3.5), small = protonSprite(1.6);
+export function drawPulse(x, y, r, id, thin, k = 1) {
+  const n = Math.max(12, (r * 0.45 * k) | 0), big = protonSprite(3.5), small = protonSprite(1.6);
   for (let k = 0; k < n; k++) {
     const a = k / n * 6.283 + id;
     ctx.drawImage(big, Math.round(x + Math.cos(a) * r - big.width / 2), Math.round(y + Math.sin(a) * r - big.height / 2));
   }
   if (r < 150) {
-    const m = Math.min(60, (r * r / (thin ? 260 : 120)) | 0);
+    const m = Math.min(60 * k * k, (r * r / (thin ? 260 : 120)) | 0);
     for (let k = 0; k < m; k++) {
       const a = hsh(id * 13 + k) * 6.283, d = (0.35 + hsh(id * 29 + k) * 0.6) * (r - 6);
       ctx.drawImage(small, Math.round(x + Math.cos(a) * d - small.width / 2), Math.round(y + Math.sin(a) * d - small.height / 2));
