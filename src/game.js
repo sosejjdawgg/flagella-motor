@@ -727,8 +727,8 @@ export function spawnKinesin(side = Math.random() < 0.5 ? -1 : 1, ahead = 520) {
 }
 /** where a walker's vesicle is: [x, wy]. It holds its cargo out into the lane, a little behind its heads */
 export function kinesinCargo(k) {
-  const a = k.wy0 + Math.floor(k.t / KINESIN.CYCLE) * 48, wall = k.side < 0 ? leftAt(a + 24) : rightAt(a + 24);
-  return [wall - k.side * 62, a + 10];
+  const a = k.wy0 + (k.t / KINESIN.CYCLE) * 48, wall = k.side < 0 ? leftAt(a + 24) : rightAt(a + 24);   // smooth: the cargo glides as it walks
+  return [wall - k.side * 62, a - 14];
 }
 function updateKinesins(dt) {
   if (!G.boss && G.seaF < 0.05 && !DEV.noKinesins) {
@@ -744,25 +744,33 @@ function updateKinesins(dt) {
     } else if (k.state === 'arm') {
       if ((k.armT -= dt) <= 0) {
         const [x, wy] = kinesinCargo(k);
-        k.state = 'fire'; k.shots = Math.round(K.SHOTS + metres() / 1000 * K.SHOTS_PER_KM); k.shotT = 0; k.fireWy = wy;
-        burst(x, wy, 14, 120, 0.4, 2); G.shake = Math.max(G.shake, 2); sfx.puff();
+        k.state = 'fire'; k.shots = Math.round(K.SHOTS + metres() / 1000 * K.SHOTS_PER_KM); k.shotT = 0;
+        burst(x, wy, 14, 120, 0.4, 2); G.shake = Math.max(G.shake, 2);
       }
     } else if (k.state === 'fire') {
-      if ((k.shotT -= dt) <= 0 && k.shots > 0) {
-        const [x] = kinesinCargo(k);
+      if ((k.shotT -= dt) <= 0 && k.shots > 0) {                    // each packet leaves from where the vesicle is now
+        const [x, wy] = kinesinCargo(k), a = Math.atan2(G.dist - wy, G.px - x);
         k.shots--; k.shotT = K.SHOT_EVERY;
-        G.cargo.push({ x, wy: k.fireWy, vx: -k.side * K.SHOT_SPEED, c: (k.shots * 7) % 3, age: 0 });
+        G.cargo.push({ x, wy, a, age: 0, c: k.shots % 3 });
+        burst(x, wy, 6, 70, 0.3); sfx.puff();
         if (k.shots === 0) k.state = 'spent';
       }
     }
     if (k.wy0 + (k.t / K.CYCLE) * 48 < G.dist - 420 || G.seaF > 0.6) G.kins.splice(i, 1);
   }
-  // the cargo: packets of neurotransmitter flying across the lane. Each one that hits you hurts
-  const below = G.dist - (view.H - playerY()) - 40;
+  // the cargo: packets of neurotransmitter homing in on you. They ride along with you (speed is relative to the
+  // scroll), turn towards you at a limited rate, and slow and shrink until they fizzle. Each one that hits you hurts
   for (let i = G.cargo.length - 1; i >= 0; i--) {
-    const p = G.cargo[i]; p.x += p.vx * dt; p.age += dt;
-    if (p.wy < below || p.x < leftAt(p.wy) - 4 || p.x > rightAt(p.wy) + 4) { if (p.wy >= below) burst(p.x, p.wy, 4, 50, 0.25); G.cargo.splice(i, 1); continue; }
-    if (Math.abs(p.x - G.px) < K.SHOT_R + PLAYER.HIT_W && Math.abs(p.wy - G.dist) < K.SHOT_R + PLAYER.HIT_H && G.inv <= 0) {
+    const p = G.cargo[i]; p.age += dt;
+    const u = p.age / K.SHOT_LIFE;
+    if (u >= 1 || G.dead) { burst(p.x, p.wy, 5, 40, 0.25); G.cargo.splice(i, 1); continue; }
+    let d = Math.atan2(G.dist - p.wy, G.px - p.x) - p.a; d = Math.atan2(Math.sin(d), Math.cos(d));
+    p.a += clamp(d, -K.SHOT_TURN * dt, K.SHOT_TURN * dt);
+    const sp = K.SHOT_SPEED * (1 - u * 0.75);
+    p.x += Math.cos(p.a) * sp * dt; p.wy += (Math.sin(p.a) * sp + G.speed) * dt;
+    p.r = K.SHOT_R * (1 - u * 0.5);
+    if (Math.random() < dt * 20) addPart(p.x, p.wy, 0, G.speed * 0.6, 0.25, 1);       // a faint trail
+    if (Math.abs(p.x - G.px) < p.r + PLAYER.HIT_W && Math.abs(p.wy - G.dist) < p.r + PLAYER.HIT_H && G.inv <= 0) {
       hurt(1, 'kinesin'); burst(p.x, p.wy, 10, 100, 0.35); G.cargo.splice(i, 1);
     }
   }

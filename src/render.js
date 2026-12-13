@@ -135,21 +135,22 @@ function drawKinesins() {
     ctx.scale(2, 2); ctx.drawImage(img, -ox, -oy); ctx.restore();
   }
   ctx.globalAlpha = 1;
-  for (const k of G.kins) {                                       // the warning: a dotted line where the spray will go
+  for (const k of G.kins) {                                       // the wind-up: the vesicle swells and blinks, on the walker
     if (k.state !== 'arm') continue;
-    const [x, wy] = kinesinCargo(k), y = sy(wy), on = ((G.t * 8) | 0) & 1, far = k.side < 0 ? rightAt(wy) : leftAt(wy);
-    for (let px = x, i = 0; k.side < 0 ? px < far : px > far; px -= k.side * 8, i++) if ((i & 1) === on) rect(px - 2, y - 1, 4, 2, COLORS.ENEMY);
-    if (on) { drawDisc(x, y, 12 + Math.round((1 - k.armT / KINESIN.WARN) * 5), 3); textO('!', x, y - 26, 3, COLORS.ENEMY, 0.5); }   // the vesicle swells, ready to burst
+    const [x, wy] = kinesinCargo(k), y = sy(wy), on = ((G.t * 10) | 0) & 1;
+    if (on) { drawDisc(x, y, 12 + Math.round((1 - k.armT / KINESIN.WARN) * 6), 3); textO('!', x, y - 28, 3, COLORS.ENEMY, 0.5); }
   }
 }
 const CARGO = ['#ffd36a', '#7fe8f0', '#c8a8ff'];
 /** kinesin cargo in flight: little vesicles of neurotransmitter, outlined pink because they hurt */
 function drawCargo() {
   for (const p of G.cargo) {
-    const x = Math.round(p.x), y = sy(p.wy), c = CARGO[p.c];
-    for (let t = 1; t <= 3; t++) rect(x - Math.sign(p.vx) * t * 5 - 1, y - 1, 2, 2, c);       // a short trail
-    rect(x - 6, y - 4, 12, 8, COLORS.ENEMY); rect(x - 4, y - 6, 8, 12, COLORS.ENEMY);
-    rect(x - 5, y - 3, 10, 6, c); rect(x - 3, y - 5, 6, 10, c); rect(x - 2, y - 3, 2, 2, FG);
+    const u = p.age / KINESIN.SHOT_LIFE;
+    if (u > 0.75 && ((G.t * 20) | 0) & 1) continue;                 // fizzling: it flickers out
+    const x = Math.round(p.x), y = sy(p.wy), c = CARGO[p.c], h = Math.max(2, Math.round(p.r || KINESIN.SHOT_R));
+    rect(x - h, y - h + 2, h * 2, h * 2 - 4, COLORS.ENEMY); rect(x - h + 2, y - h, h * 2 - 4, h * 2, COLORS.ENEMY);
+    rect(x - h + 1, y - h + 3, h * 2 - 2, h * 2 - 6, c); rect(x - h + 3, y - h + 1, h * 2 - 6, h * 2 - 2, c);
+    rect(x - 2, y - h + 2, 2, 2, FG);
   }
 }
 function drawHazards(top) {

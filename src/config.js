@@ -123,14 +123,18 @@ export const KINESIN = {
   EVERY: [7, 13],         // seconds between new walkers
   CYCLE: 1.5,             // seconds for one full cycle: two steps, each head striding two tubulin dimers. Unhurried
   MAX: 2,                 // alive at once
-  // CARGO DUMP: as you draw level, a walker flings its vesicle open (exocytosis) and sprays a dashed line of cargo
-  // across the lane. Warned first: the vesicle blinks and a pink dotted line marks where the spray will go
+  // CARGO VOLLEY: as you draw level, a walker winds up (its vesicle blinks and swells), then flings cargo packets
+  // at you one after another, always from where it is now. Each packet homes in on you with a limited turn rate, so a
+  // sharp side-step makes it overshoot, and it slows, shrinks and fizzles out after a couple of seconds
   START_M: 150,           // they only walk past harmlessly before this
   CHANCE: 0.75,           // chance a walker attacks
-  ARM_AT: 300,            // starts its warning when it is this many px ahead of you
-  WARN: 0.9,              // seconds of warning
-  SHOTS: 7, SHOT_EVERY: 0.13, SHOT_SPEED: 230, SHOT_R: 6,   // the spray: packets fired one after another, each a hit
-  SHOTS_PER_KM: 1.5,      // a longer spray further in
+  ARM_AT: 330,            // starts its wind-up when it is this many px ahead of you
+  WARN: 0.7,              // seconds of wind-up
+  SHOTS: 4, SHOTS_PER_KM: 1, SHOT_EVERY: 0.32,   // packets per volley (more further in), seconds between them
+  SHOT_SPEED: 175,        // launch speed relative to you...
+  SHOT_TURN: 2.2,         // ...turning at most this many radians a second towards you...
+  SHOT_LIFE: 2.4,         // ...for this long, slowing and shrinking all the way, then gone
+  SHOT_R: 7,
   ALPHA: 0.85,
   TRACK_ALPHA: 0.45,      // the microtubule track along the wall
   TRACK: ['#9fe0b0', '#4fa878'],   // alpha- and beta-tubulin: one dimer is 24 px (the walkers are drawn double), the kinesin step
