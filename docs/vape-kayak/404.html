@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Over | Vape Kayak</title><link rel="icon" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>.go{min-height:100vh;display:grid;place-items:center;text-align:center;padding:30px}.go h1{font-family:var(--px);font-size:clamp(28px,8vw,72px);color:var(--red);text-shadow:5px 5px 0 #400}.go p{font-family:var(--px);font-size:12px;margin:22px 0;line-height:2}.go .n{color:var(--ginger);font-size:28px}</style>
+</head><body><div class="crt"></div><div class="go"><div>
+<img src="media/sprites/face-4-dead.png" alt="" style="height:140px;width:auto;margin:0 auto 20px;border:3px solid #fff">
+<h1>GAME OVER</h1><p>THIS PAGE WAS SUNK BY FLY-TIPPING.<br>CONTINUE?</p><p class="n blink" id="n">9</p>
+<a class="btn btn-big" href="./">&#9654; CONTINUE</a></div></div>
+<script>let n=9;const el=document.getElementById('n');const t=setInterval(()=>{n--;el.textContent=n;if(n<=0){clearInterval(t);location.href='./';}},1000);</script>
+</body></html>

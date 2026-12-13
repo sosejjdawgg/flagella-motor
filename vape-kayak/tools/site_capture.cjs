@@ -3,7 +3,7 @@
 //   node tools/site_capture.cjs        -> docs/media/sprites/*.png, docs/media/shots/*.png
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const root = path.resolve(__dirname, '..'), out = path.join(root, 'docs', 'media');
+const root = path.resolve(__dirname, '..'), out = path.join(root, '..', 'docs', 'vape-kayak', 'media');
 fs.mkdirSync(path.join(out, 'sprites'), { recursive: true }); fs.mkdirSync(path.join(out, 'shots'), { recursive: true });
 
 (async () => {

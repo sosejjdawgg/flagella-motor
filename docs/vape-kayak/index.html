@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angela Rayner's: Vape Kayak</title>
+<meta name="description" content="A free, non-commercial parody arcade game. Paddle down the canal, collect vapes, level up and melt the horde in vape clouds, then head out to sea where every lighthouse hides a boss. Plays in your browser, on your phone, on PICO-8 and on retro handhelds.">
+<meta property="og:title" content="Angela Rayner's: Vape Kayak">
+<meta property="og:description" content="Paddle. Vape. Melt the horde. A free parody arcade game you play in your browser.">
+<meta property="og:image" content="media/art/key-art-square-logo.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:title" content="Angela Rayner's: Vape Kayak">
+<meta name="twitter:image" content="media/art/key-art-square-logo.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Angela Rayner's: Vape Kayak","description":"A free, non-commercial parody arcade game: paddle, collect vapes, melt the horde, and fight lighthouse bosses at sea.","genre":["Arcade","Roguelite","Bullet heaven"],"gamePlatform":["Web browser","PICO-8","Retro handheld"],"playMode":"SinglePlayer","offers":{"@type":"Offer","price":"0","priceCurrency":"GBP"},"image":"media/art/key-art-square-logo.jpg"}</script>
+</head>
+<body>
+<div class="crt" aria-hidden="true"></div>
+
+<header class="nav">
+  <a class="nav-logo" href="#top"><img src="media/sprites/kayak.png" alt="" width="25" height="40"> VAPE KAYAK</a>
+  <button class="nav-toggle" aria-label="Menu" aria-expanded="false">&#9776;</button>
+  <nav>
+    <a href="#trailer">TRAILER</a><a href="#how">HOW TO PLAY</a><a href="#world">WORLD</a><a href="#bestiary">BESTIARY</a>
+    <a href="#upgrades">UPGRADES</a><a href="#boss">BOSS</a><a href="#platforms">PLATFORMS</a><a href="#news">PATCH NOTES</a>
+    <a class="nav-play" href="play/" data-play>&#9654; PLAY</a>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- ======================================================== LANDING: the attract screen -->
+  <section class="landing" id="landing">
+    <canvas class="attract" id="attract" aria-hidden="true"></canvas>
+    <div class="landing-glow" aria-hidden="true"></div>
+
+    <!-- Angie, big, on the left: she leans with the mouse -->
+    <div class="angie" data-depth="18" aria-hidden="true">
+      <img src="media/art/key-art-holding-vape.jpg" alt="">
+    </div>
+    <!-- the vape-cloud poster, tilted, on the right -->
+    <div class="poster" data-depth="-12" aria-hidden="true">
+      <img src="media/art/key-art-vape-cloud.jpg" alt="">
+      <span class="poster-tag">NOW SHOWING</span>
+    </div>
+
+    <div class="stage">
+      <p class="kicker blink-slow">A FREE PARODY ARCADE GAME</p>
+      <h1 class="logo"><span class="logo-top">ANGELA RAYNER'S:</span><span class="logo-main">VAPE KAYAK</span><span class="logo-sub">PADDLE. VAPE. MELT THE HORDE.</span></h1>
+
+      <div class="play-zone">
+        <div class="burst" aria-hidden="true"></div>
+        <div class="orbit" aria-hidden="true">
+          <span style="--a:0deg">FREE</span><span style="--a:60deg">1 THUMB</span><span style="--a:120deg">4 WORLDS</span>
+          <span style="--a:180deg">BOSS FIGHTS</span><span style="--a:240deg">PHONE + PC</span><span style="--a:300deg">NO DOWNLOAD</span>
+        </div>
+        <button class="play-btn" id="play-btn" aria-label="Play Vape Kayak now">
+          <span class="play-tri">&#9654;</span><span class="play-word">PLAY</span><span class="play-sub">PRESS START</span>
+        </button>
+      </div>
+
+      <p class="insert-coin blink">INSERT COIN &middot; OR JUST TAP</p>
+      <div class="stats">
+        <div><b>10</b><span>ENEMY TYPES</span></div><div><b>4</b><span>WEAPONS</span></div><div><b>4</b><span>EVOLUTIONS</span></div><div><b>&infin;</b><span>RIVER</span></div><div><b>1</b><span>SNAKE</span></div>
+      </div>
+      <div class="landing-row">
+        <div class="hiscore" id="hiscore" aria-live="polite"><div class="hs-title">YOUR BEST</div><div class="hs-body" id="hs-body">NO SCORE YET. PRESS START!</div></div>
+        <button class="btn share" id="share-btn">SHARE &#8599;</button>
+      </div>
+    </div>
+
+    <!-- attract mode: real gameplay on a little CRT -->
+    <figure class="monitor" data-depth="-6">
+      <div class="monitor-screen"><video src="media/video/attract.mp4" poster="media/video/attract.jpg" autoplay muted loop playsinline></video></div>
+      <figcaption>ATTRACT MODE &middot; REAL GAMEPLAY</figcaption>
+    </figure>
+
+    <a class="scroll-hint" href="#trailer" aria-label="Scroll to more">&#9660; MORE BELOW &#9660;</a>
+  </section>
+
+  <!-- the arcade cabinet the game opens in -->
+  <div class="cabinet" id="cabinet" role="dialog" aria-modal="true" aria-label="Vape Kayak" hidden>
+    <div class="cab-side left" style="background-image:url(media/art/key-art-holding-vape.jpg)"></div>
+    <div class="cab-side right" style="background-image:url(media/art/key-art-vape-cloud.jpg)"></div>
+    <div class="cab-body">
+      <div class="cab-marquee"><span>ANGELA RAYNER'S:</span> VAPE KAYAK</div>
+      <div class="cab-screen">
+        <div class="cab-power" id="cab-power"><span id="cab-count">READY</span></div>
+        <iframe id="cab-frame" title="Vape Kayak" allow="autoplay; fullscreen; gyroscope; accelerometer" allowfullscreen></iframe>
+      </div>
+      <div class="cab-controls">
+        <button class="btn ghost" id="cab-full">FULL SCREEN</button>
+        <a class="btn ghost" href="play/" target="_blank" rel="noopener">OPEN IN NEW TAB</a>
+        <button class="btn" id="cab-exit">EXIT &#10005;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- a moment of loading screen, for the drama -->
+  <div class="boot" id="boot" aria-hidden="true">
+    <div class="boot-inner"><div class="boot-logo">VAPE KAYAK</div><div class="boot-bar"><i id="boot-fill"></i></div><div class="boot-txt" id="boot-txt">LOADING VAPES...</div></div>
+  </div>
+
+  <!-- ======================================================== TICKER -->
+  <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+  <!-- ======================================================== TRAILER -->
+  <section id="trailer" class="band">
+    <h2 class="h2"><span class="num">01</span> TRAILERS</h2>
+    <div class="trailers">
+      <figure class="phone">
+        <video src="media/video/upgrades.mp4" poster="media/video/upgrades.jpg" controls playsinline preload="none"></video>
+        <figcaption>THE UPGRADES TRAILER<small>One puff. One duck. Then fully upgraded vape tech.</small></figcaption>
+      </figure>
+      <figure class="phone">
+        <video src="media/video/shorts.mp4" poster="media/video/shorts.jpg" controls playsinline preload="none"></video>
+        <figcaption>THE LAUNCH TRAILER<small>Help Angie collect the vapes. Vape cloud chaos.</small></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ======================================================== HOW TO PLAY -->
+  <section id="how" class="band">
+    <h2 class="h2"><span class="num">02</span> HOW TO PLAY</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-n">1</div>
+        <img class="sprite bob" src="media/sprites/kayak.png" alt="Angie's kayak">
+        <h3>KAYAK DOWN THE RIVER</h3>
+        <p>Tap the left or right half of the screen to steer, or tilt your phone. One thumb is all it takes.</p>
+      </div>
+      <div class="step">
+        <div class="step-n">2</div>
+        <div class="sprite-row"><img class="sprite spin" src="media/sprites/vape.png" alt="Vape"><img class="sprite bob" src="media/sprites/tea.png" alt="Cup of tea"><img class="sprite bob d2" src="media/sprites/cash.png" alt="Cash bag"></div>
+        <h3>COLLECT VAPES</h3>
+        <p>Vapes level you up, and every level gives you a new power. Tea heals you. Cash buys upgrades between runs.</p>
+      </div>
+      <div class="step">
+        <div class="step-n">3</div>
+        <div class="sprite-row"><img class="sprite bob" src="media/sprites/swan.png" alt="Swan"><img class="sprite bob d2" src="media/sprites/pap.png" alt="Paparazzo"><img class="sprite bob d3" src="media/sprites/trolley.png" alt="Shopping trolley"></div>
+        <h3>AVOID THE DANGERS</h3>
+        <p>Your vape clouds destroy enemies. Barges, low bridges and lock gates sink you instantly. Later on, the banks turn red and bite.</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div><b>PHONE</b> TAP LEFT / RIGHT &middot; TILT &middot; AT SEA: DRAG TO PADDLE, TAP TO DASH</div>
+      <div><b>DESKTOP</b> &larr; &rarr; / A D &middot; AT SEA: ARROWS / WASD &middot; SPACE TO DASH &middot; P TO PAUSE</div>
+      <div><b>HANDHELD</b> D-PAD &middot; LEFT STICK &middot; A / B &middot; START</div>
+    </div>
+  </section>
+
+  <!-- ======================================================== WORLD -->
+  <section id="world" class="band">
+    <h2 class="h2"><span class="num">03</span> THE WORLD</h2>
+    <p class="intro">Four places, each harder than the last. The river never ends, so how far can you get?</p>
+    <div class="biomes">
+      <article class="biome b-canal">
+        <img src="media/shots/canal.png" alt="The British Canal" loading="lazy">
+        <div><h3>BRITISH CANAL</h3><p>Swans, paparazzi, barges and lock gates. Estate agents' signs line the towpath. Mind the low bridges.</p></div>
+      </article>
+      <article class="biome b-desert">
+        <img src="media/shots/desert.png" alt="The Desert Canal" loading="lazy">
+        <div><h3>DESERT CANAL</h3><p>Tumbleweeds, crocs and sandbars, plus barges that turn out to be heat haze. The river runs wider and stranger.</p></div>
+      </article>
+      <article class="biome b-volcano">
+        <img src="media/shots/volcano.png" alt="The Volcano Canal" loading="lazy">
+        <div><h3>VOLCANO CANAL</h3><p>Piranhas, mozzies and whirlpools. The banks glow red and hurt on contact. This is where builds get tested.</p></div>
+      </article>
+      <article class="biome b-sea">
+        <img src="media/shots/sea-horde.png" alt="The Open Sea" loading="lazy">
+        <div><h3>THE OPEN SEA <span class="tag">NEW</span></h3><p>The river opens out and the camera pulls back. Paddle any way you like with a floating analog stick, and dash through trouble. Enemies close in from every side, wave after wave, until the sea wins.</p></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================================================== BESTIARY -->
+  <section id="bestiary" class="band">
+    <h2 class="h2"><span class="num">04</span> BESTIARY</h2>
+    <p class="intro">Everything on the water wants a piece of Angie.</p>
+    <div class="beasts">
+      <div class="beast"><div class="imgbox"><img src="media/sprites/swan.png" alt=""></div><h3>SWAN</h3><p>Drifts at you. Remembers what you called it.</p></div>
+      <div class="beast"><div class="imgbox"><img src="media/sprites/pap.png" alt=""></div><h3>PAPARAZZO</h3><p>Chases you down for the shot. Commits to a line, so sidestep.</p></div>
+      <div class="beast"><div class="imgbox"><img src="media/sprites/tumble.png" alt=""></div><h3>TUMBLEWEED</h3><p>Bounces bank to bank across the desert.</p></div>
+      <div class="beast"><div class="imgbox"><img src="media/sprites/piranha.png" alt=""></div><h3>PIRANHA</h3><p>Fast, hungry, and travels in packs.</p></div>
+      <div class="beast"><div class="imgbox"><img src="media/sprites/mozzie.png" alt=""></div><h3>MOZZIE</h3><p>Tiny, twitchy and everywhere at once.</p></div>
+      <div class="beast"><div class="imgbox"><img src="media/sprites/croc.png" alt=""></div><h3>CROC</h3><p>Big, tough and ignores your shield. Sometimes drops a cup of tea.</p></div>
+      <div class="beast sea"><div class="imgbox"><img src="media/sprites/puffer.png" alt=""></div><h3>PUFFERFISH</h3><p>Shrugs off most vape damage and puffs up bigger when hit.</p></div>
+      <div class="beast sea"><div class="imgbox"><img src="media/sprites/gull.png" alt=""></div><h3>GULL FLOCK</h3><p>V formations that dive-bomb exactly where you are.</p></div>
+      <div class="beast sea"><div class="imgbox"><img src="media/sprites/cutter.png" alt=""></div><h3>HMRC CUTTER</h3><p>Gunboat fleets that keep their distance, circle you and lob shells. Taxing.</p></div>
+      <div class="beast sea wide"><div class="imgbox"><img src="media/sprites/orca.png" alt=""></div><h3>KILLER WHALE POD</h3><p>Can't be vaped. A red dashed line warns you, then a pod sweeps through, surfacing and diving. A surfaced whale capsizes you.</p></div>
+    </div>
+    <div class="hazards">
+      <img src="media/sprites/barge.png" alt="Barge" title="Barge: sinks you instantly">
+      <img src="media/sprites/trolley.png" alt="Trolley" title="Fly-tipped trolley: hurts">
+      <img src="media/sprites/barrel.png" alt="Barrel" title="Barrel: hurts">
+      <img src="media/sprites/cone.png" alt="Cone" title="Traffic cone: hurts">
+      <span>+ LOCK GATES, LOW BRIDGES, SANDBARS, VINES, WHIRLPOOLS AND HEAT HAZE</span>
+    </div>
+  </section>
+
+  <!-- ======================================================== UPGRADES -->
+  <section id="upgrades" class="band">
+    <h2 class="h2"><span class="num">05</span> UPGRADE YOUR VAPE TECH</h2>
+    <div class="cols3">
+      <div class="panel">
+        <h3 class="ph">WEAPONS</h3>
+        <ul class="list">
+          <li><b>VAPE CLOUD</b> Your trusty puff. Up to six directions at once.</li>
+          <li><b>VAPETRAIL</b> A wake of vapour that hurts anything you leave behind.</li>
+          <li><b>BIG VAPE CLOUDS</b> A billowing cloud that clears the area round you.</li>
+          <li><b>VAPE STORM</b> Clouds orbit the kayak and pop on contact.</li>
+        </ul>
+        <h3 class="ph ginger">EVOLUTIONS</h3>
+        <ul class="list evo">
+          <li><b>PEA SOUPER</b> Vape Cloud + Bigger Vape Battery. Eight directions, non-stop, enormous.</li>
+          <li><b>HURRICANE ANGE</b> Vape Storm + Chain Vaper. A double ring of angry weather.</li>
+          <li><b>MUSHROOM CLOUD</b> Big Vape Clouds + Vape Rings. Clears the whole screen.</li>
+          <li><b>CHEMTRAIL</b> Vapetrail + Thicker Clouds. A vast, lingering wake of fog.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3 class="ph">POWERS</h3>
+        <ul class="list">
+          <li><b>VAPE RINGS</b> Large growing hoops that cut through enemies.</li>
+          <li><b>+1 CLOUD</b> One more cloud for every weapon. Rings get mini rings.</li>
+          <li><b>BIGGER VAPE BATTERY</b> +20% size for every cloud, ring and trail.</li>
+          <li><b>CHAIN VAPER</b> Shorter cooldowns.</li>
+          <li><b>THICKER CLOUDS</b> Clouds hang around longer.</li>
+          <li><b>DUTY FREE</b> Bigger pickup range.</li>
+          <li><b>BIG PADDLE</b> Sharper steering.</li>
+          <li><b>HI-VIS VEST</b> More health, plus a full heal.</li>
+        </ul>
+      </div>
+      <div class="panel shop">
+        <h3 class="ph">THE SHOP</h3>
+        <p class="small">Cash carries over between runs. It's pretend money, obviously.</p>
+        <ul class="list">
+          <li><b>VAPE ENGINE</b> Every vape is a speed burst. <i>The desert island essential.</i></li>
+          <li><b>ENGINE TUNING</b> Faster, bigger bursts. <i>Deputy no more. Full steam ahead.</i></li>
+          <li><b>WARM-UP PUFF</b> Start with a stronger cloud. <i>A cheeky one before conference.</i></li>
+          <li><b>FAST LEARNER</b> +10% XP. <i>Left school at 16. Learnt anyway.</i></li>
+          <li><b>EXPENSES</b> +20% cash. <i>AirPods sold separately.</i></li>
+          <li><b>MAGNETIC HAIR</b> Bigger pickup range. <i>Attracts vapes and headlines.</i></li>
+          <li><b>THICK SKIN</b> +25% max health. <i>For when the Sunday papers call.</i></li>
+          <li><b>POLITICAL IMMUNITY</b> A shield that kills on touch.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="gallery">
+      <figure><img src="media/shots/levelup.png" alt="Level up: choose a power" loading="lazy"><figcaption>LEVEL UP: PICK A POWER</figcaption></figure>
+      <figure><img src="media/shots/volcano.png" alt="Fully upgraded vape clouds" loading="lazy"><figcaption>FULLY UPGRADED</figcaption></figure>
+      <figure><img src="media/shots/shop.png" alt="The shop" loading="lazy"><figcaption>THE SHOP</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ======================================================== BOSS -->
+  <section id="boss" class="band boss">
+    <h2 class="h2 lcd"><span class="num">06</span> LIGHTHOUSE BOSS 1: SNAKE</h2>
+    <div class="boss-grid">
+      <div class="boss-copy">
+        <p class="intro">Out at sea, each lighthouse's beam points to the next. Reach one and you'll find it isn't a vape shop. Something lives there. Every lighthouse is a boss fight, each a homage to a retro classic. The first one is <b class="lcd-text">SNAKE</b>.</p>
+        <div class="rules">
+          <div class="rules-title">NEW ZONE. NEW RULES.</div>
+          <ul>
+            <li><span class="dot egg"></span>EAT EGGS: GROW A TAIL OF KAYAKS</li>
+            <li><span class="dot lcd"></span>DRAG YOUR TAIL THROUGH HIM TO SLICE HIM</li>
+            <li><span class="dot lcd"></span>EACH SLICE COSTS ONE KAYAK</li>
+            <li><span class="dot red"></span>HIS HEAD IS INSTANT DEATH</li>
+            <li><span class="dot grey"></span>VAPES DON'T WORK IN HERE</li>
+            <li><span class="dot white"></span>DASH TO SLIP PAST HIM</li>
+          </ul>
+        </div>
+        <p>He has three lives. Every hit makes him faster and angrier. On his last life he smashes the walls, the arena wraps round from edge to edge, and he uses the seams to cut you off.</p>
+        <div class="lives"><span class="life l1"></span><span class="life l2"></span><span class="life l3"></span> <small>CALM &rarr; ANGRY &rarr; FURIOUS</small></div>
+      </div>
+      <div class="boss-shots">
+        <figure><img src="media/shots/snake-rules.png" alt="The Snake's rules card" loading="lazy"><figcaption>THE GRID LOCKS YOU IN</figcaption></figure>
+        <figure><img src="media/shots/snake-fight.png" alt="Racing the snake for eggs" loading="lazy"><figcaption>THE EGG RACE</figcaption></figure>
+        <figure><img src="media/shots/snake-walls-down.png" alt="Walls down: the arena wraps" loading="lazy"><figcaption>WALLS DOWN</figcaption></figure>
+      </div>
+    </div>
+    <p class="coming blink-slow">MORE LIGHTHOUSES. MORE CLASSICS. COMING SOON.</p>
+  </section>
+
+  <!-- ======================================================== SEA GALLERY -->
+  <section class="band">
+    <h2 class="h2"><span class="num">07</span> OUT AT SEA</h2>
+    <div class="gallery four">
+      <figure><img src="media/shots/sea-opening.png" alt="The river opens into the sea" loading="lazy"><figcaption>THE RIVER OPENS UP</figcaption></figure>
+      <figure><img src="media/shots/whales.png" alt="A killer whale pod warning" loading="lazy"><figcaption>WHALES INBOUND</figcaption></figure>
+      <figure><img src="media/shots/fleet.png" alt="An HMRC fleet" loading="lazy"><figcaption>HMRC FLEET!</figcaption></figure>
+      <figure><img src="media/shots/snake-arrival.png" alt="The first lighthouse" loading="lazy"><figcaption>NOT A VAPE SHOP</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ======================================================== PLATFORMS -->
+  <section id="platforms" class="band">
+    <h2 class="h2"><span class="num">08</span> PLAY IT ANYWHERE</h2>
+    <div class="platforms">
+      <div class="plat">
+        <img src="media/shots/title.png" alt="Browser version" loading="lazy">
+        <h3>BROWSER &amp; PHONE</h3>
+        <p>The full game. Nothing to install: it plays in any modern browser, portrait, on iPhone and Android.</p>
+        <a class="btn" href="play/" data-play>&#9654; PLAY NOW</a>
+        <a class="btn ghost" href="downloads/vape-kayak-web.zip" download>DOWNLOAD (ONE HTML FILE)</a>
+      </div>
+      <div class="plat">
+        <img src="media/pico8/gameplay-canal.gif" alt="PICO-8 version" loading="lazy" class="pixel">
+        <h3>PICO-8 CART</h3>
+        <p>A 128&times;128 remake for the fantasy console, rebuilt from the ground up. Runs in PICO-8 and Fake-08.</p>
+        <a class="btn ghost" href="downloads/vape-kayak.p8" download>DOWNLOAD .P8</a>
+      </div>
+      <div class="plat">
+        <img src="media/pico8/handheld-mockup.png" alt="Retro handheld" loading="lazy">
+        <h3>RETRO HANDHELDS</h3>
+        <p>A like-for-like port for R36S-style handhelds through PortMaster. D-pad, analog stick, the lot.</p>
+        <a class="btn ghost" href="downloads/vapekayak-portmaster.zip" download>DOWNLOAD PORTMASTER ZIP</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================== PATCH NOTES -->
+  <section id="news" class="band">
+    <h2 class="h2"><span class="num">09</span> PATCH NOTES</h2>
+    <div class="patch">
+      <div class="patch-head"><span class="ver">V0.2</span> THE OPEN SEA UPDATE</div>
+      <ul class="list">
+        <li><b>LEVEL 4: THE OPEN SEA.</b> The red river opens into the sea. The camera zooms out, and you paddle any way you like with a floating analog stick.</li>
+        <li><b>DASH.</b> Tap for a burst you can't be hurt during.</li>
+        <li><b>LIGHTHOUSES.</b> Each beam points to the next. Every visit gives +10% damage to every weapon.</li>
+        <li><b>BOSS 1: SNAKE.</b> A Nokia-green arena that locks you in, an egg race, tail slicing, three lives, and walls that come down. With beeps.</li>
+        <li><b>NEW THREATS.</b> Killer whale pods, HMRC cutter fleets, pufferfish, gull flocks and sea whirlpools.</li>
+        <li><b>POLISH.</b> Clearer cash and tea, a slimmer kayak outline, a grand new lighthouse, and lighter clouds at sea so you can see the fight.</li>
+      </ul>
+      <div class="patch-head older"><span class="ver">V0.1</span> LAUNCH</div>
+      <ul class="list">
+        <li>Three biomes, four weapons with evolutions, eight powers, the shop, the Vape Engine, red banks, tea, a reactive HUD portrait, and the PICO-8 and handheld versions.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================================================== FACES -->
+  <section class="band faces-band">
+    <div class="faces">
+      <img src="media/sprites/face-0-c.png" alt=""><img src="media/sprites/face-0-drag.png" alt=""><img src="media/sprites/face-2-puff.png" alt="">
+      <img src="media/sprites/face-0-grin.png" alt=""><img src="media/sprites/face-3-ouch.png" alt=""><img src="media/sprites/face-4-dead.png" alt="">
+    </div>
+    <p class="intro center">The HUD portrait reacts to everything: a drag on the vape, a puff, a grin, a hit, and worse.</p>
+    <div class="cta center"><a class="btn btn-big" href="play/" data-play>&#9654; PLAY FREE NOW</a></div>
+  </section>
+</main>
+
+<footer class="footer" id="credits">
+  <div class="foot-grid">
+    <div>
+      <h3>CREDITS</h3>
+      <p>Game code, pixel art and the menu chiptune are original to this project. Key art was supplied by the project owner.</p>
+      <p>Music: "Riding a UFO" and "Arabian Dancer" by <b>harayu</b>, used under <a href="https://creativecommons.org/licenses/by/3.0/" rel="noopener">CC-BY 3.0</a>, trimmed and looped. Fonts: Press Start 2P, Silkscreen and VT323 (SIL Open Font License).</p>
+    </div>
+    <div>
+      <h3>THE SMALL PRINT</h3>
+      <p>A free, non-commercial parody and political satire. Not affiliated with, endorsed by or connected to any politician, party, government body, company or vape maker. Nothing here is a statement of fact about anyone.</p>
+      <p>No ads, no purchases, no tracking. Progress is saved only in your own browser. If you hold rights in anything here and want it removed, get in touch through the project page and it will come down promptly.</p>
+    </div>
+  </div>
+  <p class="copy">GAME OVER? <a href="play/">CONTINUE?</a> &middot; NO KAYAKS WERE HARMED</p>
+</footer>
+
+<script src="site.js"></script>
+</body>
+</html>

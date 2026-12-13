@@ -1,9 +1,10 @@
 // Simulation: canal, chunks, pickups, enemies, weapons, level-ups. No drawing here.
 import {
   VIEW, WORLD, PLAYER, ENGINE, XP, PICKUPS, BIOMES, HAZARDS, ENEMIES, SPAWN,
-  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS,
+  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS,
 } from './config.js';
 import { view } from './gfx.js';
+import { cellTier, CELL_TIERS } from './lab.js';
 import { bossFor, startBoss, updateBoss, bossBotStick, bossBotDash } from './boss.js';
 import { save, shopLvl, writeSave, sfx, input, moveVector } from './platform.js';
 
@@ -74,7 +75,7 @@ export function newRun() {
     weapons: { cloud: 1 + shopLvl('starter') }, passives: {}, evo: {},
     cd: { cloud: 0.5, trail: 0, nova: 1.5, rings: 0.5 }, orbA: 0, orbState: [], cloudId: 0,
     genY: 240, chunkN: 0, spawnT: 0, shake: 0, flash: 0, hitstop: 0, dead: false, deadT: 0,
-    banner: BIOMES.NAMES[0], bannerT: 2.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
+    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
   });
   G.ph = [rnd(6.28), rnd(6.28), rnd(6.28)];
   G.px = centreAt(0);
@@ -147,7 +148,7 @@ export function addEnemy(type, x, wy, behind) {
   e.r = d.r; e.chasing = !!behind; e.vx = (Math.random() < 0.5 ? -1 : 1) * d.steer; e.seed = rnd(100);
   e.ox = rnd(-9, 9); e.oy = rnd(-12, 12); e.novaId = -1; e.flash = 0; e.puffs = 0; e.chaseT = 0; e.gaveUp = false;
   e.ang = Math.atan2(G.dist - wy, G.px - e.x); e.inflate = 0; e.vwy = 0;
-  e.orbit = Math.random() < 0.5 ? -1 : 1; e.hx = 0; e.hy = 1; e.fireT = 1.5;
+  e.orbit = Math.random() < 0.5 ? -1 : 1; e.hx = 0; e.hy = 1; e.fireT = 1.5; e.push = 0;
   return e;
 }
 
@@ -328,12 +329,12 @@ function seaSpawns(dt) {
   if (G.gullT <= 0 && DEV.noGulls) G.gullT = 5;
   if (G.gullT <= 0) { gullFlock(); G.gullT = rnd(SEA.GULL_EVERY[0], SEA.GULL_EVERY[1]); }
 }
-/** an HMRC fleet: a line of cutters steaming in from one side */
+/** a jumbo phage fleet (code: cutters): a line of them drifting in from one side */
 export function fleet(n) {
   n = n || Math.min(SHIPS.FLEET[1], SHIPS.FLEET[0] + Math.floor(G.seaT / SHIPS.FLEET_GROW));
   const a = rnd(6.283), [x, wy] = seaSpot(a), px = -Math.sin(a), py = Math.cos(a);
   for (let i = 0; i < n; i++) { const k = i - (n - 1) / 2, e = addEnemy('cutter', x + px * k * 46, wy + py * k * 46, true); if (e) { e.fireT = 1 + i * 0.35; e.orbit = Math.random() < 0.5 ? -1 : 1; e.hx = 0; e.hy = 1; } }
-  G.banner = 'HMRC FLEET!'; G.bannerT = 2; sfx.no();
+  G.banner = 'JUMBO PHAGES!'; G.bannerT = 2; sfx.no();
 }
 function updateShots(dt) {
   for (const s of G.shots) {
@@ -389,7 +390,7 @@ function updatePods(dt) {
         const shove = Math.sign(G.px - o.x) || 1;
         hurt(SEA.ORCA_HIT, 'orca');
         G.pvx = shove * SEA.ORCA_KNOCK; G.flipT = SEA.ORCA_FLIP; G.shake = Math.max(G.shake, 8);
-        addFloater('TOPPLED!', G.px, G.dist + 26, 2); burst(G.px, G.dist, 24, 160, 0.5, 3);
+        addFloater('RUN OVER!', G.px, G.dist + 26, 2); burst(G.px, G.dist, 24, 160, 0.5, 3);
       }
     }
   }
@@ -416,7 +417,7 @@ function updateLights() {
     h.visited = true; G.lighthouses++; calcStats();
     const boss = bossFor(G.lighthouses - 1);
     if (boss && !G.boss) { startBoss(boss, h); continue; }                    // a lighthouse with a guardian
-    G.banner = "AWHHH, THIS ISN'T A VAPE SHOP :(\nLET'S TRY THE NEXT ONE"; G.bannerT = 4;
+    G.banner = 'NOT FOOD, JUST AN ATP SYNTHASE :(\nFOLLOW ITS BEAM TO THE NEXT ONE'; G.bannerT = 4;
     addFloater('+' + Math.round(SEA.LIGHT_DMG * 100) + '% DAMAGE', h.x, h.wy + 30, 2);
     burst(h.x, h.wy, 18, 120, 0.5); sfx.big(); G.shake = Math.max(G.shake, 3);
   }
@@ -479,12 +480,12 @@ function collect(v) {
   v.dead = true;
   if (v.kind === 'tea') {
     if (G.hp < G.maxHp) { G.hp = Math.min(G.maxHp, G.hp + PICKUPS.TEA_HEAL); addFloater('+HEALTH', v.x, v.wy + 10, 2); }
-    else { gainXp(PICKUPS.TEA_FULL_XP); addFloater('LOVELY', v.x, v.wy + 10, 1); }
+    else { gainXp(PICKUPS.TEA_FULL_XP); addFloater('REFOLDED', v.x, v.wy + 10, 1); }
     burst(v.x, v.wy, 12, 90); sfx.heal(); G.grinT = Math.max(G.grinT, 1); return;
   }
   if (v.kind === 'cash') {
     const n = Math.round(PICKUPS.CASH_VALUE * S.cash); G.cash += n;
-    addFloater('+£' + n, v.x, v.wy + 10, 2); burst(v.x, v.wy, 10, 90); sfx.cash(); return;
+    addFloater('+' + n + ' SUGAR', v.x, v.wy + 10, 2); burst(v.x, v.wy, 10, 90); sfx.cash(); return;
   }
   const big = v.kind === 'big', n = big ? PICKUPS.BIG_MULT : 1;
   G.vapes += n; gainXp(n * XP.VAPE);
@@ -539,8 +540,8 @@ function rollChoices() {
     for (; i < c.length - 1; i++) { r -= c[i].w; if (r <= 0) break; }
     out.push(c.splice(i, 1)[0]);
   }
-  if (out.length < 3) out.push({ kind: 'cash', title: 'GIFT FROM A LORD', desc: '+£' + LEVELUP.FILLER_CASH + '. FULLY DECLARED, OBVIOUSLY.', tag: '' });
-  if (out.length < 3) out.push({ kind: 'heal', title: 'CUP OF TEA', desc: 'RESTORE ALL HEALTH', tag: '' });
+  if (out.length < 3) out.push({ kind: 'cash', title: 'GLUCOSE SNACK', desc: '+' + LEVELUP.FILLER_CASH + ' SUGAR FOR THE SHOP.', tag: '' });
+  if (out.length < 3) out.push({ kind: 'heal', title: 'CHAPERONE', desc: 'REFOLDS EVERYTHING. RESTORE ALL HEALTH', tag: '' });
   return out;
 }
 export function choose(i) {
@@ -650,6 +651,37 @@ function updateWeapons(dt) {
     }
   }
 }
+// ---- phages landing on the shore and injecting enemies -------------------------------------------------------
+/** drop one phage on a bank. It lands far enough up the river that it injects about LEAD px ahead of the player */
+export function spawnLander(side = Math.random() < 0.5 ? -1 : 1) {
+  const D = LANDERS, T = D.FALL + D.LAND + D.INJECT;
+  G.landers.push({ side, wy: G.dist + G.speed * T + D.LEAD + rnd(-40, 60), t: 0, landed: false, done: false, seed: rnd(100) });
+}
+function updateLanders(dt, m) {
+  const D = LANDERS;
+  if (!DEV.noSpawn && !G.boss && G.seaF < 0.05 && m > D.START_M) {
+    G.landerT -= dt;
+    if (G.landerT <= 0) { spawnLander(); G.landerT = Math.max(D.EVERY_MIN, D.EVERY / (1 + m / 1000 * D.EVERY_PER_KM)) * rnd(0.8, 1.2); }
+  }
+  for (let i = G.landers.length - 1; i >= 0; i--) {
+    const L = G.landers[i];
+    L.t += dt;
+    if (!L.landed && L.t >= D.FALL) { L.landed = true; sfx.land(); G.shake = Math.max(G.shake, 2); }
+    if (!L.injecting && L.t >= D.FALL + D.LAND) { L.injecting = true; sfx.inject(); }
+    if (!L.done && L.t >= D.FALL + D.LAND + D.INJECT) {                    // the brood bursts into the river
+      L.done = true;
+      const b = Math.min(3, G.biomeIdx || 0), types = D.TYPES[b], n = D.BROOD[b] + (m > 1500 ? 1 : 0);
+      const edge = L.side < 0 ? leftAt(L.wy) : rightAt(L.wy);
+      for (let k = 0; k < n && enemies.n < SPAWN.MAX_ALIVE + 6; k++) {
+        const e = addEnemy(types[k % types.length], edge - L.side * (10 + k * 7), L.wy + rnd(-14, 14), false);
+        if (e) { e.push = -L.side * D.PUSH * rnd(0.7, 1.3); e.flash = 0.12; }
+      }
+      burst(edge - L.side * 8, L.wy, 10, 90, 0.4, 2);
+      addFloater('INJECTED!', edge - L.side * 30, L.wy + 16, 1);
+    }
+    if (L.wy < G.dist - 520 || G.seaF > 0.5) G.landers.splice(i, 1);     // left behind
+  }
+}
 function updateClouds(dt) {
   for (let i = 0; i < clouds.n; i++) {
     const c = clouds.items[i];
@@ -725,18 +757,19 @@ function updateEnemies(dt) {
     } else {
       e.wy -= d.speed * dt; e.x += clamp(dx, -d.steer * dt, d.steer * dt);
     }
+    if (e.push) { e.x += e.push * dt; e.push *= Math.exp(-dt * 2.2); if (Math.abs(e.push) < 2) e.push = 0; }   // shot out of a landed phage
     const l = leftAt(e.wy) + e.r + 2, r = rightAt(e.wy) - e.r - 2;
     if (e.x < l) { e.x = l; if (e.vx < 0) e.vx = -e.vx; } else if (e.x > r) { e.x = r; if (e.vx > 0) e.vx = -e.vx; }
     if (G.seaF <= 0.5 && e.wy < below) { e.dead = true; continue; }
     if (G.burst >= RAM.MIN_BURST && Math.abs(e.x - G.px) < e.r + RAM.TIP_W && Math.abs(e.wy - (G.dist + RAM.TIP_Y)) < e.r + RAM.TIP_H) {
-      // boosting: the tip of the kayak rams it. Obliterated, but it knocks the boost down
+      // boosting: the tip of the cell rams it. Obliterated, but it knocks the boost down
       G.burst *= d.big ? RAM.BOOST_KEEP_BIG : RAM.BOOST_KEEP;
       damageEnemy(e, 1e6); burst(e.x, e.wy, 16, 160, 0.45, 3); addFloater('RAMMED!', e.x, e.wy + 12, 1);
       G.shake = Math.max(G.shake, 4); G.hitstop = Math.max(G.hitstop, 0.04); sfx.kill();
       continue;
     }
     if (Math.abs(e.x - G.px) < e.r + PLAYER.HIT_W && Math.abs(e.wy - G.dist) < e.r + PLAYER.HIT_H && G.inv <= 0) {
-      if (shopLvl('immunity') && G.shieldT <= 0 && !d.big) {            // political immunity: it dies, you don't
+      if (shopLvl('immunity') && G.shieldT <= 0 && !d.big) {            // Zorya defence: it dies, you don't
         G.shieldT = IMMUNITY.COOLDOWN[shopLvl('immunity') - 1];
         damageEnemy(e, 1e6); burst(G.px, G.dist, 18, 150, 0.4); addFloater('IMMUNE!', G.px, G.dist + 26, 1); sfx.nova(); G.shake = Math.max(G.shake, 3);
       } else { hurt(1, e.type); e.dead = true; burst(e.x, e.wy, 6, 80); }
@@ -756,7 +789,7 @@ function updateHazards(dt) {
       if (Math.random() < dt * 14) addPart(h.x + rnd(-12, 12), h.wy - h.hh, rnd(-10, 10), -rnd(10, 30), 0.5);
     }
     if (h.fake) {
-      if (dy < HAZARDS.FAKE_REVEAL) { h.dead = true; burst(h.x, h.wy, 16, 70, 0.5); addFloater('HEAT HAZE!', h.x, h.wy, 1); }
+      if (dy < HAZARDS.FAKE_REVEAL) { h.dead = true; burst(h.x, h.wy, 16, 70, 0.5); addFloater('DECOY!', h.x, h.wy, 1); }
       continue;
     }
     if (h.type === 'vortex') {
@@ -894,7 +927,7 @@ export function update(dt) {
   }
   if (G.inv > 0) G.inv -= dt;
   if (G.shieldT > 0) G.shieldT -= dt;
-  if (!G.danger && dangerAt(G.dist)) { G.danger = true; G.banner = "RED WALL: DON'T TOUCH!"; G.bannerT = 4; }
+  if (!G.danger && dangerAt(G.dist)) { G.danger = true; G.banner = "TOXIC MEMBRANE: DON'T TOUCH!"; G.bannerT = 4; }
   if (G.hurtT > 0) G.hurtT -= dt;
   if (G.grinT > 0) G.grinT -= dt;
   if (G.comboT > 0) G.comboT -= dt;
@@ -911,6 +944,9 @@ export function update(dt) {
   while (G.genY < G.dist + playerY() + 60) genChunk();
   const b = biomeAt(G.dist), bi = Math.round(b);
   if (bi !== G.biomeIdx) { G.biomeIdx = bi; G.banner = BIOMES.NAMES[bi]; G.bannerT = 3; }
+  const ct = cellTier(G);                                          // the cell's motor evolves: announce each upgrade
+  if (ct > G.cellT) { G.banner = 'MOTOR UPGRADE!\n' + CELL_TIERS[ct].name; G.bannerT = 3; G.flash = Math.max(G.flash || 0, 0.15); sfx.level(); }
+  G.cellT = ct;
   if (G.bannerT > 0) G.bannerT -= dt;
   if (DEV.noSpawn) G.spawnT = 0;
   else if (G.boss) G.spawnT = 0;                                           // a duel: the sea holds its breath
@@ -921,6 +957,7 @@ export function update(dt) {
     while (G.spawnT >= 1) { G.spawnT--; if (enemies.n < SPAWN.MAX_ALIVE) spawnWave(b); }
   }
 
+  updateLanders(dt, m);
   updateLights();
   if (G.boss) updateBoss(dt);
   if (G.shots.length) updateShots(dt);

@@ -1,68 +1,222 @@
-# Angela Rayner's: Vape Kayak
+# Flagella
 
-A portrait, one-thumb endless runner that turns into a bullet-heaven. Political satire / parody — not affiliated with anyone.
+*The tiniest engine on Earth.* A one-thumb runner that turns into a bullet heaven, about molecules and the
+bacterial flagellar motor. You are a rod-shaped bacterium, spinning a gold helical tail. Swim through the
+cytoplasm, the cell wall and a dying neuron, then out into the open medium. Collect protons, power the motor,
+and digest the horde.
 
-Steer the kayak down a procedurally generated canal, collect spinning vapes, level up, and grow a weak puff of vapour into screen-filling weather that melts hordes of swans, paparazzi and piranhas.
+Play it at https://sosejjdawgg.github.io/flagella/play/, and read about the motor at
+https://sosejjdawgg.github.io/flagella/.
 
-## Play / run
+## Repository layout
 
-No build step and no dependencies — it is plain ES modules and a canvas.
-
-```
-npx serve .        # or: python3 -m http.server
-```
-
-Open the URL on a phone (or a desktop browser: arrow keys / A-D steer, 1-3 pick upgrades, P pauses).
-To host it, publish the repo root on any static host (GitHub Pages, Netlify, Cloudflare Pages).
-For link previews on social media, change `og:image` in `index.html` to the absolute URL of `og.png` once you know the domain.
-
-## Layout
-
-| File | What |
+| Path | What |
 | --- | --- |
-| `src/config.js` | **Every balance number**: speeds, XP curve, spawn rates, weapons, shop prices, biomes |
-| `src/game.js` | Simulation: canal shape, chunk generator, pickups, enemies, weapons, level-ups, autoplay bot |
-| `src/render.js` | World + HUD drawing (black, white and ginger only) |
-| `src/main.js` | Main loop and menu screens (title, level-up, game over, shop, settings) |
-| `src/gfx.js` | Canvas scaling, 3x5 pixel font, procedurally built sprites |
-| `src/platform.js` | Save data (localStorage), synthesised sound, touch / keyboard / tilt input |
-| `marketing/` | itch.io kit: page copy (`itch-page.md`), cover / banner / social images, screenshots, upload zip. Regenerate images with `node tools/marketing.cjs` |
-| `flagella/` | **Flagella**, a standalone fork about molecules and the bacterial flagellar motor. Its own source, page, music, save and build; nothing outside it is needed. See `flagella/README.md` |
-| `docs/flagella/` | Flagella's website (built from `flagella/site/` by `flagella/tools/build_site.cjs`): a long-read on the flagellar motor with live figures, plus the game at `play/` |
-| `tools/` | Headless Playwright scripts: `balance.cjs` (invulnerable bot logs the power curve), `screens.cjs` (screenshots, `og.png`, `icon.png`), `shots.cjs` (smoke test) |
+| `src/` | The game: plain ES modules (`config.js` holds every balance number, `mol.js` the molecular renderer) |
+| `index.html` | Runs the modules directly, for development |
+| `flagella.html` | The built game: one file, no dependencies, works offline |
+| `site/` | The website's hand-written pages |
+| `tools/` | `bundle.cjs` builds `flagella.html`; `build_site.cjs` builds the website into `docs/` |
+| `music/`, `icon.png` | Assets bundled into the game |
+| `docs/` | What GitHub Pages serves (from the `website` branch): the site at `/`, the game at `/play/` |
+| `vape-kayak/`, `docs/vape-kayak/` | Archive: the older game Flagella's engine came from, and its site. Self-contained; nothing in Flagella uses it |
 
-Debug URL flags: `?bot=1` autoplay, `&god=1` no death, `&fast=8` time multiplier.
+## Play and build
 
-## Design notes
+```
+node tools/bundle.cjs     # -> flagella.html (one file, no dependencies, works offline)
+```
 
-- Logical resolution is 360 wide; height stretches from 640 up to 800 so tall phones get more river rather than black bars.
-- Kayak sits 68% down the screen; the world scrolls toward it. Tap left/right for a sharp nudge, hold to keep nudging, optional tilt.
-- Three biomes blend by distance: British canal (0 m), desert (650 m), jungle (1700 m).
-- Hearts absorb enemies, debris, sandbars and vortex cores. Barges, bridge piers and lock gates sink you outright.
-- Weapons: Vape Cloud, Vapetrail (trail), Big Vape Clouds (area blast), Vape Storm (orbiters). Each evolves at max level if you hold its partner passive.
-- Cash is banked on death and spent in the shop; the Vape Engine (speed burst per vape) is the first unlock.
+Or serve the repository root (`python3 -m http.server`) and open `index.html` to run the modules directly.
+Saves go to `localStorage['flagella.v1']`. The developer menu is still there:
+tap the version number on the title screen and enter **1980**.
 
-## Legal
+## Where the look comes from
 
-Free, non-commercial parody: no sales, ads or donations, no data collected. Full wording in `LEGAL.md` (also in-game under Settings > About and Legal).
-`node tools/bundle.cjs --itch` builds the public zip, which excludes `music/river.mp3`.
+The inspiration is iJEP Studio's reel *18 Molecular Motors Inside Cells* (21 min 36 s, 18 chapters). I sampled it a
+frame every 3 seconds (432 frames) and took these things from it:
 
-## Music
+| Chapter | What's on screen | What the game takes |
+|---|---|---|
+| 01, 08, 12 Self-assembling flagellar motor | A gold motor in a cut-away cell envelope: bands of pale-cyan inner membrane, the cell wall, a lime outer membrane with yellow-green sugar strands. Pink stators ring the rotor. The tail grows out from the tip. | The player sprite: a gold double membrane, a gold rotor with **pink stators** at the back, and a **gold helical flagellum**. The cytoplasm bank is cyan and the cell-wall bank lime. |
+| 02, 18 Zorya and the jumbo phage | Phages (icosahedral heads on legs) land on the cell and inject DNA. Zorya is the cell's anti-phage defence. | **Phages** are the basic enemy and **jumbo phages** are the gunships firing DNA darts. **Zorya Defence** is the shield. |
+| 03 Tiniest engine on Earth | E. coli with its flagellum, labelled rotor and stators. A dense crowd of teal, blue, violet and orange proteins on black. | The title line. The background: dim coloured protein blobs drifting past on black. |
+| 04 Chemotaxis | "Bacteria have eyes and a nose": a magenta light sensor, receptor arrays, a chain of magnetosomes. | The player's **magenta eyespot**, the **Chemotaxis** passive and the **Magnetosomes** shop upgrade. |
+| 05 Type IV pili | A filament built one pilin at a time; it grabs a surface and pulls the cell. | Boss 1 is the **Pilus**: the Snake fight, where it grows one pilin per egg. |
+| 06 100 turns a second, then reverse | Cyan proton streams pour through the stators and spin the rotor. CheY-P lets go and the motor reverses. | **Protons** (cyan, with a +) are the XP pickup. The weapons are a **Proton Pulse** and a **Stator Ring**, and the **CheY Switch** passive shortens cooldowns. |
+| 07, 17 ATP synthase | A blue-and-lavender head on a stalk, an orange c-ring rotor in the membrane, three ATP per turn. | **ATP** is the big pickup. The lighthouses are **ATP synthase towers**: the beam shines from the rotor at the heart of the head. |
+| 10 Fatty acid synthase | Chambers passing a growing chain along | Not used yet (see below). |
+| 11 Alzheimer's: kinesin loses its road | Kinesin walking a green microtubule; tau letting go; magenta tau tangles; amber amyloid plaques. | World 3 is **The Neuron**, with magenta banks. **Tau tangles** and **amyloid plaques** are hazards. |
+| 13, 14 Kinesin and dynein | Huge tan microtubules; a blue cargo vesicle carried by walking gold heads. | **Microtubules** are the long blockers and **kinesin convoys** are the unstoppable sweeps. |
+| 15, 16 MO-1: seven motors, one propeller | Seven gold C-rings with red centres, wrapped in one sheath. | The **C-Rings** passive and the **Megamotor** evolution. |
+| 09 Kai clock | Three proteins keeping 24 hours | A loading tip, nothing more yet. |
 
-- `music/river.mp3` plays once, starting on the main menu and carrying on into the run. It is an 8-bit cover of a commercial song
-  ("River", 8 Bit Universe tribute) supplied by the project owner. **It is not royalty-free: clear the rights or swap it out before publishing.**
-- When it finishes, the biome tracks take over: `music/ufo.mp3` ("Riding a UFO") on the British canal and in the jungle,
-  `music/arab.mp3` ("Arabian Dancer") in the desert, crossfading when the scenery changes. Both are by harayu, CC-BY 3.0: the credit lines in `LEGAL.md` must stay wherever the game is published.
-- The files are trimmed (leading silence and fade-outs removed) and loop at sample-matched points set in `MUSIC.TRACKS` in `src/config.js`.
-- The main-menu tune is synthesised live in `src/music.js` (no audio file).
-- Music is low-passed ("muffled") whenever a menu, the shop, pause or the level-up screen is showing.
+The palette follows the reel: black, flagellin gold `#f5b70a`, proton cyan `#4fe3ff`, stator pink `#ff3d8b` on every
+hostile's outline, lime `#a6e23a`, chaperone violet, and phage teal.
 
-## Website
+## What changed, piece by piece
 
-The game's website lives in `docs/` and is served by GitHub Pages (Settings > Pages > Deploy from a branch > `/docs`).
-It's black, arcade and in the game's own palette. It has trailers, every biome, a bestiary drawn from the real sprites, the
-upgrades, the Snake boss, downloads, patch notes and a playable public build at `docs/play/`.
+The code still uses the old names inside (`kayak`, `vape`, `swan`...), because the engine started life as another game (archived in `vape-kayak/`).
+Everything the player sees is new. This table is the key:
 
-- `docs/index.html`, `docs/style.css`, `docs/site.js`: the hand-written site
-- `node tools/site_capture.cjs`: re-captures the screenshots and sprites from the game
-- `node tools/build_site.cjs`: rebuilds the public game (without River), downloads, art and web-sized trailers
+| In code | On screen |
+|---|---|
+| kayak (player) | bacterium with a flagellar motor |
+| vape / bigVape (XP) | proton / ATP |
+| cash / tea | sugar (a glucose ring) / chaperone (a two-ring barrel) |
+| biomes: canal, desert, volcano, sea | Cytoplasm, Cell Wall, The Neuron, Open Medium |
+| distance in metres | micrometres (µM) |
+| swan, pap, tumble, piranha, mozzie, croc | phage, antibody, tau tangle, Bdellovibrio, free radical, amoeba |
+| puffer, gull, cutter (fires shells) | spore (resists damage), antibiotic capsules (dive in flocks), jumbo phage (fires DNA darts) |
+| orca pods | kinesin convoys hauling cargo vesicles |
+| barge, pier, lock gate | microtubule, septum, porin gate |
+| debris: trolley, barrel, cone | amyloid plaque, ribosome, misfolded protein |
+| sandbar, vortex, vines, red banks | lipid raft, proton pump, tau, toxic membranes |
+| lighthouses | ATP synthase towers (+10% damage each; each beam points at the next) |
+| Snake boss, eggs, tail of kayaks | Pilus, pilins, a tail of daughter cells |
+| Vape Cloud, Vapetrail, Big Vape Clouds, Vape Storm | Lysozyme Burst, Slime Trail, Proton Pulse, Stator Ring |
+| passives | Bigger Gradient, Gene Duplication, C-Rings, CheY Switch, Biofilm, Chemotaxis, Longer Flagellum, Thicker Wall |
+| evolutions | Lysis, Megamotor, Ion Storm, Sugar Coat |
+| shop | Flagellar Motor, More Stators, Primed Enzyme, Gene Transfer, Glycolysis, Magnetosomes, Capsule, Zorya Defence |
+| status-bar portrait | a cartoon bacterium: pili for hair, a gold membrane, a nucleoid; it wilts and leaks as it takes damage |
+| tips and death messages | real facts from the reel ("100 turns a second", "8 nanometre steps"...) |
+
+Removed: every name, likeness, joke and political reference from the original, the opening track (a cover of a
+commercial song), the share text and the parody notice. The two CC-BY chiptunes stay, credited in Settings.
+
+## The website (site/)
+
+A long-read about the flagellar motor, with live figures drawn by the same renderer. Sections:
+- a hero motor;
+- a numbered anatomy figure you can drag to turn, with a deeper cutaway;
+- the stator;
+- the switch, with an "Add CheY-P" button;
+- self-assembly;
+- ATP synthase;
+- the motor in numbers;
+- further reading.
+
+The game gets one quiet line near the end.
+
+Build it with `node tools/bundle.cjs && node tools/build_site.cjs`. That writes the site into `docs/` (leaving
+`docs/vape-kayak/` alone), which GitHub Pages serves at the site root, with the game at `/play/`. Figures render
+only while on screen, and respect reduced-motion.
+
+## The molecular renderer (src/mol.js, src/lab.js)
+
+The motors are not sprites. They are built sphere by sphere, at roughly real size in nanometres, and drawn every
+frame by a small software renderer written for pixel art. It follows David Goodsell's *Illustrate* method:
+
+1. **Spheres into a depth buffer.** Each sphere is rasterised into a z-buffer, along with which part and which
+   protein subunit won each pixel.
+2. **Outlines from the buffer, not from geometry.** Black wherever depth jumps (silhouettes), and a darker seam
+   wherever two different subunits touch. That seam is why each of the 34 C-ring subunits reads on its own.
+3. **Screen-space ambient occlusion.** Eight samples per pixel, so crevices go dark: the slot under each stator, the
+   grooves between subunits.
+4. **Five-tone ramps and a 4x4 Bayer dither.** Colour is never blended. Each part has its own ramp, picked from the
+   reel, so the motors sit with the game's pixel art.
+5. **A cutaway.** The front half of the envelope can be removed (SHELL), or a quarter wedge through the rings too
+   (DEEP), in the style of a textbook cross-section.
+
+### The models (from cryo-EM structures)
+
+**Flagellar motor:**
+- a 34-fold C-ring (FliG, FliM, FliN) with FliG's torque helices on its rim;
+- a 34-fold MS-ring;
+- a helical rod, spinning inside the P ring (cell wall) and L ring (outer membrane);
+- a curved hook, then an 11-protofilament filament coiled into a helix;
+- the export gate (a FlhA nonamer) and the FliI ATPase hexamer, held on FliH spokes;
+- 11 stators. Each is a MotA5 ring turning about a MotB2 axle that is anchored in the peptidoglycan;
+- the full envelope: both membranes, the cell wall mesh, and the LPS sugar fringe.
+
+**How the motor moves:**
+- The stators always turn clockwise.
+- To reverse, CheY-P docks on the C-ring and the ring widens. The rotor then meets the stators from their other
+  side and turns the other way. The lab's REVERSE button shows this.
+
+**ATP synthase:**
+- a 10-subunit c-ring and subunit a;
+- the gamma crankshaft;
+- an alpha3/beta3 head, held still by the side stalk;
+- protons flowing in and ATP leaving. In reverse, it burns ATP and pumps protons instead.
+
+**Stator close-up:** MotA's helix bundles turning around MotB, meshing with a sweep of FliG teeth.
+
+### The player: a bacterium whose motor evolves
+
+The player is no longer a hand-drawn sprite. It is a rod-shaped cell built by the same renderer:
+- an envelope shell of lipid heads, with an eyespot at the front;
+- its flagellar motor laid open at the rear pole like the title's cutaway, every ring stacked in order and turning: C ring, stators round the MS ring, inner membrane, wall and P ring, outer membrane and L ring, hook, filament;
+- its flagella turning faster the faster you swim.
+
+The motor visibly evolves through a run, and each step is announced with a MOTOR UPGRADE banner:
+
+| Tier | Reached at | What you see |
+|---|---|---|
+| 0 | level 1 | Prototype: a bare 8-part rotor in a single membrane, one pale stub of a flagellum |
+| 1 | level 4 | A real motor: 12-part C ring with FliG teeth, MS ring, four spinning stators, both membranes, a gold filament |
+| 2 | level 9 | 14-part C ring, six stators, the export gate and ATPase on spokes, the wall and P ring, two flagella in a bundle |
+| 3 | level 16 | 16-part C ring, eight stators, L ring and sugar fringe, three flagella, two lateral motors turning on the flanks |
+| 4 | level 25, or MEGAMOTOR | A double 18-part C ring, eleven stators wider than the cell, four flagella, four lateral motors |
+
+The motor grows with each tier, and protons fall through every stator. The sprite has 40 frames a turn, so the rings spin without strobing.
+
+Small sprites use an outer outline (`outer: true`), so thin filaments keep their colour instead of turning into lines.
+
+### Phages landing on the shore
+
+The reel's T4 phage, rebuilt in spheres:
+- a faceted, elongated icosahedral head with darker pentons;
+- a twisting, contractile tail sheath around an inner tube;
+- a baseplate on six jointed tail fibres.
+
+In the canal biomes (config `LANDERS`), a phage drifts in from beyond a bank and its shadow grows where it will land. It plants its legs on the shore, contracts its sheath so the tube punches through, and pumps a DNA strand into the river. That releases a brood of enemies, and the empty husk stays on the shore. Landings get more frequent with distance. Dev hook: `__vc.spawnLander(-1 | 1)`.
+
+### Where you see it
+
+- **Title screen:** the hero motor, cut open and turning, with protons falling through the stators. Its filament
+  rises up behind the name.
+- **MOTOR LAB** (a title button):
+  - three machines: MOTOR, SYNTHASE and STATOR;
+  - drag to orbit, and zoom with + and -;
+  - cutaway OFF, SHELL or DEEP;
+  - callout labels with leader lines;
+  - a speed control with an honest "shown N times slower than life" readout;
+  - REVERSE;
+  - a rotating fact line.
+- **In game, baked at boot:**
+  - ATP synthase towers are 24 turning frames laid over the old plinth, so the beam and lamp position are
+    unchanged;
+  - Stator Ring orbs are MotA crowns spinning on their axles;
+  - C-ring hoops are rings of real FliG/FliM/FliN subunits, turning;
+  - Lysozyme Burst is a cloud of tumbling lysozyme, two lobes and a cleft;
+  - Slime Trail is tangled strands of biofilm sugar;
+  - Proton Pulse is an expanding shell of glowing protons;
+  - a popped stator throws its five MotA subunits apart.
+
+**Cost:** about 10 to 30 ms for a full-screen render. Live views re-render at most every 45 ms, and drop to half
+resolution on slow devices.
+
+### Sources
+
+- Structures and mechanism:
+  - [CryoEM structures reveal how the bacterial flagellum rotates and switches direction](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11087270/)
+  - [Nature Microbiology 2024, MS-ring/C-ring supercomplex](https://link.springer.com/10.1038/s41564-024-01674-1)
+  - [Frontiers in Microbiology review, 2022](https://frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2022.911114/full)
+  - [eLife, Vibrio motor by cryo-ET](https://elifesciences.org/articles/61446.pdf)
+- Rendering method:
+  - [Illustrate (Scripps)](https://ccsb.scripps.edu/illustrate)
+  - [Goodsell, Autin and Olson, *Structure* 2019](https://pubmed.ncbi.nlm.nih.gov/31519398/)
+  - [Garrison et al. on the aesthetics of molecular illustration](https://vis.uib.no/wp-content/papercite-data/pdfs/garrison-aestheticsmol.pdf)
+
+## Next steps (not done yet)
+
+- **The motor as the mechanic.** The reel's chapter 6 suggests the real hook, which the MOTOR LAB now shows: a
+  **reverse** button. In game, the cell would tumble and pick a new heading.
+- **Bosses for synthase 2 and 3**, again homages to retro games, picked from the reel:
+  - fatty acid synthase as a *Tetris*-like assembly line;
+  - a *Breakout* jumbo phage that you break by bouncing protons;
+  - dynein against kinesin on a two-lane microtubule, in the style of *Frogger*.
+- **Self-assembly intro** (chapter 12): the motor's rings stacking one by one as the title animation.
+- **Fatty acid synthase and the Kai clock** are still unused.
+- **Its own music**, and new boss sounds to replace the Nokia beeps if the Snake homage should go too.

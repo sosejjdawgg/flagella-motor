@@ -48,7 +48,7 @@ export function devCodeScreen(ui) {
 }
 
 // ---- the menu ---------------------------------------------------------------------------
-const TABS = ['RUN', 'BUILD', 'SPAWN', 'WORLD', 'SEA', 'BOSS', 'SAVE', 'DEBUG'];
+const TABS = ['RUN', 'BUILD', 'SPAWN', 'WORLD', 'OPEN', 'BOSS', 'SAVE', 'DEBUG'];
 const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 const SFX = ['vape', 'big', 'cash', 'puff', 'nova', 'kill', 'heal', 'hurt', 'level', 'pick', 'ui', 'no', 'buy', 'death'];
 
@@ -84,8 +84,8 @@ export function devScreen(ui) {
     runAct('TAKE A HIT', () => { G.inv = 0; G.mode = 'play'; hurt(1, 'dev'); G.mode = 'dev'; });
     runAct('+1 LEVEL', () => gainXp(G.xpNeed - G.xp + 0.01), 'LEVEL-UP QUEUED');
     runAct('+5 LEVELS', () => { for (let i = 0; i < 5; i++) gainXp(G.xpNeed - G.xp + 0.01); }, '5 LEVEL-UPS QUEUED');
-    runAct('+100 VAPES', () => { G.vapes += 100; }, '+100 VAPES');
-    runAct('+£100 RUN CASH', () => { G.cash += 100; }, '+£100');
+    runAct('+100 PROTONS', () => { G.vapes += 100; }, '+100 PROTONS');
+    runAct('+100 RUN SUGAR', () => { G.cash += 100; }, '+100 SUGAR');
     runAct('CLEAR ENEMIES', () => { enemies.n = 0; }, 'ENEMIES CLEARED');
     runAct('CLEAR HAZARDS', () => { hazards.n = 0; }, 'HAZARDS CLEARED');
     runAct('SHIELD READY', () => { G.shieldT = 0; });
@@ -122,53 +122,53 @@ export function devScreen(ui) {
     if (ui.button(240, y, 114, 26, 'CLEAR')) { ensureRun(); G.weapons = { cloud: 1 }; G.passives = {}; G.evo = {}; calcStats(); ui.say('BUILD CLEARED'); }
   } else if (tab === 'SPAWN') {
     for (const t in ENEMIES) if (t !== 'gull' && t !== 'cutter') runAct(t.toUpperCase() + ' X5', () => { for (let i = 0; i < 5; i++) addEnemy(t, G.px + (Math.random() - 0.5) * 120, G.dist + 220 + i * 24); });
-    runAct('ORCA POD: SWEEP', () => orcaPod('sweep'), 'WHALES!'); runAct('ORCA POD: DIAGONAL', () => orcaPod('diag'), 'WHALES!');
-    runAct('ORCA POD: CHARGE', () => orcaPod('charge'), 'WHALES!'); runAct('GULL FLOCK', () => gullFlock());
-    runAct('HMRC FLEET', () => fleet(), 'FLEET!');
+    runAct('CONVOY: SWEEP', () => orcaPod('sweep'), 'CONVOY!'); runAct('CONVOY: DIAGONAL', () => orcaPod('diag'), 'CONVOY!');
+    runAct('CONVOY: CHARGE', () => orcaPod('charge'), 'CONVOY!'); runAct('ANTIBIOTIC FLOCK', () => gullFlock());
+    runAct('JUMBO PHAGES', () => fleet(), 'PHAGES!');
     runAct('SURROUND RING X16', () => devRing('swan', 16), 'RING INCOMING');
-    runAct('PIRANHA RING X24', () => devRing('piranha', 24), 'RING INCOMING');
-    runAct('SEA WAVE NOW', () => { G.waveT = 0; }, G.seaF > 0.5 ? 'WAVE!' : 'WAVES ONLY RUN AT SEA');
-    runAct('10 BIG VAPES', () => { for (let i = 0; i < 10; i++) addPickup('big', G.px + (i % 5 - 2) * 18, G.dist + 140 + (i / 5 | 0) * 24); });
-    runAct('CUP OF TEA', () => addPickup('tea', G.px, G.dist + 140));
-    runAct('CASH BAG', () => addPickup('cash', G.px, G.dist + 140));
-    runAct('NEXT LIGHTHOUSE', () => { if (!devNextLight()) ui.say('NO LIGHTHOUSE AHEAD: JUMP TO THE SEA'); });
+    runAct('BDELLOVIBRIO RING X24', () => devRing('piranha', 24), 'RING INCOMING');
+    runAct('WAVE NOW', () => { G.waveT = 0; }, G.seaF > 0.5 ? 'WAVE!' : 'WAVES ONLY RUN IN THE OPEN MEDIUM');
+    runAct('10 ATP', () => { for (let i = 0; i < 10; i++) addPickup('big', G.px + (i % 5 - 2) * 18, G.dist + 140 + (i / 5 | 0) * 24); });
+    runAct('CHAPERONE', () => addPickup('tea', G.px, G.dist + 140));
+    runAct('SUGAR CUBE', () => addPickup('cash', G.px, G.dist + 140));
+    runAct('NEXT SYNTHASE', () => { if (!devNextLight()) ui.say('NO SYNTHASE AHEAD: JUMP TO THE MEDIUM'); });
   } else if (tab === 'WORLD') {
-    const jumps = [['CANAL START', 0], ['DESERT', BIOMES.DESERT_AT + BIOMES.BLEND], ['RED BANKS', BANKS.DANGER_AT_M], ['VOLCANO', BIOMES.JUNGLE_AT + BIOMES.BLEND],
-      ['SEA OPENING', BIOMES.SEA_AT - 40], ['OPEN SEA', BIOMES.SEA_AT + BIOMES.BLEND + 10]];
+    const jumps = [['CYTOPLASM', 0], ['CELL WALL', BIOMES.DESERT_AT + BIOMES.BLEND], ['TOXIC WALLS', BANKS.DANGER_AT_M], ['NEURON', BIOMES.JUNGLE_AT + BIOMES.BLEND],
+      ['MEDIUM OPENS', BIOMES.SEA_AT - 40], ['OPEN MEDIUM', BIOMES.SEA_AT + BIOMES.BLEND + 10]];
     for (const [name, m] of jumps) runAct(name + ' ' + Math.round(m) + 'M', () => devJump(m), 'JUMPED TO ' + Math.round(m) + 'M');
     runAct('+100M', () => devJump(metres() + 100)); runAct('+500M', () => devJump(metres() + 500));
-    runAct('BACK 100M', () => devJump(Math.max(0, metres() - 100)));
-    runAct('SEA: +5 MIN', () => { G.seaT += 300; }, 'SEA CLOCK +5 MIN (TOUGHER ENEMIES)');
-    runAct('+1 LIGHTHOUSE', () => { G.lighthouses++; calcStats(); }, 'DAMAGE X' + (1 + ((G.lighthouses || 0) + 1) * SEA.LIGHT_DMG).toFixed(1));
-    runAct('RESET LIGHTHOUSES', () => { G.lighthouses = 0; calcStats(); });
-  } else if (tab === 'SEA') {
-    runAct('FIRST LIGHTHOUSE', () => devFirstLight(), "PADDLE IN: SNAKE'S LIGHTHOUSE");
-    runAct('OPEN SEA', () => devJump(BIOMES.SEA_AT + BIOMES.BLEND + 10), 'OPEN SEA');
-    runAct('NEXT LIGHTHOUSE', () => { if (!devNextLight()) ui.say('NO LIGHTHOUSE AHEAD'); });
-    runAct('SEA WAVE NOW', () => { G.waveT = 0; });
-    runAct('WHALES NOW', () => { G.orcaT = 0; }); runAct('FLEET NOW', () => fleet());
-    runAct('GULLS NOW', () => gullFlock()); runAct('CLEAR SHELLS', () => { G.shots = []; });
-    toggle('NO WHALES', 'noWhales'); toggle('NO FLEETS', 'noFleets');
-    toggle('NO GULLS', 'noGulls');
-    runAct('SEA CLOCK +60S', () => { G.seaT += 60; }, 'SEA CLOCK +60S (TOUGHER)');
-    runAct('SEA CLOCK RESET', () => { G.seaT = 0; G.wave = 0; });
+    runAct('BACK 100µM', () => devJump(Math.max(0, metres() - 100)));
+    runAct('MEDIUM: +5 MIN', () => { G.seaT += 300; }, 'MEDIUM CLOCK +5 MIN (TOUGHER ENEMIES)');
+    runAct('+1 SYNTHASE', () => { G.lighthouses++; calcStats(); }, 'DAMAGE X' + (1 + ((G.lighthouses || 0) + 1) * SEA.LIGHT_DMG).toFixed(1));
+    runAct('RESET SYNTHASES', () => { G.lighthouses = 0; calcStats(); });
+  } else if (tab === 'OPEN') {
+    runAct('FIRST SYNTHASE', () => devFirstLight(), 'SWIM IN: THE PILUS WAITS');
+    runAct('OPEN MEDIUM', () => devJump(BIOMES.SEA_AT + BIOMES.BLEND + 10), 'OPEN MEDIUM');
+    runAct('NEXT SYNTHASE', () => { if (!devNextLight()) ui.say('NO SYNTHASE AHEAD'); });
+    runAct('WAVE NOW', () => { G.waveT = 0; });
+    runAct('CONVOY NOW', () => { G.orcaT = 0; }); runAct('PHAGES NOW', () => fleet());
+    runAct('ANTIBIOTICS NOW', () => gullFlock()); runAct('CLEAR DNA DARTS', () => { G.shots = []; });
+    toggle('NO CONVOYS', 'noWhales'); toggle('NO PHAGES', 'noFleets');
+    toggle('NO ANTIBIOTICS', 'noGulls');
+    runAct('MEDIUM CLOCK +60S', () => { G.seaT += 60; }, 'MEDIUM CLOCK +60S (TOUGHER)');
+    runAct('MEDIUM CLOCK RESET', () => { G.seaT = 0; G.wave = 0; });
   } else if (tab === 'BOSS') {
     const has = !!G.boss;
-    runAct(has ? 'BOSS RUNNING' : 'START SNAKE', () => { if (!G.boss) devBoss(); }, has ? null : 'SNAKE!');
+    runAct(has ? 'BOSS RUNNING' : 'START PILUS', () => { if (!G.boss) devBoss(); }, has ? null : 'PILUS!');
     runAct('SKIP INTRO', () => bossDev.skipIntro());
-    runAct('HIT HIM (-1 LIFE)', () => bossDev.hit());
+    runAct('HIT IT (-1 LIFE)', () => bossDev.hit());
     runAct('WIN NOW', () => bossDev.win());
     runAct('PHASE 1: CALM', () => bossDev.phase(0)); runAct('PHASE 2: ANGRY', () => bossDev.phase(1));
     runAct('PHASE 3: WALLS DOWN', () => bossDev.phase(2)); runAct('SMASH WALLS', () => bossDev.smash());
-    runAct('+5 TAIL KAYAKS', () => bossDev.tail(5)); runAct('-5 TAIL KAYAKS', () => bossDev.tail(-5));
-    runAct('SNAKE +5 LONG', () => bossDev.grow(5)); runAct('EGG SHOWER', () => bossDev.eggs());
-    runAct((has && G.boss.frozen) ? 'UNFREEZE SNAKE' : 'FREEZE SNAKE', () => bossDev.freeze());
+    runAct('+5 DAUGHTER CELLS', () => bossDev.tail(5)); runAct('-5 DAUGHTER CELLS', () => bossDev.tail(-5));
+    runAct('PILUS +5 LONG', () => bossDev.grow(5)); runAct('PILIN SHOWER', () => bossDev.eggs());
+    runAct((has && G.boss.frozen) ? 'UNFREEZE PILUS' : 'FREEZE PILUS', () => bossDev.freeze());
     runAct('LEAVE BOSS', () => bossDev.quit(), 'BOSS ABANDONED');
     runAct('TEST NOKIA SOUNDS', () => { const k = Object.keys(nokia); const n = k[devState.nk = ((devState.nk || 0) + 1) % k.length]; nokia[n](0); ui.say('NOKIA: ' + n.toUpperCase()); });
     text(bossDev.info(), 10, bottom - 14, 1, GINGER);
   } else if (tab === 'SAVE') {
-    act('+£100 WALLET', () => { save.cash += 100; writeSave(); }, 'WALLET £' + (save.cash + 100));
-    act('+£1000 WALLET', () => { save.cash += 1000; writeSave(); }, 'WALLET £' + (save.cash + 1000));
+    act('+100 SUGAR STORE', () => { save.cash += 100; writeSave(); }, 'SUGAR ' + (save.cash + 100));
+    act('+1000 SUGAR STORE', () => { save.cash += 1000; writeSave(); }, 'SUGAR ' + (save.cash + 1000));
     act('MAX SHOP', () => { for (const it of SHOP) save.shop[it.id] = it.costs.length; writeSave(); }, 'SHOP MAXED');
     act('CLEAR SHOP', () => { save.shop = {}; writeSave(); }, 'SHOP CLEARED');
     act('RESET BEST', () => { save.best = 0; save.bestDist = 0; writeSave(); }, 'BEST RESET');
@@ -195,9 +195,9 @@ export function devScreen(ui) {
       line('ENEMIES ' + enemies.n + '  CLOUDS ' + clouds.n + '  PICKUPS ' + vapes.n + '  HAZARDS ' + hazards.n);
       line('LV ' + G.level + '  XP ' + Math.round(G.xp) + '/' + G.xpNeed + '  HP ' + Math.round(G.hp) + '/' + G.maxHp + '  SPEED ' + Math.round(G.speed));
       line('DMG X' + S.dmg.toFixed(2) + '  AREA X' + S.area.toFixed(2) + '  CD X' + S.cd.toFixed(2) + '  DUR X' + S.dur.toFixed(2));
-      line('WAVE ' + (G.wave || 0) + '  SEA TIME ' + Math.round(G.seaT || 0) + 'S  LIGHTHOUSES ' + (G.lighthouses || 0) + '  KILLS ' + G.kills);
+      line('WAVE ' + (G.wave || 0) + '  MEDIUM TIME ' + Math.round(G.seaT || 0) + 'S  SYNTHASES ' + (G.lighthouses || 0) + '  KILLS ' + G.kills);
       line('ROAM V ' + Math.round(G.mvx || 0) + ',' + Math.round(G.mvy || 0) + '  HEADING ' + Math.round((G.heading || 0) * 57.3) + '  ZOOM ' + (G.zoom || 1).toFixed(2) + '  DASH CD ' + (G.dashCd || 0).toFixed(1));
-      line('PODS ' + (G.pods || []).length + '  SHELLS ' + (G.shots || []).length + '  NEXT: WAVE ' + Math.round(G.waveT || 0) + 'S WHALES ' + Math.round(G.orcaT || 0) + 'S FLEET ' + Math.round(G.fleetT || 0) + 'S');
+      line('CONVOYS ' + (G.pods || []).length + '  DARTS ' + (G.shots || []).length + '  NEXT: WAVE ' + Math.round(G.waveT || 0) + 'S CONVOY ' + Math.round(G.orcaT || 0) + 'S PHAGES ' + Math.round(G.fleetT || 0) + 'S');
       line('BOSS: ' + bossDev.info());
     }
   }
@@ -213,7 +213,7 @@ export function devOverlay() {
     'EN ' + enemies.n + ' CL ' + clouds.n + ' PU ' + vapes.n + ' HZ ' + hazards.n,
     'DMG X' + S.dmg.toFixed(2) + ' SPD ' + Math.round(G.speed) + (G.wave ? ' WAVE ' + G.wave : '') + (G.lighthouses ? ' LH ' + G.lighthouses : ''),
     (G.boss ? bossDev.info() : G.seaF > 0.5 ? 'ZOOM ' + (G.zoom || 1).toFixed(2) + ' DASH ' + (G.dashCd || 0).toFixed(1) + ' PODS ' + G.pods.length + ' SHELLS ' + G.shots.length : ''),
-    (DEV.god ? 'GOD ' : '') + (DEV.oneHit ? '1HIT ' : '') + (DEV.noSpawn ? 'NOSPAWN ' : '') + (DEV.noHazards ? 'NOHAZ ' : '') + (DEV.infDash ? 'INFDASH ' : '') + (DEV.noWhales ? 'NOWHALE ' : '') + (DEV.noFleets ? 'NOFLEET ' : '') + (DEV.speed !== 1 ? 'X' + DEV.speed : ''),
+    (DEV.god ? 'GOD ' : '') + (DEV.oneHit ? '1HIT ' : '') + (DEV.noSpawn ? 'NOSPAWN ' : '') + (DEV.noHazards ? 'NOHAZ ' : '') + (DEV.infDash ? 'INFDASH ' : '') + (DEV.noWhales ? 'NOCONVOY ' : '') + (DEV.noFleets ? 'NOPHAGE ' : '') + (DEV.speed !== 1 ? 'X' + DEV.speed : ''),
   ];
   rect(0, 0, 250, lines.length * 10 + 6, BG);
   lines.forEach((l, i) => textO(l, 4, 4 + i * 10, 1, i === lines.length - 1 ? GINGER : FG));

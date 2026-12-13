@@ -1,7 +1,8 @@
 // Draws the world and the in-run HUD. Three colours only: black, white, ginger.
-import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA } from './config.js';
+import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
+import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
 import { drawBoss, drawBossTop, bossHud } from './boss.js';
@@ -19,17 +20,19 @@ function getChecker() {
 }
 export function dither(x, y, w, h) { ctx.fillStyle = getChecker(); ctx.fillRect(x | 0, y | 0, w | 0, h | 0); }
 
-let CX = 0;      // camera x: 0 on the river, follows the kayak sideways at sea
+let CX = 0;      // camera x: 0 inside the cell, follows the bacterium sideways in the open medium
+const MOLS = ['#1f5f78', '#2f3f9a', '#5a3a8f', '#8a4f1f', '#1f7a5f', '#6f7f2a', '#7a2f5f'];   // muted protein colours
 function drawWater(lo, hi) {
   const i0 = Math.floor(CX / 16) - 1, nI = Math.ceil(VW / 16) + 3;
   for (let j = Math.floor(lo / 16); j <= Math.floor(hi / 16); j++) {
     const y = sy(j * 16), sea = seaAt(j * 16);
     for (let i = i0; i < i0 + nI; i++) {
       const h = hash(j * 131 + i * 7919);
-      if (h < 0.05) rect(i * 16 + h * 200, y, h < 0.02 ? 5 : 3, 1);
-      else if (sea > 0 && h < 0.05 + 0.05 * sea) {                       // open sea: little rolling waves
-        const x = i * 16 + (h * 977 % 1) * 12, k = ((G.t * 1.5 + h * 9) | 0) & 1;
-        rect(x, y + k, 3, 1); rect(x + 3, y - 1 + k, 3, 1); rect(x + 6, y + k, 2, 1);
+      // the reel's crowd: the cell is packed with proteins, drawn here as dim coloured blobs drifting past
+      if (h < 0.07) { const x = i * 16 + h * 200, col = MOLS[(h * 9973 | 0) % MOLS.length]; rect(x, y, 2, 2, col); if (h < 0.035) { rect(x + 2, y + 1, 2, 2, col); rect(x + 1, y - 1, 1, 1, col); } }
+      else if (sea > 0 && h < 0.07 + 0.05 * sea) {                       // outside the cell: ions jiggling in the medium
+        const x = i * 16 + (h * 977 % 1) * 12, k = ((G.t * 3 + h * 9) | 0) & 1;
+        rect(x + k, y, 1, 1, '#5f9fb0'); rect(x + 3 - k, y + 2, 1, 1, '#3f6f80');
       }
     }
   }
@@ -126,20 +129,21 @@ function drawClouds() {
   for (let i = 0; i < clouds.n; i++) {
     const c = clouds.items[i], y = sy(c.wy), t = c.age / c.life;
     if (c.kind === 'nova') {
-      const n = Math.max(20, (c.r * 0.55) | 0);
-      ctx.fillStyle = FG;
-      for (let k = 0; k < n; k++) {
-        const a = k / n * 6.283 + c.id;
-        ctx.fillRect(Math.round(c.x + Math.cos(a) * c.r) - 3, Math.round(y + Math.sin(a) * c.r) - 3, 6, 6);
-        if (k & 1) ctx.fillRect(Math.round(c.x + Math.cos(a + 0.1) * c.r * 0.86) - 1, Math.round(y + Math.sin(a + 0.1) * c.r * 0.86) - 1, 3, 3);
-      }
-      if (c.r < 150) drawDisc(c.x, y, c.r - 6, t < 0.6 ? 1 : 2);        // billows out as a thick cloud, then thins
+      if (c.r < 150) drawDisc(c.x, y, c.r - 6, 2);                     // a faint dither keeps the hit area readable
+      drawPulse(c.x, y, c.r, c.id, t >= 0.6);                            // an expanding shell of protons, thinning as it goes
       continue;
     }
     if (y < -c.r || y > VH + c.r) continue;
-    if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) { drawDisc(c.x, y, c.r, 3); drawDisc(c.x, y, c.r - 2, 3); if (c.r > 12) drawDisc(c.x, y, c.r - 5, 3); } continue; }
+    if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) drawHoop(c.x, y, c.r, G.t); continue; }      // a C-ring of FliG/M/N subunits, turning
     const sea = G.seaF > 0.5;                                        // at sea, lighter clouds: you can see the fight through them
-    drawDisc(c.x, y, c.r, (c.kind === 'puff' || c.kind === 'poof') ? (t < 0.1 ? (sea ? 1 : 0) : t < (sea ? 0.25 : 0.7) ? 1 : 2) : (t < (sea ? 0.3 : 0.65) ? 1 : 2));
+    if (c.kind === 'poof') { drawDisc(c.x, y, c.r, 2); drawStatorPop(c.x, y, c.r, c.id, c.age); continue; }
+    if (c.kind === 'puff') {                                         // a burst of lysozyme, tumbling, thinning as it fades
+      if (t < 0.1 && !sea) drawDisc(c.x, y, c.r, 3);
+      drawLysoCloud(c.x, y, c.r, c.id, G.t, t < (sea ? 0.25 : 0.7) ? 1 : 0.45);
+      continue;
+    }
+    if (t >= (sea ? 0.3 : 0.65)) drawDisc(c.x, y, c.r, 2);           // slime: a tangle of biofilm sugar over a faint wash
+    drawSlime(c.x, y, c.r, c.id, G.t, t < (sea ? 0.3 : 0.65) ? 1 : 0.5);
   }
 }
 // lighthouses: a fixed beam from each one points the way to the next (never explained: you work it out)
@@ -168,7 +172,7 @@ function drawLights(layer) {
     }
     if (!tower) continue;
     if (((G.t * 3) | 0) & 1) drawDisc(h.x, ly, 16, 3);                    // the lamp pulses
-    draw(SPR.lighthouse, h.x, top + SPR.lighthouse.height / 2);
+    draw(MOLSPR.synthase ? MOLSPR.synthase[((G.t * 10) | 0) % MOLSPR.synthase.length] : SPR.lighthouse, h.x, top + SPR.lighthouse.height / 2);   // a turning ATP synthase
     if (h.visited) textO(':(', h.x, y + 30, 2, FG, 0.5);
   }
 }
@@ -180,6 +184,39 @@ function drawPickups() {
     if (v.kind === 'cash') { draw(SPR.cash, v.x, y + Math.round(Math.sin(G.t * 5 + v.ang) * 1.5)); continue; }
     const fr = v.kind === 'big' ? SPR.bigVape : SPR.vape;
     draw(fr[((v.ang / 6.283 * 16) | 0) & 15], v.x, y);
+  }
+}
+/** phages on the shore: drifting in (their shadow growing where they will land), planting their legs, contracting,
+ *  and pumping a strand of DNA into the river. Tails point at the water */
+function drawLanders() {
+  if (!G.landers || !G.landers.length || !PHAGE.float) return;
+  const D = LANDERS;
+  for (const L of G.landers) {
+    const y = sy(L.wy); if (y < -140 || y > VH + 60) continue;
+    const edge = L.side < 0 ? leftAt(L.wy) : rightAt(L.wy), ang = L.side < 0 ? -Math.PI / 2 : Math.PI / 2;
+    const fx = edge + L.side * (PHAGE.tip - 4), t = L.t;                       // centre, so its feet grip the bank's edge
+    let spr, x = fx, yy = y, a = ang, k = 1;
+    if (t < D.FALL) {
+      const u = t / D.FALL, e = 1 - (1 - u) * (1 - u);
+      drawDisc(edge + L.side * 6, y, 3 + Math.round(9 * u), u > 0.75 ? 1 : 2);            // its shadow on the bank
+      x = fx + L.side * (1 - e) * 80 + Math.sin(t * 2.3 + L.seed) * 6 * (1 - e);
+      yy = y - (1 - e) * 110 + Math.cos(t * 1.7 + L.seed) * 5 * (1 - e);
+      a = ang * e + Math.sin(t * 1.9 + L.seed) * 0.35 * (1 - e);
+      k = 1 + (1 - e) * 0.7;                                                     // nearer the eye while it's high up
+      spr = PHAGE.float[((G.t * 7 + L.seed) | 0) % PHAGE.float.length];
+    } else if (t < D.FALL + D.LAND) spr = PHAGE.land[Math.min(4, ((t - D.FALL) / D.LAND * 5) | 0)];
+    else if (t < D.FALL + D.LAND + D.INJECT) {
+      const u = (t - D.FALL - D.LAND) / D.INJECT;
+      spr = PHAGE.inject[Math.min(5, (u * 8) | 0)];
+      const len = Math.round(u * 46), dir = -L.side;                              // the DNA going in
+      for (let i = 2; i < len; i++) {
+        const wob = Math.round(Math.sin(i * 0.55 - G.t * 18) * 2 * Math.min(1, i / 8));
+        rect(edge + dir * i, y + wob, 1, 1, i % 3 ? GINGER : FG); rect(edge + dir * i, y + wob + 1, 1, 1, '#7a4f00');
+      }
+      if (u > 0.85 && ((G.t * 20) & 1)) drawDisc(edge + dir * len, y, 6, 3);
+    } else spr = PHAGE.spent[0];
+    ctx.save(); ctx.translate(Math.round(x), Math.round(yy)); ctx.rotate(a); if (k !== 1) ctx.scale(k, k);
+    ctx.drawImage(spr, -(spr.width >> 1), -(spr.height >> 1)); ctx.restore();
   }
 }
 function drawEnemies() {
@@ -263,20 +300,21 @@ export function drawWorld(mode = 'full') {
   if (full) { drawHazards(false); drawClouds(); }
   drawBanks(lo, hi);
   if (full) {
-    drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawEnemies(); drawPods();
-    for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // HMRC shells
-    if (!G.boss) for (const o of orbs) { const y = sy(o.wy); drawDisc(o.x, y, o.r, 1); drawDisc(o.x, y, o.r * 0.45, 0); }
+    drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawLanders(); drawEnemies(); drawPods();
+    for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // DNA darts from jumbo phages
+    if (!G.boss) for (const o of orbs) { const f = statorFrames(o.r)[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); }   // stators: MotA5 spinning on MotB
   }
   const hd = Math.round((G.heading || 0) / (Math.PI / 16)) * (Math.PI / 16);     // 32 headings: crisp pixels, smooth enough to feel analog
-  if (full && !G.dead) drawRot(SPR.kayakHalo[G.paddle], G.px, KY, hd);   // keep her readable inside the fog: a black edge hugging her shape
+  const me = cellSprite(G) || SPR.kayak[G.paddle], meHalo = cellSprite(G, true) || SPR.kayakHalo[G.paddle];   // the bacterium, its motor evolving with level
+  if (full && !G.dead) drawRot(meHalo, G.px, KY, hd);   // keep her readable inside the fog: a black edge hugging her shape
   if (full && G.dashT > 0 && !G.dead) {                       // dash: afterimages streaming behind her
-    for (let k = 3; k >= 1; k--) { ctx.globalAlpha = 0.5 - k * 0.12; drawRot(SPR.kayak[G.paddle], G.px - Math.sin(G.dashA) * k * 11, KY + Math.cos(G.dashA) * k * 11, hd); }
+    for (let k = 3; k >= 1; k--) { ctx.globalAlpha = 0.5 - k * 0.12; drawRot(me, G.px - Math.sin(G.dashA) * k * 11, KY + Math.cos(G.dashA) * k * 11, hd); }
     ctx.globalAlpha = 1;
   }
   if (G.flipT > 0 && !G.dead) {                              // capsized: she spins
-    drawRot(SPR.kayak[G.paddle], G.px, KY, hd + (1 - G.flipT / 0.8) * Math.PI * 2);
-  } else if (!G.dead && !(full && G.inv > 0 && ((G.t * 14) & 1))) drawRot(SPR.kayak[G.paddle], G.px, KY, hd);
-  if (full && !G.dead && shopLvl('immunity')) {             // political immunity: solid ring when ready, dots filling in while it recharges
+    drawRot(me, G.px, KY, hd + (1 - G.flipT / 0.8) * Math.PI * 2);
+  } else if (!G.dead && !(full && G.inv > 0 && ((G.t * 14) & 1))) drawRot(me, G.px, KY, hd);
+  if (full && !G.dead && shopLvl('immunity')) {             // Zorya defence: solid ring when ready, dots filling in while it recharges
     const R = IMMUNITY.RADIUS, cd = IMMUNITY.COOLDOWN[shopLvl('immunity') - 1];
     if (G.shieldT <= 0) drawDisc(G.px, KY, R + (((G.t * 4) | 0) & 1), 3);
     else { const n = Math.floor((1 - G.shieldT / cd) * 16); ctx.fillStyle = FG; for (let i = 0; i < n; i++) { const a = i / 16 * 6.283 - 1.571; ctx.fillRect(Math.round(G.px + Math.cos(a) * R), Math.round(KY + Math.sin(a) * R), 2, 2); } }
@@ -313,12 +351,12 @@ export function drawHud() {
   // XP strip
   box(3, y0 + 4, W - 6, 7); rect(5, y0 + 6, Math.round((W - 10) * Math.min(1, G.xp / G.xpNeed)), 3);
   const frac = G.maxHp ? Math.max(0, G.hp) / G.maxHp : 0, pct = Math.max(0, Math.round(G.hp / PLAYER.HP * 100));
-  stat(0, 92, y0, String(G.vapes), 'VAPES');
+  stat(0, 92, y0, String(G.vapes), 'PROTONS');
   stat(92, 78, y0, pct + '%', 'HEALTH');
-  stat(214, 68, y0, '£' + G.cash, 'CASH');
+  stat(214, 68, y0, String(G.cash), 'SUGAR');
   box(282, y0 + 12, 78, 52); box(284, y0 + 14, 74, 48, FG, 1);
   text('LV ' + G.level, 321, y0 + 20, 3, FG, 0.5);
-  text(metres() + 'M', 321, y0 + 42, fit(metres() + 'M', 72, 3), FG, 0.5);
+  text(metres() + 'µM', 321, y0 + 42, fit(metres() + 'µM', 72, 3), FG, 0.5);
   // the face
   box(170, y0 + 12, 44, 52);
   const tier = frac > 0.8 ? 0 : frac > 0.6 ? 1 : frac > 0.4 ? 2 : frac > 0.2 ? 3 : 4;
@@ -365,6 +403,6 @@ function drawStick() {
   drawDisc(kx, ky, 15, 0); drawDisc(kx, ky, 15, 3); drawDisc(kx, ky, 6, 1);              // the knob
   rect(Math.round(kx) - 2, Math.round(ky) - 2, 4, 4, GINGER);
   ctx.globalAlpha = 1;
-  if (ghost && ((G.t * 2) & 1)) { textO('DRAG TO PADDLE', W / 2, oy + R + 12, 2, FG, 0.5); textO('TAP TO DASH', W / 2, oy + R + 26, 2, GINGER, 0.5); }
+  if (ghost && ((G.t * 2) & 1)) { textO('DRAG TO SWIM', W / 2, oy + R + 12, 2, FG, 0.5); textO('TAP TO DASH', W / 2, oy + R + 26, 2, GINGER, 0.5); }
 }
 export const PAUSE_RECT = { x: W - 48, y: 0, w: 48, h: 44 };   // generous: thumbs are big

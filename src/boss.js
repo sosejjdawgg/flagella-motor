@@ -2,13 +2,14 @@
 // classic, getting harder as you go. Only #1 exists so far:
 //
 // #1 SNAKE. A Nokia-green arena drops round the lighthouse. The snake moves cell by cell and hunts its eggs,
-// growing with each one. You race it for them: every egg YOU grab grows you a tail, a line of Angies in kayaks
+// growing with each one. You race it for them: every egg YOU grab grows you a tail, a line of daughter cells
 // following your wake, exactly like Snake. The snake can't touch your tail: if it runs into one, that kayak is
 // sacrificed and the snake is cut short. Better still, drag your tail through its body to slice it in two: the
 // back half falls away and the kayak that did it is sacrificed. Cut it down to nothing, or trap it so it crashes.
 // Its head is instant death. It is smart: it won't walk into a space too small for it, so you need a long
 // enough tail to box it in. Vapes are useless against it.
 import { COLORS, BOSS } from './config.js';
+import { cellSprite } from './lab.js';
 import { G, enemies, clouds, vapes, hazards, orbs, burst, addFloater, addPart, die, hurt, calcStats } from './game.js';
 import { ctx, rect, box, text, textO, view, SPR } from './gfx.js';
 import { sfx, nokia } from './platform.js';
@@ -136,7 +137,7 @@ function think(B) {
 }
 
 function cut(B, ni, nj) {
-  // it ran into your tail: that kayak is sacrificed, and the snake loses its end
+  // it ran into your tail: that daughter cell is sacrificed, and the pilus loses its end
   let k = -1, bd = 1e9;
   G.tailPos.forEach((p, i) => { const d = Math.hypot(p.x - cx(B, ni), p.wy - cy(B, nj)); if (d < bd) { bd = d; k = i; } });
   if (k >= 0) { const p = G.tailPos[k]; burst(p.x, p.wy, 14, 120, 0.4); addFloater('SACRIFICED!', p.x, p.wy + 16, 1); }
@@ -145,7 +146,7 @@ function cut(B, ni, nj) {
   B.cuts++; B.grow = 0; B.lumps = [];
   nokia.cut(); G.shake = Math.max(G.shake, 5);
   addFloater('CUT OFF!', cx(B, ni), cy(B, nj) + 20, 2);
-  hit(B, 'CUT TO PIECES');
+  hit(B, 'SNAPPED IN TWO');
 }
 function slice(B, k, p) {
   const gone = B.cells.splice(k);
@@ -154,7 +155,7 @@ function slice(B, k, p) {
   G.tailN = Math.max(0, (G.tailN || 0) - 1); B.grow = 0; B.sliceCd = SN.SLICE_CD; B.cuts++;
   B.lumps = (B.lumps || []).filter((k) => k < B.cells.length);
   nokia.slice(); G.shake = Math.max(G.shake, 6);
-  hit(B, 'SLICED TO BITS');
+  hit(B, 'CUT INTO PILINS');
 }
 /** a hit: one life gone. He comes back faster and angrier; on his last life he smashes the walls */
 function hit(B, how) {
@@ -166,7 +167,7 @@ function hit(B, how) {
   if (B.hp <= 0) { win(B, how); return; }
   nokia.cut(); setTimeout(() => nokia.hiss(), 250);
   if (B.hp === SN.BREAK_AT) breakWalls(B);
-  else { G.banner = "HE'S ANGRY NOW\nFASTER. SMARTER. HUNTING YOU."; G.bannerT = 2.5; }
+  else { G.banner = 'IT HAS YOUR SCENT NOW\nFASTER. SMARTER. HUNTING YOU.'; G.bannerT = 2.5; }
 }
 /** the final phase: the walls shatter and the arena wraps round, left to right and top to bottom */
 function breakWalls(B) {
@@ -181,12 +182,12 @@ function breakWalls(B) {
   }
   nokia.slam(); setTimeout(() => nokia.over(), 120);
   G.shake = 14; G.flash = 0.2;
-  G.banner = "HE'S SMASHED THE WALLS!\nTHE EDGES WRAP ROUND NOW"; G.bannerT = 3.5;
+  G.banner = 'THE CAPSULE HAS BURST!\nTHE EDGES WRAP ROUND NOW'; G.bannerT = 3.5;
 }
 function win(B, how) {
   if (B.phase === 'won') return;
   B.phase = 'won'; B.deadT = 0; B.how = how;
-  G.banner = 'SNAKE DEFEATED!\n' + how; G.bannerT = 3.5;
+  G.banner = 'PILUS RETRACTED!\n' + how; G.bannerT = 3.5;
   nokia.win(); G.shake = 8; G.flash = 0.15; G.grinT = 3;
 }
 
@@ -225,12 +226,12 @@ export function updateBoss(dt) {
       B.deadT = 0; const s = B.cells.shift(); burst(cx(B, s[0]), cy(B, s[1]), 10, 130, 0.45, 3); addPart(cx(B, s[0]), cy(B, s[1]), 0, 0, 0.35, 10, 3); nokia.key();
     }
     if (!B.cells.length && (B.endT = (B.endT || 0) + dt) > 1.4) {
-      // the prize: every tail kayak paddles off with a vape, plus levels, cash and a full heal
+      // the prize: every daughter cell swims off with protons, plus levels, sugar and a full heal
       for (const p of G.tailPos) { addFloater('+5', p.x, p.wy + 10, 1); burst(p.x, p.wy, 8, 90); }
       G.vapes += (G.tailN || 0) * 5; G.cash += SN.REWARD_CASH; G.pending += SN.REWARD_LEVELS; G.hp = G.maxHp;
-      addFloater('+£' + SN.REWARD_CASH + '  +' + SN.REWARD_LEVELS + ' LEVELS', G.px, G.dist + 40, 2);
+      addFloater('+' + SN.REWARD_CASH + ' SUGAR  +' + SN.REWARD_LEVELS + ' LEVELS', G.px, G.dist + 40, 2);
       G.tailN = 0; G.tailPos = []; G.boss = null; G.waveT = Math.max(G.waveT, 8); G.orcaT = Math.max(G.orcaT, 12);
-      G.banner = "AWHHH, THIS ISN'T A VAPE SHOP :(\nFOLLOW THE LIGHT TO THE NEXT ONE"; G.bannerT = 4;
+      G.banner = 'NOT FOOD, JUST AN ATP SYNTHASE :(\nFOLLOW ITS BEAM TO THE NEXT ONE'; G.bannerT = 4;
       calcStats();
     }
     return;
@@ -254,11 +255,11 @@ export function updateBoss(dt) {
     const [i, j] = B.eggs[e];
     if (Math.hypot(G.px - cx(B, i), G.dist - cy(B, j)) < SN.EGG_R) {
       B.eggs.splice(e, 1); G.tailN = (G.tailN || 0) + SN.PLAYER_EGG; spawnEgg(B);
-      addFloater('+1 TAIL', G.px, G.dist + 24, 2); burst(G.px, G.dist, 10, 90); nokia.egg(); G.grinT = 1;
+      addFloater('+1 DAUGHTER', G.px, G.dist + 24, 2); burst(G.px, G.dist, 10, 90); nokia.egg(); G.grinT = 1;
     }
   }
-  // your tail is a blade: drag a kayak through the snake's body and you slice it there. Everything behind the
-  // cut falls away, and that kayak is sacrificed
+  // your tail is a blade: drag a daughter cell through the pilus and you slice it there. Everything behind the
+  // cut falls away, and that daughter cell is sacrificed
   B.sliceCd = Math.max(0, (B.sliceCd || 0) - dt);
   if (B.sliceCd <= 0 && B.inv <= 0 && G.tailPos.length && B.cells.length > SN.SLICE_FROM) {
     outer: for (let t = 0; t < G.tailPos.length; t++) {
@@ -287,7 +288,7 @@ export function updateBoss(dt) {
       B.dir = m.d; B.cells.unshift([m.ni, m.nj]);
       B.lumps = (B.lumps || []).map((k) => k + 1).filter((k) => k < B.cells.length);   // swallowed eggs travel down the body
       const egg = B.eggs.findIndex((e) => e[0] === m.ni && e[1] === m.nj);
-      if (egg >= 0) { B.eggs.splice(egg, 1); B.grow += SN.EGG_GROW; B.eaten++; spawnEgg(B); nokia.eat(); (B.lumps = B.lumps || []).push(0); addFloater('GULP', cx(B, m.ni), cy(B, m.nj) + 16, 1); }
+      if (egg >= 0) { B.eggs.splice(egg, 1); B.grow += SN.EGG_GROW; B.eaten++; spawnEgg(B); nokia.eat(); (B.lumps = B.lumps || []).push(0); addFloater('+PILIN', cx(B, m.ni), cy(B, m.nj) + 16, 1); }
       if (B.grow > 0) B.grow--; else B.cells.pop();
     }
   }
@@ -429,14 +430,14 @@ export function drawBossTop(sy) {
   }
   // across a seam you're on both sides at once, so you can see where you'll come out
   if (B.wrap) {
-    const Wd = B.N * SN.CELL, k = SPR.kayak[G.paddle], gx = G.px - B.x0 < 26 ? Wd : B.x0 + Wd - G.px < 26 ? -Wd : 0, gy = G.dist - B.y0 < 26 ? Wd : B.y0 + Wd - G.dist < 26 ? -Wd : 0;
+    const Wd = B.N * SN.CELL, k = (cellSprite(G) || SPR.kayak[G.paddle]), gx = G.px - B.x0 < 26 ? Wd : B.x0 + Wd - G.px < 26 ? -Wd : 0, gy = G.dist - B.y0 < 26 ? Wd : B.y0 + Wd - G.dist < 26 ? -Wd : 0;
     ctx.globalAlpha = 0.55;
     for (const [ox, oy] of [[gx, 0], [0, gy], [gx, gy]]) if (ox || oy) { ctx.save(); ctx.translate(Math.round(G.px + ox), sy(G.dist + oy)); ctx.rotate(G.heading || 0); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
-  // your tail: a line of Angies in kayaks following your wake
+  // your tail: a line of daughter cells following your wake
   for (const p of G.tailPos) {
-    const k = SPR.kayak[((B.t * 3) | 0) & 1];
+    const k = (cellSprite(G) || SPR.kayak[((B.t * 3) | 0) & 1]);
     ctx.save(); ctx.translate(Math.round(p.x), sy(p.wy)); ctx.rotate(p.a); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore();
   }
 }
@@ -450,11 +451,11 @@ export function bossHud(W) {
     const k = t - SN.T_CARD[0], out = SN.T_CARD[1] - t, slide = Math.round(Math.max(0, 1 - k * 5) * -60 + Math.max(0, 1 - out * 5) * 60);
     const y0 = Math.round(H * 0.24) + slide, w = W - 40;
     rect(20, y0, w, 250, '#000'); box(20, y0, w, 250, LCD.EDGE, 3); box(26, y0 + 6, w - 12, 238, LCD.GRID, 1);
-    text('LIGHTHOUSE 1 - NEW ZONE', W / 2, y0 + 16, 2, COLORS.GINGER, 0.5);
-    textO('SNAKE', W / 2, y0 + 34, 8, LCD.SNAKE, 0.5);
+    text('SYNTHASE 1 - NEW ZONE', W / 2, y0 + 16, 2, COLORS.GINGER, 0.5);
+    textO('PILUS', W / 2, y0 + 34, 8, LCD.SNAKE, 0.5);
     text("YOU'RE LOCKED IN. NEW RULES:", W / 2, y0 + 82, 2, '#fff', 0.5);
-    const rules = [['EAT EGGS: GROW A TAIL', '#f4f1e1'], ['DRAG YOUR TAIL THROUGH HIM', LCD.HEAD], ['EACH SLICE COSTS ONE KAYAK', LCD.HEAD],
-      ['HIS HEAD IS INSTANT DEATH', COLORS.ENEMY], ["VAPES DON'T WORK IN HERE", '#9aa7b0'], ['DASH TO SLIP PAST HIM', '#fff']];
+    const rules = [['EAT PILINS: GROW A TAIL', '#f4f1e1'], ['DRAG YOUR TAIL THROUGH IT', LCD.HEAD], ['EACH SLICE COSTS ONE DAUGHTER', LCD.HEAD],
+      ['ITS TIP IS INSTANT DEATH', COLORS.ENEMY], ["ENZYMES DON'T WORK IN HERE", '#9aa7b0'], ['DASH TO SLIP PAST IT', '#fff']];
     rules.forEach(([s, c], i) => {
       const at = 0.2 + i * 0.3; if (k < at) return;
       const n = Math.min(s.length, Math.floor((k - at) * 60)), y = y0 + 104 + i * 22;
@@ -470,7 +471,7 @@ export function bossHud(W) {
   // the score, on a little phone screen: green LCD, dark pixels
   const ahead = (G.tailN || 0) >= B.cells.length, x0 = W / 2 - 100, y0 = 34;
   rect(x0 - 3, y0 - 3, 206, 30, '#000'); rect(x0 - 1, y0 - 1, 202, 26, LCD.EDGE); rect(x0, y0, 200, 24, '#9bbc0f');
-  text('SNAKE', x0 + 6, y0 + 3, 1, LCD.SNAKE_DARK); text(String(B.cells.length).padStart(3, '0'), x0 + 6, y0 + 11, 2, LCD.SNAKE_DARK);
+  text('PILUS', x0 + 6, y0 + 3, 1, LCD.SNAKE_DARK); text(String(B.cells.length).padStart(3, '0'), x0 + 6, y0 + 11, 2, LCD.SNAKE_DARK);
   text('YOUR TAIL', x0 + 194, y0 + 3, 1, LCD.SNAKE_DARK, 1); text(String(G.tailN || 0).padStart(3, '0'), x0 + 194, y0 + 11, 2, LCD.SNAKE_DARK, 1);
   text(ahead ? '>' : '<', W / 2, y0 + 8, 2, ahead ? '#306230' : '#0f380f', 0.5);
   // his lives: three chunky LCD blocks; a fresh loss blinks

@@ -1,11 +1,10 @@
 // Boot, main loop and every menu screen (immediate-mode UI).
 import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION } from './config.js';
 import { preloadMusic, musicFrame, musicState, openerFinished } from './music.js';
-import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face, LIGHTHOUSE_LAMP_Y } from './gfx.js';
-import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander } from './game.js';
+import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face } from './gfx.js';
+import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss } from './game.js';
 import { loadDev, openDev, devState, devCodeScreen, devScreen } from './dev.js';
 import { drawWorld, drawHud, dither, PAUSE_RECT } from './render.js';
-import { drawHero, labScreen, labReset, bakeSynthase, bakeCells, bakePhage, cellSprite, LAB } from './lab.js';
 import { save, loadSave, writeSave, resetSave, shopLvl, sfx, input, initInput, requestTilt, getAC } from './platform.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W, STEP = 1 / 60;
@@ -38,31 +37,28 @@ const ui = { button, panel, shade, say };
 function play() { if (save.seenIntro) newRun(); else { introThenPlay = true; G.mode = 'intro'; } }
 
 function titleScreen() {
-  const H = view.H, o = Math.round((H - 640) * 0.3), bob = Math.round(Math.sin(G.t * 1.6) * 2);
-  ctx.fillStyle = 'rgba(0,0,0,0.66)'; ctx.fillRect(0, 0, W, H);                 // hush the canal: the words and the motor get the room
-  // the name, with air around it
-  textO('THE TINIEST ENGINE ON EARTH', W / 2, 26 + o, 2, GINGER, 0.5);
-  text('FLAGELLA', W / 2 + 3, 50 + o + bob + 3, 9, BG, 0.5); textO('FLAGELLA', W / 2, 50 + o + bob, 9, FG, 0.5);
-  textO('A MOLECULAR MOTOR ROGUELITE', W / 2, 110 + o, 2, FG, 0.5);
-  // the hero: a flagellar motor, cut open and turning, its filament rising out of the dark
-  drawHero(126 + o, 212, G.t);
-  text('LIVE, 400X SLOWER THAN LIFE', W / 2, 342 + o, 1, '#8c8c8c', 0.5);
-  const by = 362 + o;
+  const H = view.H, bob = Math.round(Math.sin(G.t * 2) * 3);
+  textO("ANGELA RAYNER'S", W / 2, H * 0.1 + bob, 3, GINGER, 0.5);
+  for (const [word, y] of [['VAPE', H * 0.1 + 28], ['KAYAK', H * 0.1 + 88]]) {
+    text(word, W / 2 + 4, y + bob + 4, 10, BG, 0.5); textO(word, W / 2, y + bob, 10, FG, 0.5);
+  }
+  const by = Math.round(H * 0.43);
   if (button(W / 2 - 90, by, 180, 44, 'PLAY', { scale: 4, inv: true })) play();
   const canBuy = !shopLvl('engine') && save.cash >= SHOP[0].costs[0] && ((G.t * 3) & 1);
   if (button(W / 2 - 90, by + 54, 86, 30, canBuy ? 'SHOP !' : 'SHOP', { inv: canBuy })) { backTo = 'title'; G.mode = 'shop'; }
   if (button(W / 2 + 4, by + 54, 86, 30, 'SETTINGS')) G.mode = 'settings';
-  if (button(W / 2 - 90, by + 92, 86, 30, 'MOTOR LAB')) { labReset(); G.mode = 'lab'; }
-  if (button(W / 2 + 4, by + 92, 86, 30, 'HOW TO')) { introThenPlay = false; G.mode = 'intro'; }
-  textO('TAP LEFT / RIGHT TO STEER', W / 2, by + 140, 1, '#b8b8b8', 0.5);
-  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + save.cash + ' SUGAR', W / 2, H - 46, 1, FG, 0.5);
-  text('A FREE, NON-COMMERCIAL GAME ABOUT MOLECULAR MOTORS.', W / 2, H - 14, 1, '#7a7a7a', 0.5);
-  textO('V' + VERSION, W - 6, H - 26, 1, DEV.unlocked ? GINGER : '#7a7a7a', 1);            // secret: tap the version number
+  if (button(W / 2 - 90, by + 92, 180, 26, 'HOW TO PLAY')) { introThenPlay = false; G.mode = 'intro'; }
+  textO('TAP LEFT / RIGHT TO STEER', W / 2, H * 0.79, 2, FG, 0.5);
+  textO('COLLECT VAPES. GET POWERFUL.', W / 2, H * 0.79 + 16, 2, FG, 0.5);
+  if (save.best) textO('BEST ' + save.best + ' VAPES   ' + save.bestDist + 'M   £' + save.cash, W / 2, H * 0.9, 2, FG, 0.5);
+  textO('NO STAMP DUTY PAYABLE ON KAYAKS.', W / 2, H * 0.79 + 34, 2, FG, 0.5);
+  textO('A FREE, NON-COMMERCIAL PARODY. NOT AFFILIATED WITH ANYONE.', W / 2, H - 12, 1, FG, 0.5);
+  textO('V' + VERSION, W - 6, H - 26, 1, DEV.unlocked ? GINGER : FG, 1);            // secret: tap the version number
   if (tapped(W - 70, H - 46, 70, 30)) openDev('title');
 }
 
 // ---- intro / how to play --------------------------------------------------------
-// Three steps, shown with the real in-game sprites: swim through the cell, collect protons, avoid the dangers.
+// Three steps, shown with the real in-game sprites: kayak down the river, collect vapes, avoid the dangers.
 function stepTitle(n, label, y) {
   rect(22, y, 22, 22, FG); text(n, 33, y + 4, 3, BG, 0.5);
   text(label, 52, y + 4, 3, FG);
@@ -75,9 +71,9 @@ function introScreen() {
   rect(8, top, W - 16, 634, BG);
   text('HOW TO PLAY', W / 2, top + 10, 5, FG, 0.5);
 
-  // 1 ---- swim through the cell
+  // 1 ---- kayak down the river
   let y = top + 42;
-  panel(12, y, W - 24, 136); stepTitle(1, 'SWIM THROUGH THE CELL', y + 10);
+  panel(12, y, W - 24, 136); stepTitle(1, 'KAYAK DOWN THE RIVER', y + 10);
   const sx = 24, sy0 = y + 40, sw = 150, sh = 86, kx = sx + sw / 2 + Math.sin(t * 1.5) * 34, goingLeft = Math.cos(t * 1.5) < 0;
   ctx.save(); ctx.beginPath(); ctx.rect(sx, sy0, sw, sh); ctx.clip();
   rect(sx, sy0, sw, sh, BG);
@@ -87,19 +83,19 @@ function introScreen() {
     rect(sx + 12 + off, yy, 2, 8); rect(sx + sw - 14 - off, yy, 2, 8);
   }
   for (let i = 0; i < 3; i++) { const vy = ((t * 60 + i * 40) % 120) - 12; if (vy < 52) draw(SPR.vape[((t * 9 + i * 3) | 0) & 15], sx + sw / 2 + Math.sin((t - (60 - vy) / 60) * 1.5) * 34, sy0 + vy); }
-  draw(cellSprite(G, false, 1) || SPR.kayak[((t * 3) | 0) & 1], kx, sy0 + 62);
+  draw(SPR.kayak[((t * 3) | 0) & 1], kx, sy0 + 62);
   ctx.restore(); box(sx, sy0, sw, sh);
   text('TAP THE LEFT OR', 186, y + 42, 2); text('RIGHT HALF OF', 186, y + 55, 2); text('THE SCREEN TO', 186, y + 68, 2); text('STEER.', 186, y + 81, 2);
   rect(186, y + 100, 70, 24, goingLeft ? FG : BG); box(186, y + 100, 70, 24); text('< LEFT', 221, y + 107, 2, goingLeft ? BG : FG, 0.5);
   rect(262, y + 100, 74, 24, goingLeft ? BG : FG); box(262, y + 100, 74, 24); text('RIGHT >', 299, y + 107, 2, goingLeft ? FG : BG, 0.5);
   chevron(y + 139);
 
-  // 2 ---- collect protons
+  // 2 ---- collect vapes
   y += 146;
-  panel(12, y, W - 24, 130); stepTitle(2, 'COLLECT PROTONS', y + 10);
-  const items = [[SPR.vape[((t * 9) | 0) & 15], '+1'], [SPR.bigVape[((t * 5) | 0) & 15], '+5'], [SPR.tea, 'HEALS'], [SPR.cash, 'SUGAR']];
+  panel(12, y, W - 24, 130); stepTitle(2, 'COLLECT VAPES', y + 10);
+  const items = [[SPR.vape[((t * 9) | 0) & 15], '+1'], [SPR.bigVape[((t * 5) | 0) & 15], '+5'], [SPR.tea, 'HEALS'], [SPR.cash, 'CASH']];
   items.forEach(([s, label], i) => { const x = 58 + i * 82; big(s, x, y + 56 + (i > 1 ? Math.round(Math.sin(t * 4 + i) * 2) : 0)); text(label, x, y + 80, 2, FG, 0.5); });
-  text('PROTONS LEVEL YOU UP. EACH LEVEL', W / 2, y + 98, 2, FG, 0.5); text('GIVES YOU A NEW POWER.', W / 2, y + 111, 2, FG, 0.5);
+  text('VAPES LEVEL YOU UP. EACH LEVEL', W / 2, y + 98, 2, FG, 0.5); text('GIVES YOU A NEW POWER.', W / 2, y + 111, 2, FG, 0.5);
   chevron(y + 133);
 
   // 3 ---- avoid the dangers
@@ -107,20 +103,20 @@ function introScreen() {
   panel(12, y, W - 24, 248); stepTitle(3, 'AVOID THE DANGERS', y + 10);
   text('ENEMIES: A TOUCH COSTS HEALTH', 24, y + 38, 2);
   ['swan', 'pap', 'tumble', 'piranha', 'mozzie', 'croc'].forEach((k, i) => big(SPR[k], 46 + i * 54, y + 74 + Math.round(Math.sin(t * 6 + i) * 2)));
-  text('YOUR ENZYME BURSTS DESTROY THEM', 24, y + 100, 2);
+  text('YOUR VAPE CLOUDS DESTROY THEM', 24, y + 100, 2);
   rect(24, y + 115, W - 48, 1);
-  text('THESE LYSE YOU INSTANTLY', 24, y + 122, 2);
+  text('THESE SINK YOU INSTANTLY', 24, y + 122, 2);
   ctx.save(); ctx.translate(80, y + 154); ctx.rotate(Math.PI / 2); ctx.drawImage(SPR.barge[70], -SPR.barge[70].width / 2, -SPR.barge[70].height / 2); ctx.restore();
-  text('MICROTUBULE', 80, y + 174, 1, FG, 0.5);
-  dither(150, y + 145, 70, 18); rect(150, y + 143, 70, 2); rect(150, y + 163, 70, 2); draw(SPR.pier, 185, y + 154); text('SEPTUM', 185, y + 174, 1, FG, 0.5);
-  rect(250, y + 149, 34, 10); rect(304, y + 149, 30, 10); rect(281, y + 146, 6, 16); rect(301, y + 146, 6, 16); text('PORIN GATE', 292, y + 174, 1, FG, 0.5);
+  text('BARGE', 80, y + 174, 1, FG, 0.5);
+  dither(150, y + 145, 70, 18); rect(150, y + 143, 70, 2); rect(150, y + 163, 70, 2); draw(SPR.pier, 185, y + 154); text('LOW BRIDGE', 185, y + 174, 1, FG, 0.5);
+  rect(250, y + 149, 34, 10); rect(304, y + 149, 30, 10); rect(281, y + 146, 6, 16); rect(301, y + 146, 6, 16); text('LOCK GATE', 292, y + 174, 1, FG, 0.5);
   rect(24, y + 185, W - 48, 1);
   text('THESE HURT OR SLOW YOU', 24, y + 192, 2);
   draw(SPR.trolley, 44, y + 224); big(SPR.barrel, 80, y + 224); big(SPR.cone, 108, y + 224);
   draw(SPR.sandbar[0], 158, y + 224);
   ctx.fillStyle = FG; for (let arm = 0; arm < 3; arm++) for (let k = 0; k < 8; k++) { const a = -t * 4 + arm * 2.094 + k * 0.5, r = 2 + k * 2; ctx.fillRect(Math.round(214 + Math.cos(a) * r), Math.round(y + 224 + Math.sin(a) * r * 0.9), 2, 2); }
   rect(244, y + 211, 3, 26, COLORS.ENEMY); for (let i = 0; i < 3; i++) rect(250 + (i % 2) * 4, y + 214 + i * 8, 5, 1, COLORS.ENEMY);
-  text('TOXIC WALLS', 302, y + 213, 2, FG, 0.5); text('LATER ON', 302, y + 226, 2, FG, 0.5);
+  text('RED BANKS', 302, y + 213, 2, FG, 0.5); text('LATER ON', 302, y + 226, 2, FG, 0.5);
 
   if (button(40, top + 582, W - 80, 46, save.seenIntro ? 'GOT IT' : "LET'S GO", { scale: 4, inv: true })) {
     const first = !save.seenIntro; save.seenIntro = true; writeSave();
@@ -153,17 +149,17 @@ function deadScreen() {
   text(FLAVOUR.CAUSES[G.cause] || '', W / 2, y + 72, 2, FG, 0.5);
   draw(SPR.bigVape[((G.t * 10) | 0) & 15], W / 2, y + 108);
   text(r.vapes, W / 2, y + 126, 8, FG, 0.5);
-  text(r.newBest ? 'NEW BEST!' : 'PROTONS', W / 2, y + 172, 2, r.newBest && ((G.t * 4) & 1) ? BG : FG, 0.5);
-  const rows = [['DISTANCE', r.m + 'µM'], ['LEVEL', r.level], ['DIGESTED', r.kills], ['SYNTHASES', r.lights || 'NONE'], ['SUGAR STORED', '+' + r.cash]];
+  text(r.newBest ? 'NEW BEST!' : 'VAPES', W / 2, y + 172, 2, r.newBest && ((G.t * 4) & 1) ? BG : FG, 0.5);
+  const rows = [['DISTANCE', r.m + 'M'], ['LEVEL', r.level], ['MELTED', r.kills], r.lights ? ['NOT VAPE SHOPS', r.lights] : ['TAX ADVICE TAKEN', 'NONE'], ['CASH BANKED', '+£' + r.cash]];
   rows.forEach(([a, b], i) => { text(a, 44, y + 202 + i * 18, 2); text(b, W - 44, y + 202 + i * 18, 2, FG, 1); });
   rect(44, y + 294, W - 88, 1);
-  text('SUGAR STORE ' + save.cash, W / 2, y + 302, 2, FG, 0.5);
+  text('WALLET £' + save.cash, W / 2, y + 302, 2, FG, 0.5);
   if (button(40, y + 324, W - 80, 44, 'GO AGAIN', { scale: 4, inv: true })) { newRun(); return; }
   const canBuy = SHOP.some((it) => canAfford(it)) && ((G.t * 3) & 1);
   if (button(40, y + 378, 134, 34, canBuy ? 'SHOP !' : 'SHOP', { inv: canBuy })) { backTo = 'dead'; G.mode = 'shop'; }
   if (button(186, y + 378, 134, 34, 'SHARE')) share();
   wrap('TIP: ' + r.tip, 36).forEach((l, k) => text(l, W / 2, y + 426 + k * 13, 2, FG, 0.5));
-  text('NO BACTERIA WERE HARMED. SOME WERE LYSED.', W / 2, y + 472, 1, FG, 0.5);
+  text('A PARODY. NO KAYAKS WERE HARMED.', W / 2, y + 472, 1, FG, 0.5);
 }
 function canAfford(it) {
   const lvl = shopLvl(it.id);
@@ -171,9 +167,9 @@ function canAfford(it) {
 }
 async function share() {
   const r = G.result, url = location.origin + location.pathname;
-  const msg = `My bacterium collected ${r.vapes} protons and swam ${r.m} micrometres in Flagella. Beat that.`;
+  const msg = `I collected ${r.vapes} vapes and paddled ${r.m}m in Angela Rayner's: Vape Kayak. Beat that.`;
   try {
-    if (navigator.share) await navigator.share({ title: 'Flagella', text: msg, url });
+    if (navigator.share) await navigator.share({ title: "Angela Rayner's: Vape Kayak", text: msg, url });
     else { await navigator.clipboard.writeText(msg + ' ' + url); say('COPIED TO CLIPBOARD'); }
   } catch { /* user cancelled */ }
 }
@@ -182,7 +178,7 @@ function shopScreen() {
   shade();
   const rowH = 62, top = Math.max(8, Math.round((view.H - (60 + SHOP.length * rowH + 50)) / 2));
   textO('SHOP', 14, top + 6, 6);
-  textO(save.cash + ' SUGAR', W - 14, top + 14, 3, FG, 1);
+  textO('£' + save.cash, W - 14, top + 14, 4, FG, 1);
   SHOP.forEach((it, i) => {
     const y = top + 52 + i * rowH, lvl = shopLvl(it.id), max = lvl >= it.costs.length, locked = it.needs && !shopLvl(it.needs);
     panel(8, y, W - 16, rowH - 4);
@@ -190,7 +186,7 @@ function shopScreen() {
     for (let k = 0; k < it.costs.length; k++) { const px = 22 + textW(it.name, 2) + k * 8; if (k < lvl) rect(px, y + 9, 6, 10); else box(px, y + 9, 6, 10); }
     wrap(it.desc, 31).forEach((l, k) => text(l, 18, y + 25 + k * 12, 2));
     if (it.flavour) text(it.flavour, 18, y + 47, 1);
-    const label = max ? 'MAX' : locked ? 'LOCKED' : '' + it.costs[lvl], ok = !max && !locked && save.cash >= it.costs[lvl];
+    const label = max ? 'MAX' : locked ? 'LOCKED' : '£' + it.costs[lvl], ok = !max && !locked && save.cash >= it.costs[lvl];
     if (button(W - 86, y + 12, 68, 32, label, { inv: ok, disabled: !ok })) {
       save.cash -= it.costs[lvl]; save.shop[it.id] = lvl + 1; writeSave(); sfx.buy(); say(it.name + ' UPGRADED');
     }
@@ -227,6 +223,7 @@ function legalScreen() {
   let y = 58;
   LEGAL.forEach((block, i) => {
     if (i % 2 === 0) { text(block, 24, y, 3, GINGER); y += 21; return; }
+    if (LEGAL[i - 1] === 'MUSIC' && !window.__NO_OPENER) block += ' OPENING TRACK: RIVER (8 BIT TRIBUTE) BY 8 BIT UNIVERSE, PRIVATE BUILD ONLY.';
     wrap(block, 39).forEach((l) => { text(l, 24, y, 2); y += 12; });
     y += 7;
   });
@@ -263,7 +260,7 @@ function frame(ts) {
       acc += dt * FAST * DEV.speed;
       while (acc >= STEP && G.mode === 'play') { update(STEP); acc -= STEP; }
     }
-  } else if (G.mode === 'title' || G.mode === 'lab' || G.mode === 'shop' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || devTitle) idle(dt);
+  } else if (G.mode === 'title' || G.mode === 'shop' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || devTitle) idle(dt);
   else G.t += dt;
 
   if (G.bot) {      // headless balance runs
@@ -271,15 +268,14 @@ function frame(ts) {
     if (G.mode === 'dead') { (window.__runs = window.__runs || []).push({ ...G.result, cause: G.cause, t: G.t, weapons: { ...G.weapons }, evo: { ...G.evo } }); newRun(); G.bot = true; }
   }
 
-  const onTitle = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
+  const onTitle = devTitle || G.mode === 'title' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
   try {   // audio must never be able to freeze the game
     musicFrame(G.boss && G.boss.phase !== 'won' && !onTitle ? 'snake' : !openerFinished() ? MUSIC.OPENER : onTitle ? 'menu' : MUSIC.BIOME_TRACKS[G.biomeIdx || 0], G.mode !== 'play' && G.mode !== 'title');
   } catch (err) { if (!musicErr) { musicErr = true; console.warn('music disabled:', err); } }
-  const menu = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
+  const menu = devTitle || G.mode === 'title' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
   drawWorld(menu ? 'menu' : 'full');
   if (!menu) drawHud();
   if (G.mode === 'title') titleScreen();
-  else if (G.mode === 'lab') { if (labScreen(ui, G.t, view.H) || input.pause) G.mode = 'title'; }
   else if (G.mode === 'levelup') levelUpScreen();
   else if (G.mode === 'dead') deadScreen();
   else if (G.mode === 'shop') shopScreen();
@@ -296,7 +292,6 @@ function frame(ts) {
 
 function boot() {
   loadSave(); loadDev(); resize(); buildSprites(); initInput(); preloadMusic();
-  try { bakeSynthase(SPR.lighthouse, 1 + LIGHTHOUSE_LAMP_Y); bakeCells(); bakePhage(); } catch (err) { console.warn('molecular sprites off:', err); }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.dead && !G.bot) G.mode = 'pause';
@@ -308,7 +303,7 @@ function boot() {
   });
   newRun(); G.mode = 'title'; G.banner = ''; G.inv = 0;
   if (params.get('bot')) { newRun(); G.bot = true; G.god = !!params.get('god'); G.hits = G.crashes = 0; }
-  window.__vc = { LAB, spawnLander, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
+  window.__vc = { text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
   requestAnimationFrame(frame);
 }
 boot();
