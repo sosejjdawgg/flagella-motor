@@ -1,7 +1,7 @@
 // Simulation: canal, chunks, pickups, enemies, weapons, level-ups. No drawing here.
 import {
   VIEW, WORLD, PLAYER, ENGINE, XP, PICKUPS, BIOMES, HAZARDS, ENEMIES, SPAWN,
-  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS,
+  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS,
 } from './config.js';
 import { view } from './gfx.js';
 import { cellTier, CELL_TIERS } from './lab.js';
@@ -75,7 +75,7 @@ export function newRun() {
     weapons: { cloud: 1 + shopLvl('starter') }, passives: {}, evo: {},
     cd: { cloud: 0.5, trail: 0, nova: 1.5, rings: 0.5 }, orbA: 0, orbState: [], cloudId: 0,
     genY: 240, chunkN: 0, spawnT: 0, shake: 0, flash: 0, hitstop: 0, dead: false, deadT: 0,
-    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
+    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
   });
   G.ph = [rnd(6.28), rnd(6.28), rnd(6.28)];
   G.px = centreAt(0);
@@ -148,7 +148,7 @@ export function addEnemy(type, x, wy, behind) {
   e.r = d.r; e.chasing = !!behind; e.vx = (Math.random() < 0.5 ? -1 : 1) * d.steer; e.seed = rnd(100);
   e.ox = rnd(-9, 9); e.oy = rnd(-12, 12); e.novaId = -1; e.flash = 0; e.puffs = 0; e.chaseT = 0; e.gaveUp = false;
   e.ang = Math.atan2(G.dist - wy, G.px - e.x); e.inflate = 0; e.vwy = 0;
-  e.orbit = Math.random() < 0.5 ? -1 : 1; e.hx = 0; e.hy = 1; e.fireT = 1.5;
+  e.orbit = Math.random() < 0.5 ? -1 : 1; e.hx = 0; e.hy = 1; e.fireT = 1.5; e.push = 0;
   return e;
 }
 
@@ -651,6 +651,37 @@ function updateWeapons(dt) {
     }
   }
 }
+// ---- phages landing on the shore and injecting enemies -------------------------------------------------------
+/** drop one phage on a bank. It lands far enough up the river that it injects about LEAD px ahead of the player */
+export function spawnLander(side = Math.random() < 0.5 ? -1 : 1) {
+  const D = LANDERS, T = D.FALL + D.LAND + D.INJECT;
+  G.landers.push({ side, wy: G.dist + G.speed * T + D.LEAD + rnd(-40, 60), t: 0, landed: false, done: false, seed: rnd(100) });
+}
+function updateLanders(dt, m) {
+  const D = LANDERS;
+  if (!DEV.noSpawn && !G.boss && G.seaF < 0.05 && m > D.START_M) {
+    G.landerT -= dt;
+    if (G.landerT <= 0) { spawnLander(); G.landerT = Math.max(D.EVERY_MIN, D.EVERY / (1 + m / 1000 * D.EVERY_PER_KM)) * rnd(0.8, 1.2); }
+  }
+  for (let i = G.landers.length - 1; i >= 0; i--) {
+    const L = G.landers[i];
+    L.t += dt;
+    if (!L.landed && L.t >= D.FALL) { L.landed = true; sfx.land(); G.shake = Math.max(G.shake, 2); }
+    if (!L.injecting && L.t >= D.FALL + D.LAND) { L.injecting = true; sfx.inject(); }
+    if (!L.done && L.t >= D.FALL + D.LAND + D.INJECT) {                    // the brood bursts into the river
+      L.done = true;
+      const b = Math.min(3, G.biomeIdx || 0), types = D.TYPES[b], n = D.BROOD[b] + (m > 1500 ? 1 : 0);
+      const edge = L.side < 0 ? leftAt(L.wy) : rightAt(L.wy);
+      for (let k = 0; k < n && enemies.n < SPAWN.MAX_ALIVE + 6; k++) {
+        const e = addEnemy(types[k % types.length], edge - L.side * (10 + k * 7), L.wy + rnd(-14, 14), false);
+        if (e) { e.push = -L.side * D.PUSH * rnd(0.7, 1.3); e.flash = 0.12; }
+      }
+      burst(edge - L.side * 8, L.wy, 10, 90, 0.4, 2);
+      addFloater('INJECTED!', edge - L.side * 30, L.wy + 16, 1);
+    }
+    if (L.wy < G.dist - 520 || G.seaF > 0.5) G.landers.splice(i, 1);     // left behind
+  }
+}
 function updateClouds(dt) {
   for (let i = 0; i < clouds.n; i++) {
     const c = clouds.items[i];
@@ -726,6 +757,7 @@ function updateEnemies(dt) {
     } else {
       e.wy -= d.speed * dt; e.x += clamp(dx, -d.steer * dt, d.steer * dt);
     }
+    if (e.push) { e.x += e.push * dt; e.push *= Math.exp(-dt * 2.2); if (Math.abs(e.push) < 2) e.push = 0; }   // shot out of a landed phage
     const l = leftAt(e.wy) + e.r + 2, r = rightAt(e.wy) - e.r - 2;
     if (e.x < l) { e.x = l; if (e.vx < 0) e.vx = -e.vx; } else if (e.x > r) { e.x = r; if (e.vx > 0) e.vx = -e.vx; }
     if (G.seaF <= 0.5 && e.wy < below) { e.dead = true; continue; }
@@ -925,6 +957,7 @@ export function update(dt) {
     while (G.spawnT >= 1) { G.spawnT--; if (enemies.n < SPAWN.MAX_ALIVE) spawnWave(b); }
   }
 
+  updateLanders(dt, m);
   updateLights();
   if (G.boss) updateBoss(dt);
   if (G.shots.length) updateShots(dt);

@@ -3,7 +3,7 @@
 import { COLORS, VIEW } from './config.js';
 import { ctx, rect, box, text, textO, wrap } from './gfx.js';
 import { stick } from './platform.js';
-import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
+import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, phage, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W;
 const REAL = 2 * Math.PI * 100;          // a real E. coli motor: about 100 turns a second, in radians a second
@@ -331,4 +331,19 @@ export function cellSprite(G, halo = false, tier = cellTier(G)) {
   const c = MOLSPR.cell && MOLSPR.cell[tier]; if (!c) return null;
   const f = ((G.t * (9 + (G.speed || 100) / 16 + (G.dashT > 0 ? 12 : 0))) | 0) & 7;
   return (halo ? c.halo : c.frames)[f];
+}
+
+// ---- phages landing on the shore ------------------------------------------------------------------------------
+/** frames, all with the tail pointing down: float (12, turning), land (5, legs planting), inject (6, sheath
+ *  contracting), spent (1). tip: pixels from the sprite's centre down to its feet */
+export const PHAGE = { float: null, land: null, inject: null, spent: null, tip: 0 };
+export function bakePhage() {
+  const s = 1.5, w = 46, h = 66, mid = 10.5, pitch = 0.25, cy = h / 2 + mid * s * Math.cos(pitch);
+  const cam = { cx: w / 2, cy, scale: s, yaw: 0.3, pitch, edge: 2, ao: 1.3, aoT: 1.1, fog: 0.15, minR: 0.8, outer: true };
+  const fin = (raw) => raw.map((r) => { const c = haloOf(r); c.getContext('2d').drawImage(r, 1, 1); return c; });
+  PHAGE.float = fin(bake(phage(0, 0), w, h, cam, 12));
+  PHAGE.land = fin([0.2, 0.4, 0.6, 0.8, 1].map((k) => bake(phage(0, k), w, h, cam, 1)[0]));
+  PHAGE.inject = fin([0.15, 0.35, 0.55, 0.75, 0.9, 1].map((k) => bake(phage(k, 1), w, h, cam, 1)[0]));
+  PHAGE.spent = fin([bake(phage(1, 1, true), w, h, cam, 1)[0]]);
+  PHAGE.tip = Math.round((mid + 6) * s * Math.cos(pitch)) + 1;
 }

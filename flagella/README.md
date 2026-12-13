@@ -148,6 +148,15 @@ The motor visibly evolves through a run, and each step is announced with a MOTOR
 
 Small sprites use an outer outline (`outer: true`), so thin filaments keep their colour instead of turning into lines.
 
+### Phages landing on the shore
+
+The reel's T4 phage, rebuilt in spheres:
+- a faceted, elongated icosahedral head with darker pentons;
+- a twisting, contractile tail sheath around an inner tube;
+- a baseplate on six jointed tail fibres.
+
+In the canal biomes (config `LANDERS`), a phage drifts in from beyond a bank and its shadow grows where it will land. It plants its legs on the shore, contracts its sheath so the tube punches through, and pumps a DNA strand into the river. That releases a brood of enemies, and the empty husk stays on the shore. Landings get more frequent with distance. Dev hook: `__vc.spawnLander(-1 | 1)`.
+
 ### Where you see it
 
 - **Title screen:** the hero motor, cut open and turning, with protons falling through the stators. Its filament

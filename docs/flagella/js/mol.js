@@ -44,6 +44,10 @@ const PARTS = {
   lyso:     ['#3a1e08', '#8a4a1c', '#e08a3a', '#ffc27a', '#fff0d6'],   // lysozyme: the enzyme burst, warm peach
   lysoSite: ['#2a0a2a', '#5c1a5c', '#a84aa8', '#e08ae0', '#ffd6ff'],   // its active site, in the cleft
   eps:      ['#0e2a08', '#2a5c14', '#5aa02a', '#a6e23a', '#e6ffb0'],   // biofilm sugar (EPS): the slime trail
+  capsid:   ['#2a0620', '#681446', '#b8287a', '#ff5ca8', '#ffcce6'],   // phage head: the enemy's pink
+  capsidX:  ['#16040e', '#3a0c28', '#6a1c4a', '#9a3a70', '#c880a8'],   // an emptied head, after it has injected
+  sheath:   ['#06262a', '#125a5a', '#249a8a', '#56d4b2', '#c0fff0'],   // the contractile tail sheath
+  fibre:    ['#1c1c26', '#40404e', '#70707e', '#a8a8b8', '#e8e8f4'],   // baseplate and tail fibres
 };
 const NAMES = Object.keys(PARTS), PI = {}; NAMES.forEach((n, i) => { PI[n] = i; });
 const RAMP = NAMES.map((n) => PARTS[n].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]));
@@ -405,6 +409,49 @@ export function bacterium(tier = 0) {
     }
   }
   m.extent = { front: H + R + 1, back: -yh + len + A, side: R + 1 };
+  return m.done();
+}
+
+/** A T4-like bacteriophage, the reel's lunar lander: a faceted head full of DNA on a contractile tail, standing on
+ *  six jointed legs. y = 0 is the baseplate; +y is up the tail to the head.
+ *  c: sheath contraction 0..1 (the head sinks, the inner tube punches out below). legs: 0 dangling, 1 planted.
+ *  empty: the head after injecting */
+export function phage(c = 0, legs = 0, empty = false) {
+  const m = new Model(), L = 11, sh = L * (1 - 0.55 * c), poke = L - sh;
+  // sheath: 12 rings of 6, twisting; contracted it is short and fat
+  const rs = 1.9 + 0.9 * c;
+  for (let k = 0; k < 12; k++) ring(6, (i, cs, sn) => m.s(cs * rs, 0.9 + (k + 0.5) * sh / 12, sn * rs, 0.95 + 0.25 * c, 'sheath', 100 + (k >> 1), 1), k * (0.45 + 0.4 * c));
+  for (let y = -poke; y < 0.9 + sh; y += 0.9) m.s(0, y, 0, 0.75, 'rod', 90, 1);                          // the inner tube
+  // collar and the head: an elongated icosahedron, shaded facet by facet
+  const top = 0.9 + sh;
+  ring(6, (i, cs, sn) => m.s(cs * 2.2, top + 0.5, sn * 2.2, 0.8, 'fibre', 95, 1));
+  const hy = top + 1.6 + 6.8, t = (1 + Math.sqrt(5)) / 2;
+  const V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map((v) => { const n = Math.hypot(...v); return v.map((q) => q / n); });
+  const FACES = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const seen = new Set(), N = 4, part = empty ? 'capsidX' : 'capsid';
+  FACES.forEach((f, fi) => {
+    for (let a = 0; a <= N; a++) for (let b = 0; b <= N - a; b++) {
+      const w = [a / N, b / N, (N - a - b) / N];
+      let x = 0, y = 0, z = 0; for (let q = 0; q < 3; q++) { x += V[f[q]][0] * w[q]; y += V[f[q]][1] * w[q]; z += V[f[q]][2] * w[q]; }
+      const n = Math.hypot(x, y, z), key = Math.round(x / n * 50) + ',' + Math.round(y / n * 50) + ',' + Math.round(z / n * 50);
+      if (seen.has(key)) continue; seen.add(key);
+      const vert = w.some((q) => q === 1);                                                               // the 12 corners: pentons, a shade darker
+      m.s(x / n * 4.6, hy + y / n * 6.6, z / n * 4.6, vert ? 1.25 : 1.1, part, vert ? 200 : 210 + fi, 1);
+    }
+  });
+  // baseplate
+  ring(6, (i, cs, sn) => m.blob(cs * 2.8, 0.1, sn * 2.8, 1.1, 0.6, 1.1, 3, 0.85, 'fibre', 1, 0, 0, 1, 300 + i));
+  // six long tail fibres: hip, knee, foot. Dangling they hang loose; planted, the knees rise and the feet grip
+  ring(6, (i, cs, sn) => {
+    const hip = [cs * 3.2, 0.2, sn * 3.2];
+    const kOut = 2.2 + 3.6 * legs, kUp = -5.2 + 7.6 * legs, sway = (1 - legs) * Math.sin(i * 2.1) * 1.2;
+    const knee = [cs * (3.2 + kOut) + sway * -sn, 0.2 + kUp, sn * (3.2 + kOut) + sway * cs];
+    const fOut = 6.6 + 2.4 * legs, foot = [cs * fOut, -6 - (1 - legs) * 3.5, sn * fOut];
+    const seg = (A, B, n) => { for (let k = 0; k <= n; k++) { const u = k / n; m.s(A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u, 0.5, 'fibre', 400 + i, 1); } };
+    seg(hip, knee, 8); seg(knee, foot, 9); m.s(...knee, 0.75, 'fibre', 400 + i, 1);
+    if (legs > 0.6) m.s(cs * 2.2, -1.6, sn * 2.2, 0.6, 'fibre', 450 + i, 1);                                  // short fibres: the anchors
+  }, 0.3);
+  m.top = hy + 6.8;
   return m.done();
 }
 

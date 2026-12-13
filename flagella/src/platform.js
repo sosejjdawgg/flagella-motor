@@ -72,6 +72,8 @@ export const sfx = {
   pick: () => { tone(784, 0.06, 0.06); tone(1175, 0.14, 0.06, 'square', 0, 0.06); },
   ui: () => tone(440, 0.04, 0.04),
   no: () => tone(140, 0.12, 0.06),
+  land: () => { tone(90, 0.18, 0.09, 'triangle', 0.5); hiss(0.06, 0.03); },              // a phage touching down
+  inject: () => { hiss(0.35, 0.04); tone(180, 0.35, 0.05, 'sawtooth', 0.6); },
   buy: () => [659, 880, 1319].forEach((f, i) => tone(f, 0.1, 0.06, 'square', 0, i * 0.06)),
   death: () => { tone(300, 0.9, 0.12, 'sawtooth', 0.1); hiss(0.7, 0.12); },
 };

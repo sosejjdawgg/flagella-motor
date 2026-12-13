@@ -111,6 +111,20 @@ export const RAM = { MIN_BURST: 30, TIP_Y: 17, TIP_W: 3, TIP_H: 4, BOOST_KEEP: 0
 
 // (code still calls it the sea) Level 4: OPEN MEDIUM, outside the cell. Lighthouses are ATP SYNTHASE towers: each
 // one's proton beam points at the next. Reaching one isn't food, but it powers up every weapon.
+// Phages landing on the shore: they drift in from beyond the bank (their shadow grows where they will land),
+// plant their legs, contract their tail and inject a burst of enemies into the river. Canal biomes only.
+export const LANDERS = {
+  START_M: 120,           // none before this
+  EVERY: 10,              // seconds between landings at the start...
+  EVERY_MIN: 4.5,         // ...shrinking with distance, to this
+  EVERY_PER_KM: 0.45,     // 1 / (1 + km * this)
+  FALL: 2.4, LAND: 0.45, INJECT: 1.4,   // seconds in each phase
+  LEAD: 175,              // px ahead of the player where it injects (it lands further up, the river brings it to you)
+  BROOD: [2, 3, 4, 5],    // enemies injected, by biome
+  TYPES: [['swan', 'swan', 'pap'], ['swan', 'tumble'], ['swan', 'piranha', 'tumble'], ['swan', 'pap']],
+  PUSH: 70,               // how fast the brood shoots out into the river
+};
+
 export const SEA = {
   SPEED_MULT: 0.5,            // forward drift is slower out here: it's an arena, not a race
   CAM_FOLLOW: 3,              // how quickly the camera catches the kayak

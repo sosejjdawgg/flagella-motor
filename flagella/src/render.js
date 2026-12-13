@@ -1,8 +1,8 @@
 // Draws the world and the in-run HUD. Three colours only: black, white, ginger.
-import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA } from './config.js';
+import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
-import { MOLSPR, statorFrames, drawHoop, cellSprite, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
+import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
 import { drawBoss, drawBossTop, bossHud } from './boss.js';
@@ -186,6 +186,39 @@ function drawPickups() {
     draw(fr[((v.ang / 6.283 * 16) | 0) & 15], v.x, y);
   }
 }
+/** phages on the shore: drifting in (their shadow growing where they will land), planting their legs, contracting,
+ *  and pumping a strand of DNA into the river. Tails point at the water */
+function drawLanders() {
+  if (!G.landers || !G.landers.length || !PHAGE.float) return;
+  const D = LANDERS;
+  for (const L of G.landers) {
+    const y = sy(L.wy); if (y < -140 || y > VH + 60) continue;
+    const edge = L.side < 0 ? leftAt(L.wy) : rightAt(L.wy), ang = L.side < 0 ? -Math.PI / 2 : Math.PI / 2;
+    const fx = edge + L.side * (PHAGE.tip - 4), t = L.t;                       // centre, so its feet grip the bank's edge
+    let spr, x = fx, yy = y, a = ang, k = 1;
+    if (t < D.FALL) {
+      const u = t / D.FALL, e = 1 - (1 - u) * (1 - u);
+      drawDisc(edge + L.side * 6, y, 3 + Math.round(9 * u), u > 0.75 ? 1 : 2);            // its shadow on the bank
+      x = fx + L.side * (1 - e) * 80 + Math.sin(t * 2.3 + L.seed) * 6 * (1 - e);
+      yy = y - (1 - e) * 110 + Math.cos(t * 1.7 + L.seed) * 5 * (1 - e);
+      a = ang * e + Math.sin(t * 1.9 + L.seed) * 0.35 * (1 - e);
+      k = 1 + (1 - e) * 0.7;                                                     // nearer the eye while it's high up
+      spr = PHAGE.float[((G.t * 7 + L.seed) | 0) % PHAGE.float.length];
+    } else if (t < D.FALL + D.LAND) spr = PHAGE.land[Math.min(4, ((t - D.FALL) / D.LAND * 5) | 0)];
+    else if (t < D.FALL + D.LAND + D.INJECT) {
+      const u = (t - D.FALL - D.LAND) / D.INJECT;
+      spr = PHAGE.inject[Math.min(5, (u * 8) | 0)];
+      const len = Math.round(u * 46), dir = -L.side;                              // the DNA going in
+      for (let i = 2; i < len; i++) {
+        const wob = Math.round(Math.sin(i * 0.55 - G.t * 18) * 2 * Math.min(1, i / 8));
+        rect(edge + dir * i, y + wob, 1, 1, i % 3 ? GINGER : FG); rect(edge + dir * i, y + wob + 1, 1, 1, '#7a4f00');
+      }
+      if (u > 0.85 && ((G.t * 20) & 1)) drawDisc(edge + dir * len, y, 6, 3);
+    } else spr = PHAGE.spent[0];
+    ctx.save(); ctx.translate(Math.round(x), Math.round(yy)); ctx.rotate(a); if (k !== 1) ctx.scale(k, k);
+    ctx.drawImage(spr, -(spr.width >> 1), -(spr.height >> 1)); ctx.restore();
+  }
+}
 function drawEnemies() {
   for (let i = 0; i < enemies.n; i++) {
     const e = enemies.items[i], y = sy(e.wy);
@@ -267,7 +300,7 @@ export function drawWorld(mode = 'full') {
   if (full) { drawHazards(false); drawClouds(); }
   drawBanks(lo, hi);
   if (full) {
-    drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawEnemies(); drawPods();
+    drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawLanders(); drawEnemies(); drawPods();
     for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // DNA darts from jumbo phages
     if (!G.boss) for (const o of orbs) { const f = statorFrames(o.r)[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); }   // stators: MotA5 spinning on MotB
   }
