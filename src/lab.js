@@ -374,12 +374,13 @@ function haloOf(src) {
   return c;
 }
 /** 8 frames of each tier, centred on the cell's body so it turns about its middle, not its tail */
-export const CELL_FRAMES = 40;               // a whole turn: the rotor's subunits step a fraction of their spacing per frame
+export const CELL_FRAMES = 40;
+const CELL_CUT = -1.2;                         // the near side of the envelope is cut away: a window onto the cytoplasm               // a whole turn: the rotor's subunits step a fraction of their spacing per frame
 export function bakeCells() {
   MOLSPR.cell = [0, 1, 2, 3, 4].map((tier) => {
-    const m = bacterium(tier), e = m.extent, s = 1.6, d = new Dyn(64);
+    const m = bacterium(tier), e = m.extent, s = 1.9, d = new Dyn(64);   // big enough to see inside
     const w = Math.ceil(e.side * 2 * s) + 6, h = Math.ceil(Math.max(e.front, e.back) * 2 * s) + 6;
-    const raw = bake(m, w, h, { cx: w / 2, cy: h / 2, scale: s, yaw: 0.25, pitch: 0.35, edge: 1.3, ao: 0.85, aoT: 1.0, fog: 0.08, minR: 0.75, outer: true },
+    const raw = bake(m, w, h, { cx: w / 2, cy: h / 2, scale: s, yaw: 0.25, pitch: 0.35, edge: 1.3, ao: 0.85, aoT: 1.0, fog: 0.08, minR: 0.75, outer: true, cut: CELL_CUT, envDim: 1 },
       CELL_FRAMES, -Math.PI * 2, (u) => cellProtons(d.clear(), m, u));
     const frames = raw.map((r) => { const c = haloOf(r); c.getContext('2d').drawImage(r, 1, 1); return c; });   // its own 1-pixel outline
     return { frames, halo: frames.map(haloOf) };

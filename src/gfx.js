@@ -380,7 +380,7 @@ function makeAmoeba() {
  *  trailing head's binding site at the start of the cycle, sits in the canvas */
 export const KIN_U = 12, KIN_FRAMES = 24;
 function makeKinesin(p, big = false) {
-  const W = big ? 80 : 60, H = big ? 42 : 58, ox = big ? 40 : 10, oy = H - 2, [c, g] = mk(W, H);
+  const W = big ? 80 : 72, H = big ? 42 : 58, ox = big ? 40 : 22, oy = H - 2, [c, g] = mk(W, H);   // room for the cargo trailing behind at the start of a cycle
   const img = g.createImageData(W, H), d = img.data, hex = {};
   const rgb = (col) => hex[col] || (hex[col] = [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)));
   const put = (x, y, col) => {
