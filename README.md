@@ -1,25 +1,100 @@
+<div align="center">
+
+<img src="media/title.png" width="420" alt="Flagella title screen: the flagellar motor, cut open and turning">
+
 # Flagella
 
-*The tiniest engine on Earth.* A one-thumb runner that turns into a bullet heaven, about molecules and the
-bacterial flagellar motor. You are a rod-shaped bacterium, spinning a gold helical tail. Swim through the
-cytoplasm, the cell wall and a dying neuron, then out into the open medium. Collect protons, power the motor,
-and digest the horde.
+**The tiniest engine on Earth.**
 
-Play it at https://sosejjdawgg.github.io/flagella-motor/play/, and read about the motor at
-https://sosejjdawgg.github.io/flagella-motor/.
+A one-thumb roguelite about the bacterial flagellar motor, and a long-read on how it works,
+both drawn live from cryo-EM structures, sphere by sphere.
+
+[**Play the game**](https://sosejjdawgg.github.io/flagella-motor/play/) &nbsp;·&nbsp;
+[**Read about the motor**](https://sosejjdawgg.github.io/flagella-motor/) &nbsp;·&nbsp;
+[Build it](#play-and-build)
+
+</div>
+
+---
+
+## The machine
+
+A rotary engine 45 nanometres across, assembled by the cell from about two dozen kinds of protein. Protons fall through
+the stators and turn it at around a hundred revolutions a second (sodium motors spin over a thousand). It can reverse
+in a few milliseconds. Here it is, cut in half, outside at the top, every part named:
+
+```text
+                         _.-""""-._                           FliD  the cap: its five arms fold each new
+                         (  FliD  )                                 FliC into place, every few milliseconds
+                         '-.____.-'
+                          |::::::|                            FILAMENT  FliC x ~20,000 in 11 protofilaments
+                           |::::::|                             ~20 nm wide, 5-10 um long, a helix
+                            /::::::/                            hollow: each new FliC is pushed up a 2 nm
+                           /::::::/                             channel inside and added at the tip
+                          |::::::|
+                         \::::::\                               spun counter-clockwise (seen from outside),
+                          \::::::\                              the helices bundle and push the cell
+                           |::::::|
+                           |======|                           FlgK + FlgL  junction: soft hook, stiff tail
+                           /%%%%%%/                           HOOK  FlgE x ~120, 55 nm: a universal joint
+                          |%%%%%%|                              bends ~90 degrees so a bundle turns as one
+   ~  ~  ~  ~  ~  ~  ~  ~ |%%%%%%| ~  ~  ~  ~  ~  ~  ~  ~     ~ outside the cell ~
+   ;' ;' ;' ;' ;' ;' ;' ; |%%%%%%| ; '; '; '; '; '; '; ';     LPS   the sugar fringe
+ oOoOoOoOoOoOoOoOoOoOoO[LL]|    |[LL]oOoOoOoOoOoOoOoOoOoOoO   OUTER MEMBRANE
+ oOoOoOoOoOoOoOoOoOoOoO[LL]|    |[LL]oOoOoOoOoOoOoOoOoOoOoO     L RING   FlgH x 26
+                           |    |                               bushings: the rod spins inside
+ =#=#=#=#=[PEG]=#=#=#=#[PP]|ROD |[PP]#=#=#=#=[PEG]=#=#=#=#=   PEPTIDOGLYCAN   the wall
+           | |             |FlgB|             | |               P RING  FlgI x 26.  PEG: MotB grips the wall
+           | |             |FlgC|             | |             ROD   FlgB, C, F, G: the driveshaft,
+     MotB  | |             |FlgF|             | |  MotB         ~25 nm across the periplasm
+           | |             |FlgG|             | |
+       .---+-+---.      .--+----+--.      .---+-+---.         STATORS  MotA x 5 round MotB x 2, up to 11:
+oOoOoOo| H+  v   |      | MS MS MS |      |   v  H+ |oOoOoOo    each proton through turns MotA 36 degrees
+oOoOoOo| MotA (@)|======|   FliF   |======|(@) MotA |oOoOoOo  INNER MEMBRANE
+       '----+----'      '----++----'      '----+----'         MS RING  FliF x 34: the plate under the rod
+         .--+-------.    .---++---.    .-------+--.           C RING  45 nm across, 34-fold, the rotor:
+         | FliG >>> |    |  FlhA  |    | <<< FliG |             FliG x 34    the teeth MotA pushes on
+         |----------|    |  FlhB  |    |----------|             FliM x 34    CheY-P docks here and the motor
+         |   FliM   |    | FliPQR |    |   FliM   |                          reverses in milliseconds
+         |----------|    '---++---'    |----------|             FliN x ~100  the bowl, it hands cargo inward
+         |   FliN   |        ||        |   FliN   |           EXPORT GATE  FlhA x 9, FlhB, FliP/Q/R: the door
+         '-----+----'    .---++---.    '----+-----'             every rod, hook and tail protein goes through
+               \---FliH--| FliI6  |--FliH---/                 ATPase   FliI x 6 + FliJ, on FliH spokes,
+                         '--FliJ--'                             unfolds and feeds the subunits in
+         |<---------------  45nm  --------------->|
+                         cytoplasm
+```
+
+<sub>Proportions are squeezed to fit a terminal; part names, copy numbers and order are from the Salmonella and E. coli
+structures (see [Sources](#sources)). Real size: some 1,500 of these rotors would fit side by side across a human hair.</sub>
+
+## The game
+
+You are a rod-shaped bacterium. Swim up a river of cytoplasm, collect protons, and digest the horde with lysozyme,
+slime trails and stator rings. Bacteriophages float in from the banks, land and inject new enemies into the stream.
+As you level up, your own motor evolves, from a bare prototype rotor to an eleven-stator MEGAMOTOR:
+
+<p align="center"><img src="media/tiers.png" width="640" alt="The player's five motor tiers, from a bare rotor to the MEGAMOTOR"></p>
+
+## The site
+
+A quiet, illustrated long-read: the anatomy, the stator, the switch that reverses it, and its cousin ATP synthase.
+Every figure is the same renderer as the game, live: drag to orbit, cut deeper, add CheY-P.
+
+<p align="center"><a href="https://sosejjdawgg.github.io/flagella-motor/"><img src="media/site.png" width="720" alt="The Flagella website: The flagellar motor"></a></p>
 
 ## Repository layout
 
 | Path | What |
 | --- | --- |
-| `src/` | The game: plain ES modules (`config.js` holds every balance number, `mol.js` the molecular renderer) |
+| `src/` | The game: plain ES modules. `config.js` holds every balance number, `mol.js` the molecular renderer |
 | `index.html` | Runs the modules directly, for development |
 | `flagella.html` | The built game: one file, no dependencies, works offline |
 | `site/` | The website's hand-written pages |
 | `tools/` | `bundle.cjs` builds `flagella.html`; `build_site.cjs` builds the website into `docs/` |
-| `music/`, `icon.png` | Assets bundled into the game |
+| `music/`, `icon.png`, `media/` | Game assets, and the images in this README |
 | `docs/` | What GitHub Pages serves (from the `website` branch): the site at `/`, the game at `/play/` |
-| `vape-kayak/`, `docs/vape-kayak/` | Archive: the older game Flagella's engine came from, and its site. Self-contained; nothing in Flagella uses it |
+| `vape-kayak/`, `docs/vape-kayak/` | Archive: the older parody game whose engine Flagella grew from. Nothing in Flagella uses it |
 
 ## Play and build
 
