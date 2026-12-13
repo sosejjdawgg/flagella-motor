@@ -3,7 +3,7 @@
 import { COLORS, VIEW } from './config.js';
 import { ctx, rect, box, text, textO, wrap } from './gfx.js';
 import { stick } from './platform.js';
-import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, cellProtons, phage, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
+import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, cellProtons, phage, motorProtons, motorCheY, synthaseProtons, gearProtons, bake, partId } from './mol.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W;
 const REAL = 2 * Math.PI * 100;          // a real E. coli motor: about 100 turns a second, in radians a second
@@ -95,9 +95,30 @@ export const LAB = L;                     // for the dev tools and headless test
 export function labReset() { L.touched = -9; L.drag = null; L.factT = 0; }
 
 /** a 1-pixel leader line */
-function line(x0, y0, x1, y1, c) {
+function line(x0, y0, x1, y1, c, dash = false) {
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) | 0;
-  for (let i = 0; i <= n; i++) { const k = n ? i / n : 0; rect(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), 1, 1, c); }
+  for (let i = 0; i <= n; i++) { if (dash && (i >> 1) & 1) continue; const k = n ? i / n : 0; rect(Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), 1, 1, c); }
+}
+/** the "it's underneath" sign: a small down-pointing triangle */
+function chev(x, y, c) { rect(x, y, 5, 1, c); rect(x + 1, y + 1, 3, 1, c); rect(x + 2, y + 2, 1, 1, c); }
+/** which proteins each label names, so we can tell if any of it is on screen where the leader points */
+const ANCHOR_PARTS = {
+  FILAMENT: ['filament'], HOOK: ['hook'], 'L RING': ['lring'], 'P RING': ['pring'], ROD: ['rod'], 'MS RING': ['ms'],
+  STATOR: ['motA', 'motB'], 'C RING': ['fliN', 'fliM', 'fliG'], 'EXPORT GATE': ['export'], ATPASE: ['export'],
+  'F1 HEAD': ['alpha', 'beta'], 'GAMMA STALK': ['gamma'], 'C-RING ROTOR': ['cring'], 'SUBUNIT A': ['stalk'], 'SIDE STALK': ['stalk'],
+  MOTA: ['motA'], MOTB: ['motB'], 'FLIG TEETH': ['fliG'], MEMBRANE: ['imHead', 'tail'],
+};
+/** can you actually see the labelled part? Reads the last render's part buffer in a small window round the leader's
+ *  end: visible if that protein is the front surface somewhere in it. Hidden if it is behind something (a membrane,
+ *  another ring) or its near side has been cut away. Unknown labels count as visible */
+function seen(name, px, py) {
+  const ids = (ANCHOR_PARTS[name] || []).map(partId); if (!ids.length) return true;
+  const V = lab.v, k = lab.half ? 2 : 1, r = Math.max(1, Math.round(4 / k)), cx = Math.round(px / k), cy = Math.round(py / k);
+  for (let yy = cy - r; yy <= cy + r; yy++) for (let xx = cx - r; xx <= cx + r; xx++) {
+    if (xx < 0 || yy < 0 || xx >= V.w || yy >= V.h) continue;
+    const q = yy * V.w + xx; if (V.ib[q] >= 0 && ids.includes(V.pb[q])) return true;
+  }
+  return false;
 }
 /** callouts: labels stacked down each side, leader lines to the parts */
 function callouts(model, o, vx, vy, vw, vh) {
@@ -106,20 +127,25 @@ function callouts(model, o, vx, vy, vw, vh) {
     const [px, py] = lab.v.project(x, y, z, { ...o, angle: 0 });
     const sx = vx + px, sy = vy + py;
     if (sx < vx + 4 || sx > vx + vw - 4 || sy < vy + 14 || sy > vy + vh - 30) continue;
-    pts.push({ name, sx, sy, left: sx < vx + vw / 2 });
+    pts.push({ name, sx, sy, left: sx < vx + vw / 2, vis: seen(name, px, py) });
+  }
+  const DIM = '#7a6a3a', DIMTXT = '#8a8a8a';
+  if (pts.some((p) => !p.vis)) {                                        // the key, under the view's caption
+    chev(vx + 5, vy + 16, DIM); text('= HIDDEN BEHIND OR CUT AWAY', vx + 13, vy + 15, 1, DIMTXT);
   }
   for (const left of [true, false]) {
     const side = pts.filter((p) => p.left === left).sort((a, b) => a.sy - b.sy);
-    let prev = vy + 12;
+    let prev = vy + 25;                                                 // below the caption and the key
     for (const p of side) { p.ly = Math.max(p.sy - 3, prev); prev = p.ly + 11; }
     for (let i = side.length - 1; i >= 0; i--) { const lim = (i === side.length - 1 ? vy + vh - 34 : side[i + 1].ly - 11); if (side[i].ly > lim) side[i].ly = lim; }
     for (const p of side) {
-      const tw = p.name.length * 4 + 3, bx = left ? vx + 3 : vx + vw - 3 - tw;
+      const v = p.vis, tw = p.name.length * 4 + 3 + (v ? 0 : 7), bx = left ? vx + 3 : vx + vw - 3 - tw;
       const ex = left ? bx + tw : bx;
-      line(ex, p.ly + 3, p.sx, p.sy, BG); line(ex, p.ly + 2, p.sx, p.sy - 1, GINGER);
-      rect(p.sx - 1, p.sy - 1, 3, 3, BG); rect(p.sx, p.sy, 1, 1, FG);
-      rect(bx, p.ly - 1, tw, 8, BG); box(bx - 1, p.ly - 2, tw + 2, 10, GINGER, 1);
-      text(p.name, bx + 2, p.ly + 1, 1, FG);
+      if (v) { line(ex, p.ly + 3, p.sx, p.sy, BG); line(ex, p.ly + 2, p.sx, p.sy - 1, GINGER); rect(p.sx - 1, p.sy - 1, 3, 3, BG); rect(p.sx, p.sy, 1, 1, FG); }
+      else { line(ex, p.ly + 2, p.sx, p.sy - 1, DIM, true); box(p.sx - 2, p.sy - 2, 5, 5, DIM, 1); }   // dashed to a hollow mark: it's in there, under something
+      rect(bx, p.ly - 1, tw, 8, BG); box(bx - 1, p.ly - 2, tw + 2, 10, v ? GINGER : DIM, 1);
+      if (v) text(p.name, bx + 2, p.ly + 1, 1, FG);
+      else { chev(bx + 2, p.ly + 1, DIM); text(p.name, bx + 9, p.ly + 1, 1, DIMTXT); }
     }
   }
 }

@@ -50,6 +50,8 @@ const PARTS = {
   fibre:    ['#1c1c26', '#40404e', '#70707e', '#a8a8b8', '#e8e8f4'],   // baseplate and tail fibres
 };
 const NAMES = Object.keys(PARTS), PI = {}; NAMES.forEach((n, i) => { PI[n] = i; });
+/** a part's index in the renderer's part buffer (View.pb) */
+export const partId = (name) => PI[name];
 const RAMP = NAMES.map((n) => PARTS[n].map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]));
 const GLOW = new Uint8Array(NAMES.length); for (const n of ['proton', 'cheY', 'atp']) GLOW[PI[n]] = 1;
 // what a cutaway removes: 1 = the envelope (membranes, wall, sugar), 2 = rings (only with o.cutRings)
