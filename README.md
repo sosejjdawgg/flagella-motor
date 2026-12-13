@@ -98,6 +98,8 @@ Every figure is the same renderer as the game, live: drag to orbit, cut deeper, 
 
 ## Play and build
 
+New to the code? Start with [HANDOVER.md](HANDOVER.md): the code map, build steps, deploy and gotchas on one page. `node tools/tour.cjs` runs a headless regression pass (needs Playwright).
+
 ```
 node tools/bundle.cjs     # -> flagella.html (one file, no dependencies, works offline)
 ```

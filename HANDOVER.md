@@ -1,0 +1,109 @@
+# Handover: Flagella
+
+Read this file to pick the project up in a new chat. It holds what you need to know and nothing else.
+
+## What it is
+
+**Flagella** is a pixel-art browser roguelite: a bacterium swims up a lane, levels up its flagellar motor, and ends in a boss fight. It comes with a long-read website about the bacterial flagellar motor. It started as the parody game "Angela Rayner's: Vape Kayak", which now sits in `vape-kayak/` as an archive. Don't develop that folder.
+
+- Repo: `sosejjdawgg/flagella-motor`
+- Site: https://sosejjdawgg.github.io/flagella-motor/
+- Game: https://sosejjdawgg.github.io/flagella-motor/play/
+- Archive: https://sosejjdawgg.github.io/flagella-motor/vape-kayak/
+
+## Branches and deploy
+
+- **`website`** is the live branch. GitHub Pages serves the `docs/` folder from it.
+- Development has been done on a Claude session branch, then pushed to both branches:
+  `git push origin HEAD:<session-branch> HEAD:website`
+- The repo's **default branch is still `ccr-75d22997-l5oywq`**. Set it to `website` in GitHub Settings → Branches. The old `ccr-*` branches can then be deleted.
+- Pages deploys sometimes fail with "Deployment failed, try again later" or a timeout. A fresh commit retriggers it.
+- Check a deploy: `gh api repos/sosejjdawgg/flagella-motor/actions/runs`
+
+## Build (no npm, no dependencies)
+
+```
+node tools/bundle.cjs       # src/*.js -> flagella.html (one self-contained file)
+node tools/build_site.cjs   # site/ + bundle -> docs/ (root = site, docs/play/ = game); leaves docs/vape-kayak/ alone
+node tools/tour.cjs         # headless Playwright regression: screenshots into tour-out/, must print "errors: none"
+```
+
+- **Always run both build steps before committing.** `docs/` and `flagella.html` are committed build output.
+- To run without bundling, serve the repo root and open `index.html` (ES modules).
+
+## Code map (`src/`)
+
+| File | Role |
+| --- | --- |
+| `config.js` | **All tuning lives here.** Sections: `VIEW, COLORS, WORLD, PLAYER, ENGINE, VAPING, XP, PICKUPS, BIOMES, RAM, KINESIN, LANDERS, SEA, BOSS, SHIPS, IMMUNITY, BANKS, HAZARDS, ENEMIES, SPAWN, WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, SHOP, FLAVOUR, LEGAL, REWARD, MUSIC, JUICE`. |
+| `game.js` | State `G`, update loop, lane geometry, chunk generator `CHUNKS`, hazards and collision, enemies, sea/convoy/phage fleets, landers, kinesins. |
+| `render.js` | Draws the world: banks, hazards (two passes: decks before septums), clouds, convoys, player, effects, HUD. |
+| `gfx.js` | Canvas setup, 3×5 pixel font, every sprite (`SPR`), kinesin walk-cycle painter `makeKinesin`. |
+| `mol.js` | Small sphere-based 3D molecule renderer: player cell motor, stators, phage, ATP synthase. |
+| `lab.js` | Bakes molecule sprites; Motor Lab screen (labelled cutaway, visibility-dimmed labels); capsule and vent effects. |
+| `boss.js` | Pilus boss. |
+| `main.js` | Modes and screens: title, settings, audio page, shop, and so on. Exposes the debug handle `window.__vc`. |
+| `platform.js` | Save (`localStorage['flagella.v1']`), input, SFX, volume. |
+| `music.js` | Music player and bus. |
+| `dev.js` | Developer menu: tap the version on the title screen and enter `1980`. Tabs: RUN, BUILD, SPAWN, WORLD, OPEN, BOSS, SAVE, DEBUG. |
+
+Other folders:
+- `site/` is the long-read website source.
+- `media/` holds README images.
+- `music/` holds the tracks.
+- `vape-kayak/` is the archive.
+
+### Legacy names in code
+
+Code names are still kayak-era. The README has the full table.
+
+| Code name | What it is in the game |
+| --- | --- |
+| kayak | player cell |
+| vape | proton |
+| bigVape | ATP |
+| cash | sugar |
+| tea | chaperone |
+| orca / pod | kinesin convoy |
+| barge | microtubule |
+| pier | septum (deadly, pink) |
+| deck | bridge membrane (passable) |
+| gate | membrane wall with a pore |
+| vine | actin |
+| lighthouse | ATP synthase |
+| swan / pap / tumble / piranha / mozzie / croc / puffer / gull / cutter | phage / antibody / tau / Bdellovibrio / free radical / amoeba / spore / antibiotic / jumbo phage |
+
+## Conventions and gotchas
+
+- **Art style:** hard-edged pixels only, with no arcs and no `fillText`.
+- **Colours:** pink means solid and deadly membrane. See-through bridge decks are biome-tinted, never pink.
+- **Hazard pool reorders on death** (`Pool.sweep` swaps the last item into the gap). Anything that must draw in a fixed order needs separate passes. This caused the "invisible septum" bug.
+- **Lane width** steps up every 250 µm up to the open medium (`BIOMES.WIDEN`). Banks are drawn dim (`BIOMES.BANK_ALPHA`).
+- **Kinesins** are scenery only. They are drawn at 2× scale, and their heads land on whole tubulin dimers (24 px), so their feet never slide.
+- **Debug handle `window.__vc`** (in `main.js`) is used by `tools/tour.cjs`:
+  `G`, `DEV`, `SPR`, `hazards`, `enemies`, `newRun`, `devJump`, `orcaPod`, `fleet`, `devBoss`, `centreAt`, `face`, `LAB`, and others.
+- **Headless tests** fake `requestAnimationFrame` and step with `__step(n)` (see the top of `tools/tour.cjs`).
+- **Saves migrate older fields.** Dev settings key is `flagella.dev`, falling back to `vapekayak.dev`.
+
+## Recent state (December 2026)
+
+These are the latest shipped changes, all live:
+- Bridge decks redrawn as lipid bilayers.
+- Kinesins walking up both lane walls on a microtubule track.
+- Convoy redrawn as a giant striding kinesin.
+- Lock gates are pink membrane with a channel protein.
+- Actin filaments replace the vines.
+- Microtubules use tubulin colours.
+
+Earlier changes:
+- Music and sound settings page.
+- Sugar-capsule shield.
+- Stepped lane widening.
+- Motor Lab labels dim when their part is hidden.
+- Septum draw-order fix.
+
+## Ideas not done
+
+- Some bank props are still small glyphs from the canal days: porin "lamp", chemoreceptor "cactus", dendrite "palm", lipid "bollard" and the H+/ATP signs. They are acceptable, but could be redrawn.
+- The underwater convoy "shadow" is still a plain dithered slab.
+- Repo description and topics: the API is blocked from the cloud sandbox, so set them by hand in GitHub.
