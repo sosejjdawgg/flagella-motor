@@ -1,18 +1,18 @@
 // Developer options. Hidden: tap the version number on the title screen (or press ` on a keyboard) and enter
 // DEV_CODE. Once unlocked it stays unlocked on this device, and the pause menu gets a DEV OPTIONS button.
 // Everything here is for testing: cheats, teleports, spawners, build editing, save editing and debug overlays.
-import { VERSION, DEV_CODE, WEAPONS, PASSIVES, EVOLUTIONS, SHOP, BIOMES, BANKS, SEA, ENEMIES, COLORS, VIEW } from './config.js';
+import { MUSIC, VERSION, DEV_CODE, WEAPONS, PASSIVES, EVOLUTIONS, SHOP, BIOMES, BANKS, SEA, ENEMIES, COLORS, VIEW } from './config.js';
 import { view, text, textO, rect, box } from './gfx.js';
 import {
-  G, S, DEV, newRun, calcStats, addEnemy, addPickup, gainXp, hurt, devJump, devNextLight, devRing, devKill, orcaPod, gullFlock, fleet, devBoss, devFirstLight,
+  G, S, DEV, newRun, calcStats, addEnemy, addPickup, gainXp, hurt, devJump, devNextLight, devRing, devKill, orcaPod, gullFlock, fleet, devBoss, devFirstLight, spawnLander,
   enemies, clouds, vapes, hazards, metres, biomeAt,
 } from './game.js';
 import { save, writeSave, resetSave, sfx, nokia } from './platform.js';
 import { bossDev } from './boss.js';
 
 const { FG, BG, GINGER } = COLORS, W = VIEW.W;
-const KEY = 'vapekayak.dev', PERSIST = ['unlocked', 'god', 'oneHit', 'noSpawn', 'noHazards', 'hitbox', 'info', 'speed', 'infDash', 'noWhales', 'noFleets', 'noGulls'];
-export function loadDev() { try { Object.assign(DEV, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* private mode */ } }
+const KEY = 'flagella.dev', OLD_KEY = 'vapekayak.dev', PERSIST = ['unlocked', 'god', 'oneHit', 'noSpawn', 'noHazards', 'hitbox', 'info', 'speed', 'infDash', 'noWhales', 'noFleets', 'noGulls', 'noLanders'];
+export function loadDev() { try { Object.assign(DEV, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || '{}')); } catch { /* private mode */ } }
 function saveDev() { try { const o = {}; for (const k of PERSIST) o[k] = DEV[k]; localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* ignore */ } }
 
 export const devState = { from: 'title', tab: 0, code: '', wipeArm: -9, sfxI: 0 };
@@ -89,6 +89,8 @@ export function devScreen(ui) {
     runAct('CLEAR ENEMIES', () => { enemies.n = 0; }, 'ENEMIES CLEARED');
     runAct('CLEAR HAZARDS', () => { hazards.n = 0; }, 'HAZARDS CLEARED');
     runAct('SHIELD READY', () => { G.shieldT = 0; });
+    cell('MOTOR TIER: ' + (G.devTier >= 0 ? G.devTier : 'AUTO'), () => { G.devTier = G.devTier >= 4 ? -1 : (G.devTier >= 0 ? G.devTier : -1) + 1; }, G.devTier >= 0);
+    runAct('MEGAMOTOR NOW', () => { G.weapons.storm = WEAPONS.storm ? WEAPONS.storm.maxLvl : 1; G.evo.storm = true; calcStats(); }, 'MEGAMOTOR');
     runAct('MAX BOOST', () => { G.burst = 200; });
     toggle('INFINITE DASH', 'infDash');
     runAct('DASH READY', () => { G.dashCd = 0; });
@@ -121,10 +123,14 @@ export function devScreen(ui) {
     if (ui.button(123, y, 113, 26, 'ALL EVOS')) { ensureRun(); for (const id in EVOLUTIONS) { G.weapons[id] = WEAPONS[id].maxLvl; G.evo[id] = true; } calcStats(); ui.say('ALL EVOLUTIONS'); }
     if (ui.button(240, y, 114, 26, 'CLEAR')) { ensureRun(); G.weapons = { cloud: 1 }; G.passives = {}; G.evo = {}; calcStats(); ui.say('BUILD CLEARED'); }
   } else if (tab === 'SPAWN') {
-    for (const t in ENEMIES) if (t !== 'gull' && t !== 'cutter') runAct(t.toUpperCase() + ' X5', () => { for (let i = 0; i < 5; i++) addEnemy(t, G.px + (Math.random() - 0.5) * 120, G.dist + 220 + i * 24); });
+    const NAME = { swan: 'PHAGE', pap: 'ANTIBODY', tumble: 'TAU TANGLE', piranha: 'BDELLOVIBRIO', mozzie: 'FREE RADICAL', croc: 'AMOEBA', puffer: 'SPORE' };
+    for (const t in ENEMIES) if (t !== 'gull' && t !== 'cutter') runAct((NAME[t] || t.toUpperCase()) + ' X5', () => { for (let i = 0; i < 5; i++) addEnemy(t, G.px + (Math.random() - 0.5) * 120, G.dist + 220 + i * 24); });
     runAct('CONVOY: SWEEP', () => orcaPod('sweep'), 'CONVOY!'); runAct('CONVOY: DIAGONAL', () => orcaPod('diag'), 'CONVOY!');
     runAct('CONVOY: CHARGE', () => orcaPod('charge'), 'CONVOY!'); runAct('ANTIBIOTIC FLOCK', () => gullFlock());
     runAct('JUMBO PHAGES', () => fleet(), 'PHAGES!');
+    runAct('PHAGE LANDS LEFT', () => spawnLander(-1), 'PHAGE INBOUND'); runAct('PHAGE LANDS RIGHT', () => spawnLander(1), 'PHAGE INBOUND');
+    runAct('PHAGES BOTH BANKS', () => { spawnLander(-1); spawnLander(1); }, 'PHAGES INBOUND');
+    toggle('NO LANDINGS', 'noLanders');
     runAct('SURROUND RING X16', () => devRing('swan', 16), 'RING INCOMING');
     runAct('BDELLOVIBRIO RING X24', () => devRing('piranha', 24), 'RING INCOMING');
     runAct('WAVE NOW', () => { G.waveT = 0; }, G.seaF > 0.5 ? 'WAVE!' : 'WAVES ONLY RUN IN THE OPEN MEDIUM');
@@ -174,7 +180,11 @@ export function devScreen(ui) {
     act('RESET BEST', () => { save.best = 0; save.bestDist = 0; writeSave(); }, 'BEST RESET');
     act('SHOW INTRO AGAIN', () => { save.seenIntro = false; writeSave(); }, 'INTRO WILL SHOW');
     act('RUNS = 0 (TAP HINTS)', () => { save.runs = 0; writeSave(); }, 'FIRST-RUN HINTS BACK');
-    act('SOUND: ' + (save.sound ? 'ON' : 'OFF'), () => { save.sound = !save.sound; writeSave(); });
+    act('SOUND FX: ' + (save.sound ? 'ON' : 'OFF'), () => { save.sound = !save.sound; writeSave(); });
+    act('MUSIC: ' + (save.music ? 'ON' : 'OFF'), () => { save.music = !save.music; writeSave(); });
+    act('RUN: ' + MUSIC.NAMES[save.runMusic], () => { save.runMusic = MUSIC.RUN_CHOICES[(MUSIC.RUN_CHOICES.indexOf(save.runMusic) + 1) % MUSIC.RUN_CHOICES.length]; writeSave(); });
+    act('BOSS: ' + MUSIC.NAMES[save.bossMusic], () => { save.bossMusic = MUSIC.BOSS_CHOICES[(MUSIC.BOSS_CHOICES.indexOf(save.bossMusic) + 1) % MUSIC.BOSS_CHOICES.length]; writeSave(); });
+    act('MUSIC AND SOUND PAGE', () => { G.mode = 'audio'; });
     const armed = G.t - devState.wipeArm < 3;
     cell(armed ? 'TAP AGAIN TO WIPE' : 'WIPE SAVE', () => { if (armed) { resetSave(); devState.wipeArm = -9; ui.say('SAVE WIPED'); } else devState.wipeArm = G.t; }, armed);
     act('LOCK DEV MENU', () => { DEV.unlocked = false; saveDev(); G.mode = devState.from; }, 'DEV MENU LOCKED');

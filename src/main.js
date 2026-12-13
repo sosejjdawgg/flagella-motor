@@ -207,7 +207,7 @@ function settingsScreen() {
   const y = Math.round(view.H / 2 - 170);
   panel(20, y, W - 40, 340);
   text('SETTINGS', W / 2, y + 20, 5, FG, 0.5);
-  if (button(40, y + 64, W - 80, 40, 'SOUND: ' + (save.sound ? 'ON' : 'OFF'), { scale: 3 })) { save.sound = !save.sound; writeSave(); }
+  if (button(40, y + 64, W - 80, 40, 'MUSIC AND SOUND', { scale: 3 })) { G.mode = 'audio'; preview = null; }
   if (button(40, y + 114, W - 80, 40, 'TILT STEER: ' + (save.tilt ? 'ON' : 'OFF'), { scale: 3 })) {
     if (save.tilt) { save.tilt = false; writeSave(); }
     else requestTilt().then((ok) => { save.tilt = ok; writeSave(); if (!ok) say('TILT NOT AVAILABLE'); });
@@ -218,6 +218,57 @@ function settingsScreen() {
   }
   if (button(40, y + 214, W - 80, 40, 'ABOUT AND LEGAL', { scale: 2 })) G.mode = 'legal';
   if (button(40, y + 276, W - 80, 44, 'BACK', { scale: 3, inv: true })) G.mode = 'title';
+}
+
+// ---- music and sound ---------------------------------------------------------------------------------------
+let preview = null;                                   // the track being auditioned on the music page
+const silence = (k) => (k === 'off' ? null : k);
+const nextOf = (list, v, d = 1) => list[(list.indexOf(v) + d + list.length) % list.length];
+/** this run's shuffle order: every track once per four areas, in a new order each run */
+function shuffleOrder() {
+  const a = MUSIC.SHUFFLE.slice(); let s = (save.runs + 1) * 2654435761 >>> 0;
+  for (let i = a.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) >>> 0; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function runTrack() {
+  const b = G.biomeIdx || 0;
+  if (save.runMusic === 'auto') return MUSIC.BIOME_TRACKS[b];
+  if (save.runMusic === 'shuffle') return shuffleOrder()[b % MUSIC.SHUFFLE.length];
+  return silence(save.runMusic);
+}
+/** what should be playing right now, by the settings */
+function pickTrack(onTitle) {
+  if (G.mode === 'audio' && preview !== null) return silence(preview);
+  if (G.boss && G.boss.phase !== 'won' && !onTitle) return save.bossMusic === 'same' ? runTrack() : silence(save.bossMusic);
+  if (!openerFinished()) return MUSIC.OPENER;
+  return onTitle ? silence(save.menuMusic) : runTrack();
+}
+const pct = (v) => v * 10 + '%';
+function audioScreen() {
+  shade();
+  const ph = 478, y = Math.max(8, Math.round(view.H / 2 - ph / 2)), x = 40, w = W - 80, h = 36, gap = 44;
+  panel(20, y, W - 40, ph);
+  text('MUSIC AND SOUND', W / 2, y + 18, 4, FG, 0.5);
+  text(preview ? 'NOW PLAYING: ' + MUSIC.NAMES[preview] : 'TAP TO CHANGE. TRACKS PLAY AS YOU PICK', W / 2, y + 44, 1, GINGER, 0.5);
+  let r = y + 60;
+  const row = (label, fn, o) => { if (button(x, r, w, h, label, o)) { fn(); writeSave(); } r += gap; };
+  const vol = (label, key) => {                       // [-]  LABEL 70%  [+]
+    if (button(x, r, 44, h, '-', { scale: 3 })) { save[key] = Math.max(0, save[key] - 1); writeSave(); }
+    if (button(x + w - 44, r, 44, h, '+', { scale: 3 })) { save[key] = Math.min(10, save[key] + 1); writeSave(); }
+    text(label + ' ' + pct(save[key]), W / 2, r + (h - 10) / 2, 2, FG, 0.5);
+    for (let i = 0; i < 10; i++) rect(x + 52 + i * ((w - 104) / 10), r + h - 6, (w - 104) / 10 - 2, 3, i < save[key] ? GINGER : '#333');
+    r += gap;
+  };
+  const audition = (k) => { preview = k === 'auto' ? MUSIC.BIOME_TRACKS[0] : k === 'shuffle' ? shuffleOrder()[0] : k === 'same' ? null : k; if (k !== 'off' && !save.music) save.music = true; };
+  row('MUSIC: ' + (save.music ? 'ON' : 'OFF'), () => { save.music = !save.music; }, { inv: !save.music });
+  vol('MUSIC', 'musicVol');
+  row('IN A RUN: ' + MUSIC.NAMES[save.runMusic], () => { save.runMusic = nextOf(MUSIC.RUN_CHOICES, save.runMusic); audition(save.runMusic); });
+  row('MENUS: ' + MUSIC.NAMES[save.menuMusic], () => { save.menuMusic = nextOf(MUSIC.MENU_CHOICES, save.menuMusic); audition(save.menuMusic); });
+  row('BOSS FIGHT: ' + MUSIC.NAMES[save.bossMusic], () => { save.bossMusic = nextOf(MUSIC.BOSS_CHOICES, save.bossMusic); audition(save.bossMusic); });
+  row('MUFFLE IN MENUS: ' + (save.muffle ? 'ON' : 'OFF'), () => { save.muffle = !save.muffle; });
+  row('SOUND FX: ' + (save.sound ? 'ON' : 'OFF'), () => { save.sound = !save.sound; }, { inv: !save.sound });
+  vol('FX', 'sfxVol');
+  if (button(x, y + ph - 58, w, 44, 'BACK', { scale: 3, inv: true })) { preview = null; G.mode = 'settings'; }
 }
 
 function legalScreen() {
@@ -263,7 +314,7 @@ function frame(ts) {
       acc += dt * FAST * DEV.speed;
       while (acc >= STEP && G.mode === 'play') { update(STEP); acc -= STEP; }
     }
-  } else if (G.mode === 'title' || G.mode === 'lab' || G.mode === 'shop' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || devTitle) idle(dt);
+  } else if (G.mode === 'title' || G.mode === 'lab' || G.mode === 'shop' || G.mode === 'settings' || G.mode === 'audio' || G.mode === 'legal' || G.mode === 'intro' || devTitle) idle(dt);
   else G.t += dt;
 
   if (G.bot) {      // headless balance runs
@@ -271,11 +322,11 @@ function frame(ts) {
     if (G.mode === 'dead') { (window.__runs = window.__runs || []).push({ ...G.result, cause: G.cause, t: G.t, weapons: { ...G.weapons }, evo: { ...G.evo } }); newRun(); G.bot = true; }
   }
 
-  const onTitle = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
+  const onTitle = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'audio' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
   try {   // audio must never be able to freeze the game
-    musicFrame(G.boss && G.boss.phase !== 'won' && !onTitle ? 'snake' : !openerFinished() ? MUSIC.OPENER : onTitle ? 'menu' : MUSIC.BIOME_TRACKS[G.biomeIdx || 0], G.mode !== 'play' && G.mode !== 'title');
+    musicFrame(pickTrack(onTitle), G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'audio');
   } catch (err) { if (!musicErr) { musicErr = true; console.warn('music disabled:', err); } }
-  const menu = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
+  const menu = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'audio' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
   drawWorld(menu ? 'menu' : 'full');
   if (!menu) drawHud();
   if (G.mode === 'title') titleScreen();
@@ -284,6 +335,7 @@ function frame(ts) {
   else if (G.mode === 'dead') deadScreen();
   else if (G.mode === 'shop') shopScreen();
   else if (G.mode === 'settings') settingsScreen();
+  else if (G.mode === 'audio') audioScreen();
   else if (G.mode === 'legal') legalScreen();
   else if (G.mode === 'intro') introScreen();
   else if (G.mode === 'pause') pauseScreen();
@@ -308,7 +360,7 @@ function boot() {
   });
   newRun(); G.mode = 'title'; G.banner = ''; G.inv = 0;
   if (params.get('bot')) { newRun(); G.bot = true; G.god = !!params.get('god'); G.hits = G.crashes = 0; }
-  window.__vc = { LAB, spawnLander, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
+  window.__vc = { LAB, spawnLander, devState, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
   requestAnimationFrame(frame);
 }
 boot();

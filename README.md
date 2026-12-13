@@ -104,7 +104,21 @@ node tools/bundle.cjs     # -> flagella.html (one file, no dependencies, works o
 
 Or serve the repository root (`python3 -m http.server`) and open `index.html` to run the modules directly.
 Saves go to `localStorage['flagella.v1']`. The developer menu is still there:
-tap the version number on the title screen and enter **1980**.
+tap the version number on the title screen and enter **1980**. Besides runs, builds, spawns and the boss, it can force the motor
+tier (AUTO, 0-4), grant the MEGAMOTOR, drop phages on either bank (or stop them landing), and change the music.
+
+**Settings → Music and sound** has every audio option, saved per device:
+
+| Option | Choices |
+| --- | --- |
+| Music | on / off, volume 0-100% in tens |
+| In a run | by area (the default: the track changes with the scenery), shuffle (a new order each run), Riding a UFO, Arabian Dancer, chiptune, boss theme, silence |
+| Menus | chiptune, Riding a UFO, Arabian Dancer, boss theme, silence |
+| Boss fight | boss theme, no change (keep the run's music), Riding a UFO, Arabian Dancer, chiptune, silence |
+| Muffle in menus | on / off (the low-pass that dims the music behind pause and level-up screens) |
+| Sound FX | on / off, volume 0-100% |
+
+Picking a track plays it straight away, so you can hear it before you leave the page.
 
 ## Where the look comes from
 

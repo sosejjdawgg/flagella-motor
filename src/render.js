@@ -2,7 +2,7 @@
 import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
-import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
+import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse, drawVent, drawCapsule } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
 import { drawBoss, drawBossTop, bossHud } from './boss.js';
@@ -129,20 +129,19 @@ function drawClouds() {
   for (let i = 0; i < clouds.n; i++) {
     const c = clouds.items[i], y = sy(c.wy), t = c.age / c.life;
     if (c.kind === 'nova') {
-      if (c.r < 150) drawDisc(c.x, y, c.r - 6, 2);                     // a faint dither keeps the hit area readable
+      if (c.r < 150) { ctx.globalAlpha = 0.16; drawDisc(c.x, y, c.r - 6, 2); ctx.globalAlpha = 1; }   // a faint dither keeps the hit area readable
       drawPulse(c.x, y, c.r, c.id, t >= 0.6);                            // an expanding shell of protons, thinning as it goes
       continue;
     }
     if (y < -c.r || y > VH + c.r) continue;
     if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) drawHoop(c.x, y, c.r, G.t); continue; }      // a C-ring of FliG/M/N subunits, turning
     const sea = G.seaF > 0.5;                                        // at sea, lighter clouds: you can see the fight through them
-    if (c.kind === 'poof') { drawDisc(c.x, y, c.r, 2); drawStatorPop(c.x, y, c.r, c.id, c.age); continue; }
+    if (c.kind === 'poof') { ctx.globalAlpha = 0.25; drawDisc(c.x, y, c.r, 2); ctx.globalAlpha = 1; drawStatorPop(c.x, y, c.r, c.id, c.age); continue; }
     if (c.kind === 'puff') {                                         // a burst of lysozyme, tumbling, thinning as it fades
-      if (t < 0.1 && !sea) drawDisc(c.x, y, c.r, 3);
       drawLysoCloud(c.x, y, c.r, c.id, G.t, t < (sea ? 0.25 : 0.7) ? 1 : 0.45);
       continue;
     }
-    if (t >= (sea ? 0.3 : 0.65)) drawDisc(c.x, y, c.r, 2);           // slime: a tangle of biofilm sugar over a faint wash
+    if (t >= (sea ? 0.3 : 0.65)) { ctx.globalAlpha = 0.25; drawDisc(c.x, y, c.r, 2); ctx.globalAlpha = 1; }   // slime: a tangle of biofilm sugar over a faint wash
     drawSlime(c.x, y, c.r, c.id, G.t, t < (sea ? 0.3 : 0.65) ? 1 : 0.5);
   }
 }
@@ -271,7 +270,7 @@ function drawPods() {
 function drawFx() {
   for (let i = 0; i < parts.n; i++) {
     const p = parts.items[i], y = sy(p.wy);
-    if (p.spr === 3) { const t = p.age / p.life, r = p.size * (1 + t * 1.8); if (t < 0.55) drawDisc(p.x, y, r, 3); drawDisc(p.x, y, r - 1, 2); }
+    if (p.spr === 3) drawVent(p.x, y, p.size, (p.vid ??= (Math.random() * 1e6) | 0), p.age / p.life);   // a vented puff of protons
     else if (p.spr) { const fr = p.spr === 2 ? SPR.bigVape : SPR.vape; draw(fr[((p.age * 70) | 0) & 15], p.x, y); }
     else rect(p.x, y, p.size, p.size);
   }
@@ -306,6 +305,10 @@ export function drawWorld(mode = 'full') {
   }
   const hd = Math.round((G.heading || 0) / (Math.PI / 16)) * (Math.PI / 16);     // 32 headings: crisp pixels, smooth enough to feel analog
   const me = cellSprite(G) || SPR.kayak[G.paddle], meHalo = cellSprite(G, true) || SPR.kayakHalo[G.paddle];   // the bacterium, its motor evolving with level
+  if (full && !G.dead && shopLvl('immunity')) {             // Zorya defence: a capsule of sugar beads, behind the cell, filling as it recharges
+    const cd = IMMUNITY.COOLDOWN[shopLvl('immunity') - 1];
+    drawCapsule(G.px, KY, IMMUNITY.RADIUS + 3, G.shieldT <= 0 ? 1 : 1 - G.shieldT / cd, G.t);
+  }
   if (full && !G.dead) drawRot(meHalo, G.px, KY, hd);   // keep her readable inside the fog: a black edge hugging her shape
   if (full && G.dashT > 0 && !G.dead) {                       // dash: afterimages streaming behind her
     for (let k = 3; k >= 1; k--) { ctx.globalAlpha = 0.5 - k * 0.12; drawRot(me, G.px - Math.sin(G.dashA) * k * 11, KY + Math.cos(G.dashA) * k * 11, hd); }
@@ -314,11 +317,6 @@ export function drawWorld(mode = 'full') {
   if (G.flipT > 0 && !G.dead) {                              // capsized: she spins
     drawRot(me, G.px, KY, hd + (1 - G.flipT / 0.8) * Math.PI * 2);
   } else if (!G.dead && !(full && G.inv > 0 && ((G.t * 14) & 1))) drawRot(me, G.px, KY, hd);
-  if (full && !G.dead && shopLvl('immunity')) {             // Zorya defence: solid ring when ready, dots filling in while it recharges
-    const R = IMMUNITY.RADIUS, cd = IMMUNITY.COOLDOWN[shopLvl('immunity') - 1];
-    if (G.shieldT <= 0) drawDisc(G.px, KY, R + (((G.t * 4) | 0) & 1), 3);
-    else { const n = Math.floor((1 - G.shieldT / cd) * 16); ctx.fillStyle = FG; for (let i = 0; i < n; i++) { const a = i / 16 * 6.283 - 1.571; ctx.fillRect(Math.round(G.px + Math.cos(a) * R), Math.round(KY + Math.sin(a) * R), 2, 2); } }
-  }
   if (full) drawHazards(true);
   drawFx();
   if (full && DEV.hitbox) {                                   // developer: show the real collision shapes

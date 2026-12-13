@@ -33,7 +33,7 @@ export const S = { area: 1, dmg: 1, cd: 1, dur: 1, magnet: 1, nudge: 1, xp: 1, c
 export const orbs = [];
 // developer options (see dev.js): switched on from the hidden developer menu
 export const DEV = { unlocked: false, god: false, oneHit: false, noSpawn: false, noHazards: false, hitbox: false, info: false, speed: 1, fps: 0,
-  infDash: false, noWhales: false, noFleets: false, noGulls: false };
+  infDash: false, noWhales: false, noFleets: false, noGulls: false, noLanders: false };
 
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
@@ -661,7 +661,7 @@ function updateLanders(dt, m) {
   const D = LANDERS;
   if (!DEV.noSpawn && !G.boss && G.seaF < 0.05 && m > D.START_M) {
     G.landerT -= dt;
-    if (G.landerT <= 0) { spawnLander(); G.landerT = Math.max(D.EVERY_MIN, D.EVERY / (1 + m / 1000 * D.EVERY_PER_KM)) * rnd(0.8, 1.2); }
+    if (G.landerT <= 0 && !DEV.noLanders) { spawnLander(); G.landerT = Math.max(D.EVERY_MIN, D.EVERY / (1 + m / 1000 * D.EVERY_PER_KM)) * rnd(0.8, 1.2); }
   }
   for (let i = G.landers.length - 1; i >= 0; i--) {
     const L = G.landers[i];

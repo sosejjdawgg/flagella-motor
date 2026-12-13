@@ -246,11 +246,35 @@ function molSprites() {
   MOLSPR.motA = bake(statorGear({ bare: true }), 14, 14, { cx: 7, cy: 7, scale: 0.9, yaw: 0, pitch: 0.8, edge: 2, ao: 0.9, fog: 0, minR: 1.1 }, 6);
 }
 /** a glowing proton sprite of radius r pixels */
-function protonSprite(r) {
+export function protonSprite(r) {
   const key = Math.max(1, Math.min(6, Math.round(r)));
   let c = MOLSPR.proton.get(key);
   if (!c) { const s = key * 2 + 4; c = bake(particle('proton', 1), s, s, { cx: s / 2, cy: s / 2, scale: key, yaw: 0, pitch: 0, glowNoEdge: false }, 1)[0]; MOLSPR.proton.set(key, c); }
   return c;
+}
+/** a puff of protons venting from the cell (replaces the old white smoke rings): a few small protons drifting apart
+ *  and fading. t: 0..1 through its life, r: its size in pixels */
+export function drawVent(x, y, r, id, t) {
+  molSprites();
+  const n = 3 + (id % 3), sp = protonSprite(t < 0.4 ? 1.6 : 1.2);
+  ctx.globalAlpha = Math.max(0, 0.85 * (1 - t));
+  for (let k = 0; k < n; k++) {
+    const a = hsh(id * 17 + k) * 6.283, d = (0.3 + hsh(id * 31 + k) * 0.7) * r * (0.6 + t * 1.6);
+    ctx.drawImage(sp, Math.round(x + Math.cos(a) * d - sp.width / 2), Math.round(y + Math.sin(a) * d - sp.height / 2));
+  }
+  ctx.globalAlpha = 1;
+}
+/** ZORYA DEFENCE: a capsule of sugar beads round the cell, drawn behind it. charge 0..1 (1 = ready) */
+export function drawCapsule(x, y, R, charge, t) {
+  const n = 22, on = Math.floor(charge * n), spin = t * 0.6;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.283 - 1.571 + (charge >= 1 ? spin : 0), wob = charge >= 1 ? Math.sin(t * 3 + i * 1.7) * 0.8 : 0;
+    const px = Math.round(x + Math.cos(a) * (R + wob)), py = Math.round(y + Math.sin(a) * (R + wob));
+    ctx.globalAlpha = i < on ? (charge >= 1 ? 0.75 : 0.5) : 0.14;
+    ctx.fillStyle = i < on ? (i & 1 ? '#a6e23a' : '#e6ffb0') : '#5aa02a';
+    ctx.fillRect(px - 1, py - 1, 2, 2);
+  }
+  ctx.globalAlpha = 1;
 }
 /** LYSOZYME BURST: a cloud of tumbling lysozyme. density 0..1 (it thins out as it fades) */
 export function drawLysoCloud(x, y, r, id, t, density) {
@@ -324,6 +348,7 @@ export function bakeCells() {
 }
 /** which tier the cell has reached: by level, or MEGAMOTOR outright */
 export function cellTier(G) {
+  if (G.devTier >= 0) return G.devTier;                     // developer override
   if (G.evo && G.evo.storm) return 4;
   let t = 0; for (let i = 0; i < CELL_TIERS.length; i++) if (G.level >= CELL_TIERS[i].level) t = i;
   return t;

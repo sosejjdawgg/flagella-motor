@@ -66,7 +66,8 @@ export function musicFrame(track, muffle) {
   }
   decodePending();
   const t = ac.currentTime;
-  bus.gain.setTargetAtTime(save.sound ? (muffle ? MUSIC.VOLUME * MUSIC.MUFFLE_GAIN : MUSIC.VOLUME) : 0, t, 0.08);
+  muffle = muffle && save.muffle;
+  bus.gain.setTargetAtTime(save.music ? MUSIC.VOLUME * (save.musicVol / 10) * (muffle ? MUSIC.MUFFLE_GAIN : 1) : 0, t, 0.08);
   filter.frequency.setTargetAtTime(muffle ? MUSIC.MUFFLE_HZ : 20000, t, 0.1);
   if (track !== cur && (!track || track === 'menu' || track === 'snake' || buffers[track])) start(track);
   if (cur === 'menu') chipSchedule();

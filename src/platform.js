@@ -3,16 +3,19 @@ import { canvas, view } from './gfx.js';
 
 // ---- save -------------------------------------------------------------------
 const KEY = 'flagella.v1';                  // its own save: never touches Vape Kayak's
-const fresh = () => ({ cash: 0, best: 0, bestDist: 0, runs: 0, shop: {}, sound: true, tilt: false, seenIntro: false });
+const fresh = () => ({ cash: 0, best: 0, bestDist: 0, runs: 0, shop: {}, sound: true, tilt: false, seenIntro: false,
+  music: true, musicVol: 10, sfxVol: 10, runMusic: 'auto', menuMusic: 'menu', bossMusic: 'snake', muffle: true });
 export const save = fresh();
-export function loadSave() { try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); }   // falls back to the pre-rename save
+export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(save, s); if (!('music' in s)) save.music = save.sound; }   // older saves: one switch for both
   catch { /* private mode */ } }
 export function writeSave() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* ignore */ } }
 export function resetSave() { Object.assign(save, fresh()); writeSave(); }
 export const shopLvl = (id) => save.shop[id] || 0;
 
 // ---- audio ------------------------------------------------------------------
-let ac = null, noiseBuf = null, lastKill = 0;
+let ac = null, noiseBuf = null, lastKill = 0, fxBus = null;
+/** every sound effect goes through here, so the FX volume setting reaches all of them */
+const fxOut = () => { if (!fxBus) { fxBus = ac.createGain(); fxBus.connect(ac.destination); } fxBus.gain.value = save.sfxVol / 10; return fxBus; };
 export const getAC = () => ac;
 export function unlockAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -27,13 +30,13 @@ function tone(freq, dur, vol = 0.06, type = 'square', slide = 0, delay = 0) {
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+  o.connect(g).connect(fxOut()); o.start(t); o.stop(t + dur + 0.02);
 }
 function hiss(dur, vol = 0.05, delay = 0) {
   if (!ac || !save.sound) return;
   const t = ac.currentTime + delay, s = ac.createBufferSource(), g = ac.createGain();
   s.buffer = noiseBuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(g).connect(ac.destination); s.start(t); s.stop(t + dur + 0.02);
+  s.connect(g).connect(fxOut()); s.start(t); s.stop(t + dur + 0.02);
 }
 /** a clean phone beep: square wave, no slide, hard stop (the old Nokia speaker sound) */
 function beep(f, dur, vol = 0.045, delay = 0) {
@@ -41,7 +44,7 @@ function beep(f, dur, vol = 0.045, delay = 0) {
   const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = 'square'; o.frequency.setValueAtTime(f, t);
   g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * 0.85); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.01);
+  o.connect(g).connect(fxOut()); o.start(t); o.stop(t + dur + 0.01);
 }
 const seq = (notes, step, vol) => notes.forEach((f, i) => f && beep(f, step * 0.9, vol, i * step));
 /** the Snake boss's sounds, all phone beeps */
