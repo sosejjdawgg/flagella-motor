@@ -71,12 +71,85 @@ Everything the player sees is new. This table is the key:
 Removed: every name, likeness, joke and political reference from the original, the opening track (a cover of a
 commercial song), the share text and the parody notice. The two CC-BY chiptunes stay, credited in Settings.
 
+## The molecular renderer (src/mol.js, src/lab.js)
+
+The motors are not sprites. They are built sphere by sphere, at roughly real size in nanometres, and drawn every
+frame by a small software renderer written for pixel art. It follows David Goodsell's *Illustrate* method:
+
+1. **Spheres into a depth buffer.** Each sphere is rasterised into a z-buffer, along with which part and which
+   protein subunit won each pixel.
+2. **Outlines from the buffer, not from geometry.** Black wherever depth jumps (silhouettes), and a darker seam
+   wherever two different subunits touch. That seam is why each of the 34 C-ring subunits reads on its own.
+3. **Screen-space ambient occlusion.** Eight samples per pixel, so crevices go dark: the slot under each stator, the
+   grooves between subunits.
+4. **Five-tone ramps and a 4x4 Bayer dither.** Colour is never blended. Each part has its own ramp, picked from the
+   reel, so the motors sit with the game's pixel art.
+5. **A cutaway.** The front half of the envelope can be removed (SHELL), or a quarter wedge through the rings too
+   (DEEP), in the style of a textbook cross-section.
+
+### The models (from cryo-EM structures)
+
+**Flagellar motor:**
+- a 34-fold C-ring (FliG, FliM, FliN) with FliG's torque helices on its rim;
+- a 34-fold MS-ring;
+- a helical rod, spinning inside the P ring (cell wall) and L ring (outer membrane);
+- a curved hook, then an 11-protofilament filament coiled into a helix;
+- the export gate (a FlhA nonamer) and the FliI ATPase hexamer, held on FliH spokes;
+- 11 stators. Each is a MotA5 ring turning about a MotB2 axle that is anchored in the peptidoglycan;
+- the full envelope: both membranes, the cell wall mesh, and the LPS sugar fringe.
+
+**How the motor moves:**
+- The stators always turn clockwise.
+- To reverse, CheY-P docks on the C-ring and the ring widens. The rotor then meets the stators from their other
+  side and turns the other way. The lab's REVERSE button shows this.
+
+**ATP synthase:**
+- a 10-subunit c-ring and subunit a;
+- the gamma crankshaft;
+- an alpha3/beta3 head, held still by the side stalk;
+- protons flowing in and ATP leaving. In reverse, it burns ATP and pumps protons instead.
+
+**Stator close-up:** MotA's helix bundles turning around MotB, meshing with a sweep of FliG teeth.
+
+### Where you see it
+
+- **Title screen:** the hero motor, cut open and turning, with protons falling through the stators. Its filament
+  rises up behind the name.
+- **MOTOR LAB** (a title button):
+  - three machines: MOTOR, SYNTHASE and STATOR;
+  - drag to orbit, and zoom with + and -;
+  - cutaway OFF, SHELL or DEEP;
+  - callout labels with leader lines;
+  - a speed control with an honest "shown N times slower than life" readout;
+  - REVERSE;
+  - a rotating fact line.
+- **In game, baked at boot:**
+  - ATP synthase towers are 24 turning frames laid over the old plinth, so the beam and lamp position are
+    unchanged;
+  - Stator Ring orbs are MotA crowns spinning on their axles;
+  - C-ring hoops are rings of real FliG/FliM/FliN subunits, turning.
+
+**Cost:** about 10 to 30 ms for a full-screen render. Live views re-render at most every 45 ms, and drop to half
+resolution on slow devices.
+
+### Sources
+
+- Structures and mechanism:
+  - [CryoEM structures reveal how the bacterial flagellum rotates and switches direction](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11087270/)
+  - [Nature Microbiology 2024, MS-ring/C-ring supercomplex](https://link.springer.com/10.1038/s41564-024-01674-1)
+  - [Frontiers in Microbiology review, 2022](https://frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2022.911114/full)
+  - [eLife, Vibrio motor by cryo-ET](https://elifesciences.org/articles/61446.pdf)
+- Rendering method:
+  - [Illustrate (Scripps)](https://ccsb.scripps.edu/illustrate)
+  - [Goodsell, Autin and Olson, *Structure* 2019](https://pubmed.ncbi.nlm.nih.gov/31519398/)
+  - [Garrison et al. on the aesthetics of molecular illustration](https://vis.uib.no/wp-content/papercite-data/pdfs/garrison-aestheticsmol.pdf)
+
 ## Next steps (not done yet)
 
-- **The motor as the mechanic.** The reel's chapter 6 suggests the real hook: a **reverse** button. The cell
-  tumbles and picks a new heading, CheY-P lights up the C-ring, and the stator cloud flips direction.
-- **Weapon visuals.** Weapons still draw as white dithered clouds. They should become cyan proton jets, pink
-  stator orbs and gold rings.
+- **The motor as the mechanic.** The reel's chapter 6 suggests the real hook, which the MOTOR LAB now shows: a
+  **reverse** button. In game, the cell would tumble and pick a new heading.
+- **Weapon visuals.** The stator orbs and C-ring hoops are now molecular. The enzyme cloud and slime trail are still
+  white dither.
 - **Bosses for synthase 2 and 3**, again homages to retro games, picked from the reel:
   - fatty acid synthase as a *Tetris*-like assembly line;
   - a *Breakout* jumbo phage that you break by bouncing protons;

@@ -2,6 +2,7 @@
 import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
+import { MOLSPR, statorFrames, drawHoop } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
 import { drawBoss, drawBossTop, bossHud } from './boss.js';
@@ -139,7 +140,7 @@ function drawClouds() {
       continue;
     }
     if (y < -c.r || y > VH + c.r) continue;
-    if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) { drawDisc(c.x, y, c.r, 3); drawDisc(c.x, y, c.r - 2, 3); if (c.r > 12) drawDisc(c.x, y, c.r - 5, 3); } continue; }
+    if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) drawHoop(c.x, y, c.r, G.t); continue; }      // a C-ring of FliG/M/N subunits, turning
     const sea = G.seaF > 0.5;                                        // at sea, lighter clouds: you can see the fight through them
     drawDisc(c.x, y, c.r, (c.kind === 'puff' || c.kind === 'poof') ? (t < 0.1 ? (sea ? 1 : 0) : t < (sea ? 0.25 : 0.7) ? 1 : 2) : (t < (sea ? 0.3 : 0.65) ? 1 : 2));
   }
@@ -170,7 +171,7 @@ function drawLights(layer) {
     }
     if (!tower) continue;
     if (((G.t * 3) | 0) & 1) drawDisc(h.x, ly, 16, 3);                    // the lamp pulses
-    draw(SPR.lighthouse, h.x, top + SPR.lighthouse.height / 2);
+    draw(MOLSPR.synthase ? MOLSPR.synthase[((G.t * 10) | 0) % MOLSPR.synthase.length] : SPR.lighthouse, h.x, top + SPR.lighthouse.height / 2);   // a turning ATP synthase
     if (h.visited) textO(':(', h.x, y + 30, 2, FG, 0.5);
   }
 }
@@ -267,7 +268,7 @@ export function drawWorld(mode = 'full') {
   if (full) {
     drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawEnemies(); drawPods();
     for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // DNA darts from jumbo phages
-    if (!G.boss) for (const o of orbs) { const y = sy(o.wy); drawDisc(o.x, y, o.r, 1); drawDisc(o.x, y, o.r * 0.45, 0); }
+    if (!G.boss) for (const o of orbs) { const f = statorFrames(o.r)[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); }   // stators: MotA5 spinning on MotB
   }
   const hd = Math.round((G.heading || 0) / (Math.PI / 16)) * (Math.PI / 16);     // 32 headings: crisp pixels, smooth enough to feel analog
   if (full && !G.dead) drawRot(SPR.kayakHalo[G.paddle], G.px, KY, hd);   // keep her readable inside the fog: a black edge hugging her shape

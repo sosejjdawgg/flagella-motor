@@ -1,10 +1,11 @@
 // Boot, main loop and every menu screen (immediate-mode UI).
 import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION } from './config.js';
 import { preloadMusic, musicFrame, musicState, openerFinished } from './music.js';
-import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face } from './gfx.js';
+import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss } from './game.js';
 import { loadDev, openDev, devState, devCodeScreen, devScreen } from './dev.js';
 import { drawWorld, drawHud, dither, PAUSE_RECT } from './render.js';
+import { drawHero, labScreen, labReset, bakeSynthase, LAB } from './lab.js';
 import { save, loadSave, writeSave, resetSave, shopLvl, sfx, input, initInput, requestTilt, getAC } from './platform.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W, STEP = 1 / 60;
@@ -37,26 +38,23 @@ const ui = { button, panel, shade, say };
 function play() { if (save.seenIntro) newRun(); else { introThenPlay = true; G.mode = 'intro'; } }
 
 function titleScreen() {
-  const H = view.H, bob = Math.round(Math.sin(G.t * 2) * 3);
-  textO('THE TINIEST ENGINE ON EARTH', W / 2, H * 0.1 + bob, 2, GINGER, 0.5);
-  const wy = H * 0.1 + 34;
-  text('FLAGELLA', W / 2 + 4, wy + bob + 4, 9, BG, 0.5); textO('FLAGELLA', W / 2, wy + bob, 9, FG, 0.5);
-  // under the word, the motor's tail: a gold helix that never stops turning
-  for (let x = 30; x < W - 30; x += 2) {
-    const ph = x * 0.09 - G.t * 14, yy = wy + 62 + bob + Math.sin(ph) * 7;
-    rect(x, yy, 2, 3, Math.cos(ph) > 0 ? GINGER : '#8a6200');
-  }
-  textO('A MOLECULAR MOTOR ROGUELITE', W / 2, wy + 82 + bob, 2, FG, 0.5);
-  const by = Math.round(H * 0.43);
+  const H = view.H, o = Math.round((H - 640) * 0.35), bob = Math.round(Math.sin(G.t * 2) * 2);
+  // the hero: a flagellar motor, cut open and turning, its filament rising up behind the name
+  drawHero(28 + o, 300, G.t);
+  textO('THE TINIEST ENGINE ON EARTH', W / 2, 10 + o, 2, GINGER, 0.5);
+  text('FLAGELLA', W / 2 + 3, 32 + o + bob + 3, 9, BG, 0.5); textO('FLAGELLA', W / 2, 32 + o + bob, 9, FG, 0.5);
+  textO('A MOLECULAR MOTOR ROGUELITE', W / 2, 84 + o, 2, FG, 0.5);
+  textO('LIVE: 34-PART ROTOR, 11 STATORS', 8, 318 + o, 1, FG); textO('SHOWN 400X SLOWER', W - 8, 318 + o, 1, GINGER, 1);
+  const by = 334 + o;
   if (button(W / 2 - 90, by, 180, 44, 'PLAY', { scale: 4, inv: true })) play();
   const canBuy = !shopLvl('engine') && save.cash >= SHOP[0].costs[0] && ((G.t * 3) & 1);
-  if (button(W / 2 - 90, by + 54, 86, 30, canBuy ? 'SHOP !' : 'SHOP', { inv: canBuy })) { backTo = 'title'; G.mode = 'shop'; }
-  if (button(W / 2 + 4, by + 54, 86, 30, 'SETTINGS')) G.mode = 'settings';
-  if (button(W / 2 - 90, by + 92, 180, 26, 'HOW TO PLAY')) { introThenPlay = false; G.mode = 'intro'; }
-  textO('TAP LEFT / RIGHT TO STEER', W / 2, H * 0.79, 2, FG, 0.5);
-  textO('COLLECT PROTONS. GET POWERFUL.', W / 2, H * 0.79 + 16, 2, FG, 0.5);
-  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + save.cash + ' SUGAR', W / 2, H * 0.9, 2, FG, 0.5);
-  textO('100 TURNS A SECOND. THEN REVERSE.', W / 2, H * 0.79 + 34, 2, FG, 0.5);
+  if (button(W / 2 - 90, by + 52, 86, 30, canBuy ? 'SHOP !' : 'SHOP', { inv: canBuy })) { backTo = 'title'; G.mode = 'shop'; }
+  if (button(W / 2 + 4, by + 52, 86, 30, 'SETTINGS')) G.mode = 'settings';
+  if (button(W / 2 - 90, by + 88, 180, 30, 'MOTOR LAB', { inv: ((G.t * 1.5) | 0) % 4 === 0 })) { labReset(); G.mode = 'lab'; }
+  if (button(W / 2 - 90, by + 124, 180, 26, 'HOW TO PLAY')) { introThenPlay = false; G.mode = 'intro'; }
+  textO('TAP LEFT / RIGHT TO STEER. COLLECT PROTONS.', W / 2, by + 166, 1, FG, 0.5);
+  textO('100 TURNS A SECOND. THEN REVERSE.', W / 2, by + 178, 1, FG, 0.5);
+  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + save.cash + ' SUGAR', W / 2, H - 52, 2, FG, 0.5);
   textO('A FREE, NON-COMMERCIAL GAME ABOUT MOLECULAR MOTORS.', W / 2, H - 12, 1, FG, 0.5);
   textO('V' + VERSION, W - 6, H - 26, 1, DEV.unlocked ? GINGER : FG, 1);            // secret: tap the version number
   if (tapped(W - 70, H - 46, 70, 30)) openDev('title');
@@ -264,7 +262,7 @@ function frame(ts) {
       acc += dt * FAST * DEV.speed;
       while (acc >= STEP && G.mode === 'play') { update(STEP); acc -= STEP; }
     }
-  } else if (G.mode === 'title' || G.mode === 'shop' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || devTitle) idle(dt);
+  } else if (G.mode === 'title' || G.mode === 'lab' || G.mode === 'shop' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || devTitle) idle(dt);
   else G.t += dt;
 
   if (G.bot) {      // headless balance runs
@@ -272,14 +270,15 @@ function frame(ts) {
     if (G.mode === 'dead') { (window.__runs = window.__runs || []).push({ ...G.result, cause: G.cause, t: G.t, weapons: { ...G.weapons }, evo: { ...G.evo } }); newRun(); G.bot = true; }
   }
 
-  const onTitle = devTitle || G.mode === 'title' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
+  const onTitle = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
   try {   // audio must never be able to freeze the game
     musicFrame(G.boss && G.boss.phase !== 'won' && !onTitle ? 'snake' : !openerFinished() ? MUSIC.OPENER : onTitle ? 'menu' : MUSIC.BIOME_TRACKS[G.biomeIdx || 0], G.mode !== 'play' && G.mode !== 'title');
   } catch (err) { if (!musicErr) { musicErr = true; console.warn('music disabled:', err); } }
-  const menu = devTitle || G.mode === 'title' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
+  const menu = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
   drawWorld(menu ? 'menu' : 'full');
   if (!menu) drawHud();
   if (G.mode === 'title') titleScreen();
+  else if (G.mode === 'lab') { if (labScreen(ui, G.t, view.H) || input.pause) G.mode = 'title'; }
   else if (G.mode === 'levelup') levelUpScreen();
   else if (G.mode === 'dead') deadScreen();
   else if (G.mode === 'shop') shopScreen();
@@ -296,6 +295,7 @@ function frame(ts) {
 
 function boot() {
   loadSave(); loadDev(); resize(); buildSprites(); initInput(); preloadMusic();
+  try { bakeSynthase(SPR.lighthouse, 1 + LIGHTHOUSE_LAMP_Y); } catch (err) { console.warn('molecular sprites off:', err); }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.dead && !G.bot) G.mode = 'pause';
@@ -307,7 +307,7 @@ function boot() {
   });
   newRun(); G.mode = 'title'; G.banner = ''; G.inv = 0;
   if (params.get('bot')) { newRun(); G.bot = true; G.god = !!params.get('god'); G.hits = G.crashes = 0; }
-  window.__vc = { text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
+  window.__vc = { LAB, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
   requestAnimationFrame(frame);
 }
 boot();
