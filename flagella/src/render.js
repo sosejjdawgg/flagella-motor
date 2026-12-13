@@ -2,7 +2,7 @@
 import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA } from './config.js';
 import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
 import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
-import { MOLSPR, statorFrames, drawHoop, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
+import { MOLSPR, statorFrames, drawHoop, cellSprite, drawLysoCloud, drawStatorPop, drawSlime, drawPulse } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
 import { drawBoss, drawBossTop, bossHud } from './boss.js';
@@ -272,14 +272,15 @@ export function drawWorld(mode = 'full') {
     if (!G.boss) for (const o of orbs) { const f = statorFrames(o.r)[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); }   // stators: MotA5 spinning on MotB
   }
   const hd = Math.round((G.heading || 0) / (Math.PI / 16)) * (Math.PI / 16);     // 32 headings: crisp pixels, smooth enough to feel analog
-  if (full && !G.dead) drawRot(SPR.kayakHalo[G.paddle], G.px, KY, hd);   // keep her readable inside the fog: a black edge hugging her shape
+  const me = cellSprite(G) || SPR.kayak[G.paddle], meHalo = cellSprite(G, true) || SPR.kayakHalo[G.paddle];   // the bacterium, its motor evolving with level
+  if (full && !G.dead) drawRot(meHalo, G.px, KY, hd);   // keep her readable inside the fog: a black edge hugging her shape
   if (full && G.dashT > 0 && !G.dead) {                       // dash: afterimages streaming behind her
-    for (let k = 3; k >= 1; k--) { ctx.globalAlpha = 0.5 - k * 0.12; drawRot(SPR.kayak[G.paddle], G.px - Math.sin(G.dashA) * k * 11, KY + Math.cos(G.dashA) * k * 11, hd); }
+    for (let k = 3; k >= 1; k--) { ctx.globalAlpha = 0.5 - k * 0.12; drawRot(me, G.px - Math.sin(G.dashA) * k * 11, KY + Math.cos(G.dashA) * k * 11, hd); }
     ctx.globalAlpha = 1;
   }
   if (G.flipT > 0 && !G.dead) {                              // capsized: she spins
-    drawRot(SPR.kayak[G.paddle], G.px, KY, hd + (1 - G.flipT / 0.8) * Math.PI * 2);
-  } else if (!G.dead && !(full && G.inv > 0 && ((G.t * 14) & 1))) drawRot(SPR.kayak[G.paddle], G.px, KY, hd);
+    drawRot(me, G.px, KY, hd + (1 - G.flipT / 0.8) * Math.PI * 2);
+  } else if (!G.dead && !(full && G.inv > 0 && ((G.t * 14) & 1))) drawRot(me, G.px, KY, hd);
   if (full && !G.dead && shopLvl('immunity')) {             // Zorya defence: solid ring when ready, dots filling in while it recharges
     const R = IMMUNITY.RADIUS, cd = IMMUNITY.COOLDOWN[shopLvl('immunity') - 1];
     if (G.shieldT <= 0) drawDisc(G.px, KY, R + (((G.t * 4) | 0) & 1), 3);

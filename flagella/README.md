@@ -129,6 +129,25 @@ frame by a small software renderer written for pixel art. It follows David Goods
 
 **Stator close-up:** MotA's helix bundles turning around MotB, meshing with a sweep of FliG teeth.
 
+### The player: a bacterium whose motor evolves
+
+The player is no longer a hand-drawn sprite. It is a rod-shaped cell built by the same renderer:
+- an envelope shell of lipid heads, with an eyespot at the front;
+- a flagellar motor set out behind the rear pole like an engine nacelle;
+- its flagella turning faster the faster you swim.
+
+The motor visibly evolves through a run, and each step is announced with a MOTOR UPGRADE banner:
+
+| Tier | Reached at | What you see |
+|---|---|---|
+| 0 | level 1 | Prototype: one short, thin, pale flagellum on a bare rotor |
+| 1 | level 4 | A real motor: gold filament, hook, C ring, MS ring, four stators |
+| 2 | level 9 | Two flagella in a bundle, P ring on the hook, six stators |
+| 3 | level 16 | Three flagella, L ring, eight stators on MotB posts, protons pouring in |
+| 4 | level 25, or MEGAMOTOR | Four flagella in a thick bundle, a double C ring, eleven stators |
+
+Small sprites use an outer outline (`outer: true`), so thin filaments keep their colour instead of turning into lines.
+
 ### Where you see it
 
 - **Title screen:** the hero motor, cut open and turning, with protons falling through the stators. Its filament

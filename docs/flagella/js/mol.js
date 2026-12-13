@@ -156,7 +156,7 @@ export class View {
     }
     // ---- post: outlines, ambient occlusion, ramps, dither ----
     const T = o.edge || 2.2, aoT = o.aoT || 1.6, aoR = Math.max(2, Math.round((o.ao || 2.6) * s)), fog = o.fog === undefined ? 0.35 : o.fog, span = Math.max(1, dmax - dmin);
-    const envDim = o.envDim || 0, q7 = aoR * 0.7 | 0, OX = [aoR, -aoR, 0, 0, q7, -q7, q7, -q7], OY = [0, 0, aoR, -aoR, q7, q7, -q7, -q7];
+    const outer = !!o.outer, envDim = o.envDim || 0, q7 = aoR * 0.7 | 0, OX = [aoR, -aoR, 0, 0, q7, -q7, q7, -q7], OY = [0, 0, aoR, -aoR, q7, q7, -q7, -q7];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const k = y * w + x, p4 = k * 4, id = ib[k];
       if (id < 0) { D[p4 + 3] = 0; continue; }
@@ -164,9 +164,10 @@ export class View {
       let edge = false, seam = false;
       for (let n = 0; n < 4; n++) {
         const nx = n === 0 ? x - 1 : n === 1 ? x + 1 : x, ny = n === 2 ? y - 1 : n === 3 ? y + 1 : y;
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) { edge = true; break; }
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) { if (outer) continue; edge = true; break; }
         const kk = ny * w + nx;
-        if (ib[kk] < 0 || zb[kk] > d + T) { edge = true; break; }
+        if (ib[kk] < 0) { if (outer) continue; edge = true; break; }          // outer: the silhouette line goes outside (added later), not over thin parts
+        if (zb[kk] > d + T) { edge = true; break; }
         if (ub[kk] !== sub && zb[kk] > d - 0.3) seam = true;
       }
       let v;
@@ -350,6 +351,62 @@ export function epsStrand(seed = 1) {
 }
 /** a single glowing particle (a proton: in water, really H3O+) */
 export function particle(part = 'proton', r = 1) { return new Model().s(0, 0, 0, r, part, 1).done(); }
+
+/** The player: a rod-shaped bacterium driven by flagellar motors at its rear pole. +y is forward.
+ *  tier 0..4 is how far its motor has evolved:
+ *    0 a prototype: one short, thin, pale flagellum on a bare rotor
+ *    1 a real motor: a gold filament, a hook, a C ring and four stators
+ *    2 two flagella in a bundle, P and L rings on the hook, six stators
+ *    3 three flagella, eight stators on MotB posts, protons pouring in
+ *    4 MEGAMOTOR: four flagella in a thick bundle, eleven stators round a big double C ring */
+export const CELL = { R: 6.5, H: 6.5 };
+export function bacterium(tier = 0) {
+  const m = new Model(), { R, H } = CELL, step = 1.85;
+  // the envelope: a shell of lipid heads, with darker sugar patches
+  const body = ++m.sub, patch = ++m.sub;
+  for (let y = -H - R + 0.6, row = 0; y <= H + R - 0.6; y += step * 0.82, row++) {
+    const dy = y > H ? y - H : y < -H ? y + H : 0, r = Math.sqrt(Math.max(0, R * R - dy * dy));
+    const n = Math.max(3, Math.round(6.283 * r / step));
+    for (let i = 0; i < n; i++) {
+      const a = (i + (row & 1) * 0.5) / n * 6.283, dark = rnd(row * 53 + i * 7) < 0.1;
+      m.s(Math.cos(a) * r, y, Math.sin(a) * r, 1.45, dark ? 'lps' : 'omHead', dark ? patch : body);
+    }
+  }
+  m.s(0, H + R - 0.2, 0, 1.6, 'omHead', body); m.s(0, -H - R + 0.2, 0, 1.6, 'omHead', body);
+  m.blob(2.2, H + 2.6, -R * 0.78, 0.7, 0.7, 0.5, 3, 0.75, 'motA', 0, 0, 0, 1, 77);                  // the eyespot
+  // the motor, set out behind the rear pole like an engine nacelle
+  const y0 = -H - R - [0.6, 1.4, 1.8, 2.2, 2.6][tier], cr = [2.4, 3.1, 3.7, 4.3, 5.1][tier];
+  if (tier >= 1) ring(Math.round(cr * 3), (i, c, s) => m.s(c * cr * 0.7, y0 + 1.9, s * cr * 0.7, 0.9, 'ms', 250 + i, 1));   // MS ring: the mount against the membrane
+  ring(Math.round(cr * 4), (i, c, s) => {
+    m.s(c * cr, y0, s * cr, 0.95, 'fliN', 300 + i, 1);
+    if (tier >= 1) m.s(c * cr * 0.95, y0 + 0.9, s * cr * 0.95, 1.0, 'fliM', 400 + i, 1);
+    if (tier >= 4) m.s(c * (cr + 0.9), y0 - 0.6, s * (cr + 0.9), 0.85, 'fliM', 450 + i, 1);         // MEGAMOTOR: a second ring
+  });
+  const ns = [0, 4, 6, 8, 11][tier], sr = cr + 1.5;
+  ring(ns, (i, c, s) => {
+    const sx = c * sr, sz = s * sr;
+    for (let j = 0; j < 3; j++) { const a = j * 2.094; m.s(sx + Math.cos(a) * 0.6, y0 + 0.4, sz + Math.sin(a) * 0.6, 0.95, 'motA', 500 + i, 2, sx, sz, -3); }
+    if (tier >= 3) { m.s(sx * 0.95, y0 + 1.5, sz * 0.95, 0.5, 'motB', 600 + i); m.s(sx * 0.9, y0 + 2.4, sz * 0.9, 0.5, 'motB', 600 + i); }
+    if (tier >= 3) m.s(sx * 1.12, y0 + 0.9, sz * 1.12, 0.55, 'proton', 700 + i);                        // protons, about to fall through
+  }, 0.2);
+  // hook, then the P and L rings on it
+  const hookLen = tier ? 3.2 : 1.8;
+  for (let k = 0; k < hookLen; k += 0.8) ring(6, (i, c, s) => m.s(c * 1.05, y0 - 0.8 - k, s * 1.05, 0.95, 'hook', 800 + i, 1), k);
+  if (tier >= 2) ring(10, (i, c, s) => m.s(c * 1.9, y0 - 1.2, s * 1.9, 0.6, 'pring', 850 + i));
+  if (tier >= 3) ring(10, (i, c, s) => m.s(c * 1.9, y0 - 2.4, s * 1.9, 0.6, 'lring', 860 + i));
+  // the flagella: helical filaments in a bundle, turning together
+  const nf = [1, 1, 2, 3, 4][tier], len = [15, 24, 30, 35, 40][tier], fr = [0.9, 1.05, 1.1, 1.15, 1.2][tier];
+  const A = [1.4, 2.1, 2.5, 2.8, 3.1][tier], part = tier ? 'filament' : 'hook', yh = y0 - 0.8 - hookLen;
+  for (let f = 0; f < nf; f++) {
+    const th = f / nf * 6.283, b = nf > 1 ? 0.9 : 0;
+    for (let sd = 0; sd < len; sd += 0.75) {
+      const amp = A * Math.min(1, sd / 6), ph = sd * 0.45 + th;
+      m.s(b * Math.cos(th) + amp * Math.cos(ph), yh - sd, b * Math.sin(th) + amp * Math.sin(ph), fr * (sd > len - 3 ? 0.8 : 1), part, 900 + f * 100 + ((sd / 3) | 0), 1);
+    }
+  }
+  m.extent = { front: H + R + 1, back: -yh + len + A, side: R + 1 };
+  return m.done();
+}
 
 // ---- animated extras ------------------------------------------------------------------------------------------
 /** protons pouring down through each stator's channel (they are what drives it) */

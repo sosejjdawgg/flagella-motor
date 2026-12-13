@@ -5,7 +5,7 @@ import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSpri
 import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss } from './game.js';
 import { loadDev, openDev, devState, devCodeScreen, devScreen } from './dev.js';
 import { drawWorld, drawHud, dither, PAUSE_RECT } from './render.js';
-import { drawHero, labScreen, labReset, bakeSynthase, LAB } from './lab.js';
+import { drawHero, labScreen, labReset, bakeSynthase, bakeCells, cellSprite, LAB } from './lab.js';
 import { save, loadSave, writeSave, resetSave, shopLvl, sfx, input, initInput, requestTilt, getAC } from './platform.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W, STEP = 1 / 60;
@@ -38,25 +38,26 @@ const ui = { button, panel, shade, say };
 function play() { if (save.seenIntro) newRun(); else { introThenPlay = true; G.mode = 'intro'; } }
 
 function titleScreen() {
-  const H = view.H, o = Math.round((H - 640) * 0.35), bob = Math.round(Math.sin(G.t * 2) * 2);
-  // the hero: a flagellar motor, cut open and turning, its filament rising up behind the name
-  drawHero(28 + o, 300, G.t);
-  textO('THE TINIEST ENGINE ON EARTH', W / 2, 10 + o, 2, GINGER, 0.5);
-  text('FLAGELLA', W / 2 + 3, 32 + o + bob + 3, 9, BG, 0.5); textO('FLAGELLA', W / 2, 32 + o + bob, 9, FG, 0.5);
-  textO('A MOLECULAR MOTOR ROGUELITE', W / 2, 84 + o, 2, FG, 0.5);
-  textO('LIVE: 34-PART ROTOR, 11 STATORS', 8, 318 + o, 1, FG); textO('SHOWN 400X SLOWER', W - 8, 318 + o, 1, GINGER, 1);
-  const by = 334 + o;
+  const H = view.H, o = Math.round((H - 640) * 0.3), bob = Math.round(Math.sin(G.t * 1.6) * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.66)'; ctx.fillRect(0, 0, W, H);                 // hush the canal: the words and the motor get the room
+  // the name, with air around it
+  textO('THE TINIEST ENGINE ON EARTH', W / 2, 26 + o, 2, GINGER, 0.5);
+  text('FLAGELLA', W / 2 + 3, 50 + o + bob + 3, 9, BG, 0.5); textO('FLAGELLA', W / 2, 50 + o + bob, 9, FG, 0.5);
+  textO('A MOLECULAR MOTOR ROGUELITE', W / 2, 110 + o, 2, FG, 0.5);
+  // the hero: a flagellar motor, cut open and turning, its filament rising out of the dark
+  drawHero(126 + o, 212, G.t);
+  text('LIVE, 400X SLOWER THAN LIFE', W / 2, 342 + o, 1, '#8c8c8c', 0.5);
+  const by = 362 + o;
   if (button(W / 2 - 90, by, 180, 44, 'PLAY', { scale: 4, inv: true })) play();
   const canBuy = !shopLvl('engine') && save.cash >= SHOP[0].costs[0] && ((G.t * 3) & 1);
-  if (button(W / 2 - 90, by + 52, 86, 30, canBuy ? 'SHOP !' : 'SHOP', { inv: canBuy })) { backTo = 'title'; G.mode = 'shop'; }
-  if (button(W / 2 + 4, by + 52, 86, 30, 'SETTINGS')) G.mode = 'settings';
-  if (button(W / 2 - 90, by + 88, 180, 30, 'MOTOR LAB', { inv: ((G.t * 1.5) | 0) % 4 === 0 })) { labReset(); G.mode = 'lab'; }
-  if (button(W / 2 - 90, by + 124, 180, 26, 'HOW TO PLAY')) { introThenPlay = false; G.mode = 'intro'; }
-  textO('TAP LEFT / RIGHT TO STEER. COLLECT PROTONS.', W / 2, by + 166, 1, FG, 0.5);
-  textO('100 TURNS A SECOND. THEN REVERSE.', W / 2, by + 178, 1, FG, 0.5);
-  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + save.cash + ' SUGAR', W / 2, H - 52, 2, FG, 0.5);
-  textO('A FREE, NON-COMMERCIAL GAME ABOUT MOLECULAR MOTORS.', W / 2, H - 12, 1, FG, 0.5);
-  textO('V' + VERSION, W - 6, H - 26, 1, DEV.unlocked ? GINGER : FG, 1);            // secret: tap the version number
+  if (button(W / 2 - 90, by + 54, 86, 30, canBuy ? 'SHOP !' : 'SHOP', { inv: canBuy })) { backTo = 'title'; G.mode = 'shop'; }
+  if (button(W / 2 + 4, by + 54, 86, 30, 'SETTINGS')) G.mode = 'settings';
+  if (button(W / 2 - 90, by + 92, 86, 30, 'MOTOR LAB')) { labReset(); G.mode = 'lab'; }
+  if (button(W / 2 + 4, by + 92, 86, 30, 'HOW TO')) { introThenPlay = false; G.mode = 'intro'; }
+  textO('TAP LEFT / RIGHT TO STEER', W / 2, by + 140, 1, '#b8b8b8', 0.5);
+  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + save.cash + ' SUGAR', W / 2, H - 46, 1, FG, 0.5);
+  text('A FREE, NON-COMMERCIAL GAME ABOUT MOLECULAR MOTORS.', W / 2, H - 14, 1, '#7a7a7a', 0.5);
+  textO('V' + VERSION, W - 6, H - 26, 1, DEV.unlocked ? GINGER : '#7a7a7a', 1);            // secret: tap the version number
   if (tapped(W - 70, H - 46, 70, 30)) openDev('title');
 }
 
@@ -86,7 +87,7 @@ function introScreen() {
     rect(sx + 12 + off, yy, 2, 8); rect(sx + sw - 14 - off, yy, 2, 8);
   }
   for (let i = 0; i < 3; i++) { const vy = ((t * 60 + i * 40) % 120) - 12; if (vy < 52) draw(SPR.vape[((t * 9 + i * 3) | 0) & 15], sx + sw / 2 + Math.sin((t - (60 - vy) / 60) * 1.5) * 34, sy0 + vy); }
-  draw(SPR.kayak[((t * 3) | 0) & 1], kx, sy0 + 62);
+  draw(cellSprite(G, false, 1) || SPR.kayak[((t * 3) | 0) & 1], kx, sy0 + 62);
   ctx.restore(); box(sx, sy0, sw, sh);
   text('TAP THE LEFT OR', 186, y + 42, 2); text('RIGHT HALF OF', 186, y + 55, 2); text('THE SCREEN TO', 186, y + 68, 2); text('STEER.', 186, y + 81, 2);
   rect(186, y + 100, 70, 24, goingLeft ? FG : BG); box(186, y + 100, 70, 24); text('< LEFT', 221, y + 107, 2, goingLeft ? BG : FG, 0.5);
@@ -295,7 +296,7 @@ function frame(ts) {
 
 function boot() {
   loadSave(); loadDev(); resize(); buildSprites(); initInput(); preloadMusic();
-  try { bakeSynthase(SPR.lighthouse, 1 + LIGHTHOUSE_LAMP_Y); } catch (err) { console.warn('molecular sprites off:', err); }
+  try { bakeSynthase(SPR.lighthouse, 1 + LIGHTHOUSE_LAMP_Y); bakeCells(); } catch (err) { console.warn('molecular sprites off:', err); }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.dead && !G.bot) G.mode = 'pause';

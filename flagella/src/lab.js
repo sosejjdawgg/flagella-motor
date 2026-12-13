@@ -3,7 +3,7 @@
 import { COLORS, VIEW } from './config.js';
 import { ctx, rect, box, text, textO, wrap } from './gfx.js';
 import { stick } from './platform.js';
-import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
+import { View, Dyn, flagellarMotor, atpSynthase, statorGear, cRingUnit, lysozyme, epsStrand, particle, bacterium, motorProtons, motorCheY, synthaseProtons, gearProtons, bake } from './mol.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W;
 const REAL = 2 * Math.PI * 100;          // a real E. coli motor: about 100 turns a second, in radians a second
@@ -25,6 +25,16 @@ class Live {
       this.v.size(Math.ceil(w / k), Math.ceil(h / k));
       const t0 = performance.now();
       this.img = this.v.draw(scene(this.d.clear(), this.d2.clear()), { ...o, cx: o.cx / k, cy: o.cy / k, scale: o.scale / k });
+      if (o.fade) {                                                     // fade the top out (the filament rises into nothing)
+        const src = this.img;
+        if (!this.buf || this.buf.width !== src.width || this.buf.height !== src.height) { this.buf = document.createElement('canvas'); this.buf.width = src.width; this.buf.height = src.height; }
+        const g = this.buf.getContext('2d'), fh = o.fade / k;
+        g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
+        g.globalCompositeOperation = 'destination-out';
+        for (let y = 0; y < fh; y += 1) { if ((y & 1) === 0 || y < fh * 0.5) { g.globalAlpha = 1 - y / fh; g.fillRect(0, y, src.width, 1); } }
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        this.img = this.buf;
+      }
       this.cost = this.cost * 0.75 + (performance.now() - t0) * 0.25;
       if (!this.half && this.cost > 30) { this.half = true; this.cost = 10; }
       this.next = t + Math.max(0.045, this.cost * 3 / 1000);
@@ -36,13 +46,13 @@ class Live {
 // ---- the title screen's hero ---------------------------------------------------------------------------------
 const hero = new Live();
 let heroAng = 0, heroLast = 0;
-/** the motor, cut open, turning behind the title: its filament rises up behind the word */
+/** the motor, cut open, turning under the title: its filament rises and fades out before it reaches the words */
 export function drawHero(y0, h, t) {
   models();
   heroAng += Math.min(0.1, Math.max(0, t - heroLast)) * BASE * 1.3; heroLast = t;
   const yaw = 0.45 + Math.sin(t * 0.21) * 0.3;
   hero.draw(0, y0, W, h, t, (d) => [MOTOR, motorProtons(d, MOTOR, t)],
-    { cx: W / 2, cy: h - 62, scale: 2.5, yaw, pitch: 0.16, angle: heroAng, cut: 0, envDim: 1 });
+    { cx: W / 2, cy: h - 48, scale: 2.05, yaw, pitch: 0.16, angle: heroAng, cut: 0, envDim: 1, fade: 56 });
 }
 
 // ---- the MOTOR LAB --------------------------------------------------------------------------------------------
@@ -283,4 +293,42 @@ export function drawPulse(x, y, r, id, thin) {
       ctx.drawImage(small, Math.round(x + Math.cos(a) * d - small.width / 2), Math.round(y + Math.sin(a) * d - small.height / 2));
     }
   }
+}
+
+// ---- the player: a bacterium whose motor evolves through the run ---------------------------------------------
+export const CELL_TIERS = [
+  { level: 1, name: 'PROTOTYPE MOTOR' },
+  { level: 4, name: 'FIRST STATORS: A REAL MOTOR' },
+  { level: 9, name: 'TWO FLAGELLA, ONE BUNDLE' },
+  { level: 16, name: 'THREE FLAGELLA. PROTONS POURING IN' },
+  { level: 25, name: 'MEGAMOTOR: ELEVEN STATORS' },
+];
+/** a 1-pixel black edge round a sprite, drawn under it so the cell reads inside the enzyme fog */
+function haloOf(src) {
+  const c = document.createElement('canvas'); c.width = src.width + 2; c.height = src.height + 2; const g = c.getContext('2d');
+  for (let dx = 0; dx <= 2; dx++) for (let dy = 0; dy <= 2; dy++) g.drawImage(src, dx, dy);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = BG; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+/** 8 frames of each tier, centred on the cell's body so it turns about its middle, not its tail */
+export function bakeCells() {
+  MOLSPR.cell = [0, 1, 2, 3, 4].map((tier) => {
+    const m = bacterium(tier), e = m.extent, s = 1.1;
+    const w = Math.ceil(e.side * 2 * s) + 6, h = Math.ceil(Math.max(e.front, e.back) * 2 * s) + 6;
+    const raw = bake(m, w, h, { cx: w / 2, cy: h / 2, scale: s, yaw: 0.35, pitch: 0.3, edge: 2.2, ao: 1.5, aoT: 1.2, fog: 0.2, minR: 0.9, outer: true }, 8, -Math.PI * 2);
+    const frames = raw.map((r) => { const c = haloOf(r); c.getContext('2d').drawImage(r, 1, 1); return c; });   // its own 1-pixel outline
+    return { frames, halo: frames.map(haloOf) };
+  });
+}
+/** which tier the cell has reached: by level, or MEGAMOTOR outright */
+export function cellTier(G) {
+  if (G.evo && G.evo.storm) return 4;
+  let t = 0; for (let i = 0; i < CELL_TIERS.length; i++) if (G.level >= CELL_TIERS[i].level) t = i;
+  return t;
+}
+/** the cell's current sprite (halo: its black edge). The filaments turn faster the faster it swims */
+export function cellSprite(G, halo = false, tier = cellTier(G)) {
+  const c = MOLSPR.cell && MOLSPR.cell[tier]; if (!c) return null;
+  const f = ((G.t * (9 + (G.speed || 100) / 16 + (G.dashT > 0 ? 12 : 0))) | 0) & 7;
+  return (halo ? c.halo : c.frames)[f];
 }

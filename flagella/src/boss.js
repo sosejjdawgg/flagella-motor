@@ -9,6 +9,7 @@
 // Its head is instant death. It is smart: it won't walk into a space too small for it, so you need a long
 // enough tail to box it in. Vapes are useless against it.
 import { COLORS, BOSS } from './config.js';
+import { cellSprite } from './lab.js';
 import { G, enemies, clouds, vapes, hazards, orbs, burst, addFloater, addPart, die, hurt, calcStats } from './game.js';
 import { ctx, rect, box, text, textO, view, SPR } from './gfx.js';
 import { sfx, nokia } from './platform.js';
@@ -429,14 +430,14 @@ export function drawBossTop(sy) {
   }
   // across a seam you're on both sides at once, so you can see where you'll come out
   if (B.wrap) {
-    const Wd = B.N * SN.CELL, k = SPR.kayak[G.paddle], gx = G.px - B.x0 < 26 ? Wd : B.x0 + Wd - G.px < 26 ? -Wd : 0, gy = G.dist - B.y0 < 26 ? Wd : B.y0 + Wd - G.dist < 26 ? -Wd : 0;
+    const Wd = B.N * SN.CELL, k = (cellSprite(G) || SPR.kayak[G.paddle]), gx = G.px - B.x0 < 26 ? Wd : B.x0 + Wd - G.px < 26 ? -Wd : 0, gy = G.dist - B.y0 < 26 ? Wd : B.y0 + Wd - G.dist < 26 ? -Wd : 0;
     ctx.globalAlpha = 0.55;
     for (const [ox, oy] of [[gx, 0], [0, gy], [gx, gy]]) if (ox || oy) { ctx.save(); ctx.translate(Math.round(G.px + ox), sy(G.dist + oy)); ctx.rotate(G.heading || 0); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
   // your tail: a line of daughter cells following your wake
   for (const p of G.tailPos) {
-    const k = SPR.kayak[((B.t * 3) | 0) & 1];
+    const k = (cellSprite(G) || SPR.kayak[((B.t * 3) | 0) & 1]);
     ctx.save(); ctx.translate(Math.round(p.x), sy(p.wy)); ctx.rotate(p.a); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore();
   }
 }
