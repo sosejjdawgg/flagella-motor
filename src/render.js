@@ -1,7 +1,7 @@
 // Draws the world and the in-run HUD. Three colours only: black, white, ginger.
-import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS, KINESIN } from './config.js';
-import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, LIGHTHOUSE_LAMP_Y } from './gfx.js';
-import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres } from './game.js';
+import { VIEW, COLORS, BIOMES, VAPING, JUICE, IMMUNITY, PLAYER, SEA, LANDERS, KINESIN, OVERDRIVE } from './config.js';
+import { ctx, view, rect, box, text, textO, textW, draw, drawDisc, face, SPR, hash, halo, LIGHTHOUSE_LAMP_Y } from './gfx.js';
+import { G, S, DEV, orcaAt, vapes, enemies, hazards, clouds, parts, floaters, orbs, biomeAt, dangerAt, seaAt, leftAt, rightAt, playerY, metres, buildPower } from './game.js';
 import { MOLSPR, statorFrames, drawHoop, cellSprite, PHAGE, drawLysoCloud, drawStatorPop, drawSlime, drawPulse, drawVent, drawCapsule } from './lab.js';
 import { save, shopLvl, stick, STICK_R, moveVector } from './platform.js';
 import { devOverlay } from './dev.js';
@@ -9,7 +9,7 @@ import { drawBoss, drawBossTop, bossHud } from './boss.js';
 
 const { BG, FG, GINGER } = COLORS, W = VIEW.W;
 export const BAR_H = 64;
-let PY = 0, KY = 0, D = 0, VW = VIEW.W, VH = 640, checker = null;   // PY: the kayak's resting row; KY: where she is drawn (the camera can lead her)
+let PY = 0, KY = 0, D = 0, VW = VIEW.W, VH = 640, checker = null, FXA = 1;   // FXA: opacity of your own weapon effects   // PY: the kayak's resting row; KY: where she is drawn (the camera can lead her)
 const sy = (wy) => PY - Math.round(wy - D);
 
 function getChecker() {
@@ -87,6 +87,7 @@ function drawBanks(lo, hi) {
     const dh = hash(j * 271);
     if (dh < 0.045) {
       const s = bi === 0 ? (dh < 0.011 ? SPR.signs[(dh * 9973 | 0) % SPR.signs.length] : dh < 0.025 ? SPR.lamp : SPR.bollard) : bi === 1 ? SPR.cactus : SPR.palm;
+      ctx.globalAlpha = A.prop;
       if (dh * 1000 % 2 < 1) { if (l - CX > s.width + 20) ctx.drawImage(s, l - s.width - 10, y); } else if (r < CX + VW - s.width - 20) ctx.drawImage(s, r + 11, y);
     }
     ctx.globalAlpha = 1;
@@ -200,20 +201,20 @@ function drawClouds() {
   for (let i = 0; i < clouds.n; i++) {
     const c = clouds.items[i], y = sy(c.wy), t = c.age / c.life;
     if (c.kind === 'nova') {
-      if (c.r < 150) { ctx.globalAlpha = 0.16; drawDisc(c.x, y, c.r - 6, 2); ctx.globalAlpha = 1; }   // a faint dither keeps the hit area readable
-      drawPulse(c.x, y, c.r, c.id, t >= 0.6);                            // an expanding shell of protons, thinning as it goes
+      if (c.r < 150) { ctx.globalAlpha = 0.16 * FXA; drawDisc(c.x, y, c.r - 6, 2); ctx.globalAlpha = 1; }   // a faint dither keeps the hit area readable
+      drawPulse(c.x, y, c.r, c.id, t >= 0.6, FXA);                            // an expanding shell of protons, thinning as it goes
       continue;
     }
     if (y < -c.r || y > VH + c.r) continue;
-    if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) drawHoop(c.x, y, c.r, G.t); continue; }      // a C-ring of FliG/M/N subunits, turning
+    if (c.kind === 'ring') { if (t < 0.85 || ((G.t * 20) & 1)) drawHoop(c.x, y, c.r, G.t, FXA); continue; }      // a C-ring of FliG/M/N subunits, turning
     const sea = G.seaF > 0.5;                                        // at sea, lighter clouds: you can see the fight through them
-    if (c.kind === 'poof') { ctx.globalAlpha = 0.25; drawDisc(c.x, y, c.r, 2); ctx.globalAlpha = 1; drawStatorPop(c.x, y, c.r, c.id, c.age); continue; }
+    if (c.kind === 'poof') { ctx.globalAlpha = 0.25 * FXA; drawDisc(c.x, y, c.r, 2); ctx.globalAlpha = 1; drawStatorPop(c.x, y, c.r, c.id, c.age); continue; }
     if (c.kind === 'puff') {                                         // a burst of lysozyme, tumbling, thinning as it fades
-      drawLysoCloud(c.x, y, c.r, c.id, G.t, t < (sea ? 0.25 : 0.7) ? 1 : 0.45);
+      drawLysoCloud(c.x, y, c.r, c.id, G.t, (t < (sea ? 0.25 : 0.7) ? 1 : 0.45) * FXA);
       continue;
     }
-    if (t >= (sea ? 0.3 : 0.65)) { ctx.globalAlpha = 0.25; drawDisc(c.x, y, c.r, 2); ctx.globalAlpha = 1; }   // slime: a tangle of biofilm sugar over a faint wash
-    drawSlime(c.x, y, c.r, c.id, G.t, t < (sea ? 0.3 : 0.65) ? 1 : 0.5);
+    if (t >= (sea ? 0.3 : 0.65)) { ctx.globalAlpha = 0.25 * FXA; drawDisc(c.x, y, c.r, 2); ctx.globalAlpha = 1; }   // slime: a tangle of biofilm sugar over a faint wash
+    drawSlime(c.x, y, c.r, c.id, G.t, (t < (sea ? 0.3 : 0.65) ? 1 : 0.5) * FXA);
   }
 }
 // lighthouses: a fixed beam from each one points the way to the next (never explained: you work it out)
@@ -294,6 +295,8 @@ function drawEnemies() {
     const e = enemies.items[i], y = sy(e.wy);
     if (y < -24 || y > VH + 24) continue;
     const s = SPR[e.type], bob = e.type === 'mozzie' || e.type === 'gull' ? 0 : Math.round(Math.sin(G.t * 6 + e.seed) * 1);
+    if (e.elite) { drawElite(e, s, y + bob); continue; }
+    if (e.type !== 'cutter' && e.type !== 'gull') { const hs = haloOf(s); ctx.drawImage(hs, Math.round(e.x - hs.width / 2), Math.round(y + bob - hs.height / 2)); }   // a black edge cuts it out of the fog
     if (e.flash > 0) drawDisc(e.x, y, e.r + 2, 0);
     else if (e.type === 'puffer' && e.inflate > 0) { const k = e.r / 7; ctx.drawImage(s, Math.round(e.x - s.width * k / 2), Math.round(y + bob - s.height * k / 2), Math.round(s.width * k), Math.round(s.height * k)); }
     else if (e.type === 'cutter') drawRot(s, e.x, y, Math.atan2(e.hx || 0, e.hy || 1));
@@ -301,15 +304,48 @@ function drawEnemies() {
     else draw(s, e.x, y + bob);
   }
 }
+const halos = new Map();
+function haloOf(s) { let h = halos.get(s); if (!h) { h = halo(s, 2); halos.set(s, h); } return h; }
+/** corner brackets round a box: the shape that says 'this one matters' */
+function brackets(x, y, hw, hh, c, k = 4) {
+  x = Math.round(x); y = Math.round(y); hw = Math.round(hw); hh = Math.round(hh);
+  for (const [sx, sy2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const cx = x + sx * hw, cy = y + sy2 * hh;
+    rect(sx < 0 ? cx : cx - k + 1, cy - (sy2 < 0 ? 0 : 1), k, 2, c); rect(cx - (sx < 0 ? 0 : 1), sy2 < 0 ? cy : cy - k + 1, 2, k, c);
+  }
+}
+/** OVERDRIVE elites: twice the size, a black outline, blinking pink brackets and a health bar */
+function drawElite(e, s, y) {
+  const k = e.scale, w = Math.round(s.width * k), h = Math.round(s.height * k), hs = haloOf(s);
+  ctx.drawImage(hs, Math.round(e.x - hs.width * k / 2), Math.round(y - hs.height * k / 2), Math.round(hs.width * k), Math.round(hs.height * k));
+  ctx.drawImage(s, Math.round(e.x - w / 2), Math.round(y - h / 2), w, h);   // always drawn: it soaks up fire for seconds, a flash would hide it
+  const R = e.r + 5;
+  brackets(e.x, y, R, R, e.flash > 0 || ((G.t * 5) | 0) & 1 ? FG : COLORS.ENEMY, 6);
+  const f = Math.max(0, e.hp / e.maxHp), bw = Math.round(R * 2);
+  rect(e.x - R, y - R - 7, bw, 4, BG); rect(e.x - R + 1, y - R - 6, Math.max(1, Math.round((bw - 2) * f)), 2, COLORS.ENEMY);
+}
+/** the obstacles in your way: anything solid or harmful in your column, up ahead, gets pink brackets, blinking
+ *  faster as it closes in. The river scrolls fast and the fight gets busy: this is what you must not miss */
+const WARN = { barge: 1, pier: 1, gate: 1, debris: 1, sandbar: 1, vortex: 1 };
+function drawWarnings() {
+  if (G.dead || G.seaF > 0.5) return;
+  for (let i = 0; i < hazards.n; i++) {
+    const h = hazards.items[i]; if (!WARN[h.type]) continue;
+    const dy = h.wy - G.dist, near = 1 - dy / 320;
+    if (dy < -h.hh || near <= 0) continue;
+    const hw = h.type === 'vortex' ? 14 : h.hw, hh = h.type === 'vortex' ? 14 : h.hh;
+    if (Math.abs(h.x - G.px) > hw + 22) continue;
+    if (((G.t * (4 + near * 10)) | 0) & 1) continue;
+    brackets(h.x, sy(h.wy), hw + 3, hh + 3, COLORS.ENEMY, 5);
+  }
+}
 // killer whales: a blinking dotted warning along the path, then the pod sweeps through, surfacing and diving
-let shadowFill = null;
 function drawRot(s, x, y, a) {
   if (!a) { draw(s, x, y); return; }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(a); ctx.drawImage(s, -(s.width >> 1), -(s.height >> 1)); ctx.restore();
 }
 function drawPods() {
   if (!G.pods || !G.pods.length) return;
-  if (!shadowFill) shadowFill = ditherFill('#4a6478', 0.5);
   for (const pod of G.pods) {
     const cx = pod.ax, cy = pod.ay;
     if (pod.t < SEA.ORCA_WARN + 0.35) {                                    // the warning: ripples along the line, ! where they come from
@@ -328,7 +364,7 @@ function drawPods() {
       const left = Math.cos(o.ang) < 0;
       ctx.save(); ctx.translate(Math.round(o.x), y); ctx.rotate(-o.ang); if (left) ctx.scale(1, -1);   // side-on, belly always down
       if (o.up) { const s = SPR.orca[((G.t / 0.55 * SPR.orca.length + i * 5) | 0) % SPR.orca.length]; ctx.drawImage(s, -(s.width >> 1), -(s.height >> 1)); }   // striding fast: it can't be stopped
-      else { ctx.fillStyle = shadowFill; ctx.fillRect(-34, -6, 68, 14); ctx.fillRect(-26, -9, 50, 20); }   // the dark shape under the surface...
+      else { const s = SPR.orcaShadow[((G.t / 0.9 * SPR.orcaShadow.length + i * 5) | 0) % SPR.orcaShadow.length]; ctx.drawImage(s, -(s.width >> 1), -(s.height >> 1)); }   // the dark shape under the surface: the kinesin, out of focus, still walking...
       ctx.restore();
       if (!o.up) {                                                      // ...and the fin slicing through it
         const f = SPR.orcaFin; ctx.save(); ctx.translate(Math.round(o.x), y - 6); if (left) ctx.scale(-1, 1);
@@ -367,13 +403,21 @@ export function drawWorld(mode = 'full') {
   ctx.fillStyle = FG; drawWater(lo, hi);
   const full = mode === 'full';
   hudShown = full;
-  if (full) { drawHazards(false); drawClouds(); }
+  // your own weapons go underneath everything that can hurt you, and thin out (fewer molecules per cloud) as the build grows, so obstacles and enemies
+  // always read on top of them however stacked the build is
+  const bp = full ? buildPower() : 0;
+  FXA = 1 - Math.min(1, Math.max(0, (bp - 12) / (OVERDRIVE.FX_POWER - 12))) * (1 - OVERDRIVE.FX_MIN);
+  if (full) {
+    drawClouds();
+    if (!G.boss) { for (const o of orbs) { const f = statorFrames(Math.min(o.r, 10))[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); } }   // stators: MotA5 spinning on MotB
+    drawHazards(false);
+  }
   drawBanks(lo, hi);
   if (full) {
     drawKinesins();
     drawBoss(sy); drawLights('base'); drawBossTop(sy); drawLights('top'); drawPickups(); drawLanders(); drawEnemies(); drawPods();
     for (const sh of G.shots) { const y = sy(sh.wy); rect(sh.x - sh.vx * 0.05 - 2, y + sh.vy * 0.05 - 2, 4, 4, '#7a1010'); rect(sh.x - 5, y - 5, 10, 10, '#000'); rect(sh.x - 4, y - 4, 8, 8, COLORS.ENEMY); rect(sh.x - 2, y - 2, 4, 4, GINGER); rect(sh.x - 1, y - 1, 2, 2, FG); }   // DNA darts from jumbo phages
-    if (!G.boss) for (const o of orbs) { const f = statorFrames(o.r)[((G.t * 16) | 0) & 7]; ctx.drawImage(f, Math.round(o.x - f.width / 2), Math.round(sy(o.wy) - f.height / 2)); }   // stators: MotA5 spinning on MotB
+    drawWarnings();
   }
   const hd = Math.round((G.heading || 0) / (Math.PI / 16)) * (Math.PI / 16);     // 32 headings: crisp pixels, smooth enough to feel analog
   const me = cellSprite(G) || SPR.kayak[G.paddle], meHalo = cellSprite(G, true) || SPR.kayakHalo[G.paddle];   // the bacterium, its motor evolving with level
@@ -438,6 +482,12 @@ export function drawHud() {
   // pause button stays up top, out of the thumbs' way
   rect(W - 28, 6, 22, 22, BG); box(W - 28, 6, 22, 22, FG, 2); rect(W - 21, 12, 3, 10); rect(W - 16, 12, 3, 10);
   if (G.bannerT > 0 && !(G.bannerT < 0.8 && ((G.t * 12) & 1))) G.banner.split('\n').forEach((l, i) => textO(l, W / 2, H * 0.2 + i * 24, i ? 2 : fit(l, W, 3), FG, 0.5));
+  if (G.od && !G.boss) {                                                     // OVERDRIVE: tier, and how long until the next
+    const lbl = 'OVERDRIVE ' + G.od, tw = textW(lbl, 2) + 10;
+    rect(4, 6, tw, 22, BG); box(4, 6, tw, 22, COLORS.ENEMY, 2);
+    text(lbl, 9, 10, 2, FG); rect(8, 22, Math.round((tw - 8) * G.odT / OVERDRIVE.TIER_EVERY), 2, COLORS.ENEMY);
+    if (save.bestOd) text('BEST ' + save.bestOd, 6, 32, 1, FG);
+  }
   drawStick();
   bossHud(W);
   if (save.runs < 2 && G.t < 6 && !G.dead && G.seaF < 0.5 && ((G.t * 3) & 1)) {

@@ -1,6 +1,5 @@
 // Canvas, pixel font, sprites. Everything is hard-edged: no arcs, no fillText.
-import { VIEW, COLORS, FLAVOUR } from './config.js';
-const FLAVOUR_SIGNS = FLAVOUR.BANK_SIGNS;
+import { VIEW, COLORS } from './config.js';
 
 const { BG, FG, GINGER, ENEMY, VAPE, CASH, TEA } = COLORS;
 export const canvas = document.getElementById('game');
@@ -121,7 +120,7 @@ function outlined(src, col = BG, thin = false) {
   return c;
 }
 /** a black silhouette of a sprite, grown by `grow` px: drawn underneath so it reads over white fog */
-function halo(src, grow) {
+export function halo(src, grow) {
   const w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
   const [c, g] = mk(w + grow * 2, h + grow * 2); g.fillStyle = BG;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) {
@@ -140,6 +139,12 @@ function art(rows, outline = true) {
     g.fillStyle = ART[ch] || FG; g.fillRect(x, y, 1, 1);
   } });
   return outline ? outlined(c, outline === true ? BG : outline) : c;
+}
+/** like art() but with its own palette: each character maps to a colour, '.' is transparent */
+function pal(rows, colours) {
+  const [c, g] = mk(Math.max(...rows.map(r => r.length)), rows.length);
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const col = colours[r[x]] || (r[x] === '#' ? FG : null); if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); } } });
+  return c;
 }
 function hash(n) { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; }
 export { hash };
@@ -506,6 +511,16 @@ export function buildSprites() {
   });
   SPR.channel = makeChannel();                                          // the pore in a lock's membrane wall
   SPR.orcaFin = doubled(makeOrcaFin());
+  // the convoy below the surface: the same giant kinesin, out of focus. A dark violet silhouette, half its pixels lit
+  // in a checker, so it reads as a shape under the water rather than a slab
+  SPR.orcaShadow = SPR.orca.map((f) => {
+    const [c, g] = mk(f.width, f.height), src = f.getContext('2d').getImageData(0, 0, f.width, f.height).data;
+    for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) {
+      if (src[(y * f.width + x) * 4 + 3] < 128) continue;
+      g.fillStyle = (x + y) & 1 ? '#2a1e48' : ((x >> 1) + (y >> 1)) & 1 ? '#4a3a78' : '#382a60'; g.fillRect(x, y, 1, 1);
+    }
+    return c;
+  });
   SPR.cutter = doubled(art([                                            // jumbo phage: big head, long tail, fibres. It fires DNA
     '....ccccc....', '...ccc#ccc...', '..ccc###ccc..', '.ccc#####ccc.', 'ccc#######ccc', 'ccc#######ccc', '.ccc#####ccc.', '..ccc###ccc..',
     '...ccc#ccc...', '....ccccc....', '.....###.....', '.....#x#.....', '.....###.....', '.....#x#.....', '.....###.....', '.....#x#.....',
@@ -515,15 +530,23 @@ export function buildSprites() {
     '.a..a...a...', 'aaa.aa.aaa..', '.aaaaaaaaaa.', 'aa.aaaaa.aaa', '.aaaa.aaaaa.', 'aaaaaaa.aa..', '.aa.aaaaaaa.', '..a..aa..a..']));
   SPR.barrel = art(['..####..', '.######.', '########', '.######.', '..xxxx..', '.######.', '########', '.######.']);   // ribosome: two subunits
   SPR.cone = art(['.p...p..', 'pp..pp..', '.ppp.pp.', '..ppp.pp', '.pp.ppp.', 'pp...pp.', '.p....p.']);              // misfolded protein
-  SPR.cactus = art(['#.#.#.', '.###..', '..#...', '..#...', '..#.#.', '..###.', '..#...', '.###..'], false);                // chemoreceptor
-  SPR.palm = art(['#...#.#..', '.#.#..#..', '..#..#...', '..##.#...', '...###...', '....#....', '....#....', '...###...', '..#####..'], false);   // dendrite
-  SPR.lamp = art(['.###.', '#.#.#', '#.#.#', '#.#.#', '#.#.#', '#.#.#', '#.#.#', '.###.'], false);                         // porin
-  SPR.signs = FLAVOUR_SIGNS.map((word) => {                             // little membrane labels
-    const w = word.length * 4 + 3, [c, g] = mk(w, 14);
-    g.fillStyle = FG; g.fillRect(0, 0, w, 9); g.fillRect((w >> 1) - 1, 9, 2, 5);
-    g.fillStyle = BG;
-    for (let i = 0; i < word.length; i++) { const gl = GL[word[i]]; if (gl) for (let p = 0; p < 15; p++) if (gl[p] === '1') g.fillRect(2 + i * 4 + p % 3, 2 + ((p / 3) | 0), 1, 1); }
-    return c;
-  });
-  SPR.bollard = art(['.##.', '####', '.##.', '.#.#', '.#.#'], false);   // a single lipid: head and two tails
+  // bank props: little molecules standing on the membrane walls, each in its biome's colours (code names are canal-era)
+  SPR.lamp = pal([                                                      // porin: a beta-barrel, its strands slanting round it
+    '.wwwwww.', 'wdxxxxdw', 'tdwtdwtd', 'wtdwtdwd', 'twtdwtdd', 'tdwtdwtd', 'wtdwtdwd', 'twtdwtdd', 'tdwtdwtd', '.dddddd.'],
+    { w: '#c8f8ff', t: '#4fc8d8', d: '#1f7f9a', x: BG });
+  SPR.bollard = pal([                                                   // a phospholipid: polar head, glycerol, two tails (one kinked)
+    '.hhh.', 'hHHHh', '.hhh.', '.ooo.', '.y.y.', '.y.y.', '.y.y.', '.y..y', '.y..y'],
+    { h: '#4fc8d8', H: '#e8ffff', o: GINGER, y: '#f0d890' });
+  SPR.signs = [
+    pal(['..ccc..', '.cCCCc.', 'cCC#CCc', 'cC###Cc', 'cCC#CCc', '.cCCCc.', '..ccc..'], { c: '#1f9ab8', C: VAPE }),   // H+: a proton
+    pal([                                                               // ATP: adenine, ribose, then three phosphates
+      '.nnn.n..........', 'nNNNnNn.........', 'nNNNnNNn.rrr....', 'nNNNnNn.rRRRr...', '.nnn.n..rRRRrlolololo', '........lrrrl.O.O.O.'],
+      { n: '#3f5fcf', N: '#9fb4ff', r: '#2f8f4f', R: '#8fe0a0', l: '#888888', o: '#ff8a2a', O: '#ffcf8a' }),
+  ];
+  SPR.cactus = pal([                                                    // chemoreceptor: ligand-binding head, helical rod, kinase at its foot
+    '..lll..', '.lLLLl.', 'lLL#LLl', '.lLLLl.', '..lll..', '...h...', '..hH...', '...Hh..', '..hH...', '...Hh..', '..hH...', '.kkKkk.', 'kKKkKKk', '.k...k.'],
+    { l: '#5f8f1f', L: '#c8f04a', h: '#5f8f1f', H: '#e6ffb0', k: '#8a5fc8', K: '#c8a8ff' });
+  SPR.palm = pal([                                                      // dendrite: a branching shaft studded with spines
+    'o...o..o.', '.s.s...s.', '..s...s..', '..ss.s..o', 'o..sss.s.', '.s..s.s..', '..s.sss..', '....s....', '...SSS...', '..SSSSS..'],
+    { o: '#ffd8f0', s: '#c87ab4', S: '#8a4f8f' });
 }

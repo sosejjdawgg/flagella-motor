@@ -92,7 +92,7 @@ export const BIOMES = {
   // until the open medium takes over. About 176 px at the start, ~250 by the neuron's end
   WIDEN: { EVERY: 250, STEP: 8, RAMP: 70, MAX: 262 },
   // the banks are walls of membrane now, not a shoreline: kept quiet so the molecules read first
-  BANK_ALPHA: { land: 0.5, edge: 0.65, deco: 0.45, danger: 0.9 },
+  BANK_ALPHA: { land: 0.5, edge: 0.65, deco: 0.45, prop: 0.8, danger: 0.9 },
   MEANDER: 52,               // max sideways wander of the canal centre
   CHUNK_GAP: [150, 130, 105, 90],// clear water between chunks
   // chunk pattern weights per biome [canal, desert, jungle]
@@ -294,7 +294,7 @@ export const WEAPONS = {
       { dirs: 4, dmg: 21, cd: 0.7,  size: 20, life: 0.7 },
       { dirs: 6, dmg: 26, cd: 0.6,  size: 22, life: 0.75 },
     ],
-    evo: { dirs: 8, dmg: 40, cd: 0.36, size: 30, life: 0.95 },
+    evo: { dirs: 8, dmg: 48, cd: 0.5, size: 26, life: 0.8 },   // gene duplication adds no directions once evolved
     desc: ['', 'MORE ENZYME, FASTER', 'THREE DIRECTIONS, ALWAYS ON', 'BIGGER, STRONGER', 'FOUR DIRECTIONS', 'SIX DIRECTIONS'],
   },
   trail: {
@@ -323,7 +323,7 @@ export const WEAPONS = {
       { n: 3, dmg: 15, r: 11, orbit: 46, respawn: 2.6 }, { n: 4, dmg: 18, r: 12, orbit: 52, respawn: 2.2 },
       { n: 5, dmg: 22, r: 13, orbit: 58, respawn: 1.8 },
     ],
-    evo: { n: 7, dmg: 34, r: 16, orbit: 66, outer: 6, respawn: 1.0 },
+    evo: { n: 7, dmg: 40, r: 11, orbit: 62, outer: 4, respawn: 1.0 },   // gene duplication adds no stators once evolved
     desc: ['STATORS CIRCLE THE CELL LIKE THE MOTOR\'S OWN RING AND POP ON ENEMIES', 'THIRD STATOR', 'WIDER, STRONGER', 'FOURTH STATOR', 'FIFTH STATOR'],
   },
 };
@@ -387,7 +387,6 @@ export const FLAVOUR = {
     debris: 'CLOGGED BY AMYLOID', bank: 'TOUCHED A TOXIC MEMBRANE', sandbar: 'STUCK IN A LIPID RAFT', swan: 'INFECTED BY A PHAGE', pap: 'TAGGED BY AN ANTIBODY',
     tumble: 'KNOTTED IN TAU', piranha: 'EATEN BY BDELLOVIBRIO', mozzie: 'OXIDISED BY FREE RADICALS', croc: 'SWALLOWED BY AN AMOEBA',
   },
-  BANK_SIGNS: ['H+', 'ATP'],
 };
 
 // ---- legal / about screen (Settings > About & Legal) -------------------------
@@ -425,6 +424,27 @@ export const MUSIC = {
     ufo:  { src: 'music/ufo.mp3',  loopStart: 23.690356, loopEnd: 62.607 },   // "Riding a UFO": intro once, then B + A' forever
     arab: { src: 'music/arab.mp3', loopStart: 19.12,     loopEnd: 51.12 },    // "Arabian Dancer": quiet lead-in once, then the 32 s body
   },
+};
+
+// ---- end game -----------------------------------------------------------------------------------------------------
+// OVERDRIVE: once the build is complete (every weapon evolved, every passive maxed) the run stops handing out upgrades
+// and starts climbing. Every TIER_EVERY seconds the tier goes up: enemies get tougher, faster and more numerous, and
+// ELITES turn up: big, armoured and marked, worth sugar. The best tier reached is saved: that's the end-game score.
+export const OVERDRIVE = {
+  TIER_EVERY: 25,              // seconds per tier
+  HP: 1.5,                     // enemy health x HP^tier: a complete build deals ~1000 damage a second, so this has to climb fast
+  SPEED: 0.07,                 // canal enemies move x (1 + tier * SPEED)
+  RATE: 0.25,                  // spawn rate x (1 + tier * RATE)
+  ELITE_EVERY: [9, 3.5],       // seconds between elites at tier 1, shrinking to the second number by tier 8
+  ELITE_HP: 4000,              // an elite's health at tier 1 (x HP per tier after that): a few seconds of focused fire
+  ELITE_SCALE: 2,              // drawn this much bigger, with a hit radius to match
+  ELITE_CASH: 3,               // sugar per elite, x tier
+  CASH_PER_TIER: 0.25,         // sugar paid at the end of the run x (1 + tier * this)
+  // level-ups past a complete build: small stacking mutations instead of filler
+  MUT_DMG: 0.08,               // +8% damage per VIRULENCE
+  MUT_MAGNET: 0.15,            // +15% pickup range per CHEMOTAXIS+
+  FX_MIN: 0.4,                 // your own weapon effects fade as your build grows, down to this opacity,
+  FX_POWER: 55,                //   reached at this build power, so enemies and obstacles stay readable
 };
 
 export const JUICE = {

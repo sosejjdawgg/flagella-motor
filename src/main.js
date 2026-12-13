@@ -1,8 +1,8 @@
 // Boot, main loop and every menu screen (immediate-mode UI).
-import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION } from './config.js';
+import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION, WEAPONS, PASSIVES, EVOLUTIONS } from './config.js';
 import { preloadMusic, musicFrame, musicState, openerFinished } from './music.js';
 import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face, LIGHTHOUSE_LAMP_Y } from './gfx.js';
-import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander, hazards } from './game.js';
+import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander, hazards, calcStats, metres, spawnElite } from './game.js';
 import { loadDev, openDev, devState, devCodeScreen, devScreen } from './dev.js';
 import { drawWorld, drawHud, dither, PAUSE_RECT } from './render.js';
 import { drawHero, labScreen, labReset, bakeSynthase, bakeCells, bakePhage, cellSprite, LAB } from './lab.js';
@@ -55,7 +55,7 @@ function titleScreen() {
   if (button(W / 2 - 90, by + 92, 86, 30, 'MOTOR LAB')) { labReset(); G.mode = 'lab'; }
   if (button(W / 2 + 4, by + 92, 86, 30, 'HOW TO')) { introThenPlay = false; G.mode = 'intro'; }
   textO('TAP LEFT / RIGHT TO STEER', W / 2, by + 140, 1, '#b8b8b8', 0.5);
-  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + save.cash + ' SUGAR', W / 2, H - 46, 1, FG, 0.5);
+  if (save.best) textO('BEST ' + save.best + ' H+   ' + save.bestDist + 'µM   ' + (save.bestOd ? 'OVERDRIVE ' + save.bestOd + '   ' : '') + save.cash + ' SUGAR', W / 2, H - 46, 1, FG, 0.5);
   text('A FREE, NON-COMMERCIAL GAME ABOUT MOLECULAR MOTORS.', W / 2, H - 14, 1, '#7a7a7a', 0.5);
   textO('V' + VERSION, W - 6, H - 26, 1, DEV.unlocked ? GINGER : '#7a7a7a', 1);            // secret: tap the version number
   if (tapped(W - 70, H - 46, 70, 30)) openDev('title');
@@ -154,7 +154,7 @@ function deadScreen() {
   draw(SPR.bigVape[((G.t * 10) | 0) & 15], W / 2, y + 108);
   text(r.vapes, W / 2, y + 126, 8, FG, 0.5);
   text(r.newBest ? 'NEW BEST!' : 'PROTONS', W / 2, y + 172, 2, r.newBest && ((G.t * 4) & 1) ? BG : FG, 0.5);
-  const rows = [['DISTANCE', r.m + 'µM'], ['LEVEL', r.level], ['DIGESTED', r.kills], ['SYNTHASES', r.lights || 'NONE'], ['SUGAR STORED', '+' + r.cash]];
+  const rows = [['DISTANCE', r.m + 'µM'], ['LEVEL', r.level], ['DIGESTED', r.kills], r.od ? ['OVERDRIVE', (r.newBestOd ? 'BEST! ' : '') + r.od + ' (' + r.elites + ' ELITES)'] : ['SYNTHASES', r.lights || 'NONE'], ['SUGAR STORED', '+' + r.cash]];
   rows.forEach(([a, b], i) => { text(a, 44, y + 202 + i * 18, 2); text(b, W - 44, y + 202 + i * 18, 2, FG, 1); });
   rect(44, y + 294, W - 88, 1);
   text('SUGAR STORE ' + save.cash, W / 2, y + 302, 2, FG, 0.5);
@@ -360,7 +360,9 @@ function boot() {
   });
   newRun(); G.mode = 'title'; G.banner = ''; G.inv = 0;
   if (params.get('bot')) { newRun(); G.bot = true; G.god = !!params.get('god'); G.hits = G.crashes = 0; }
-  window.__vc = { LAB, spawnLander, devState, hazards, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss };
+  window.__vc = { LAB, spawnLander, devState, hazards, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss, calcStats, metres, spawnElite,
+    // the dev menu's MAX ALL + ALL EVOS, for headless tests of the end game
+    maxBuild: () => { for (const id in WEAPONS) G.weapons[id] = WEAPONS[id].maxLvl; for (const id in PASSIVES) G.passives[id] = PASSIVES[id].maxLvl; for (const id in EVOLUTIONS) G.evo[id] = true; calcStats(); G.hp = G.maxHp; } };
   requestAnimationFrame(frame);
 }
 boot();
