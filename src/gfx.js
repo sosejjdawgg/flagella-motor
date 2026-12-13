@@ -215,10 +215,12 @@ function makeSandbar(seed) {
 }
 /** a septum (code: pier): a slab of membrane, lipid heads top and bottom, tails in between */
 function makePier() {
-  const [c, g] = mk(14, 22);
-  for (let y = 0; y < 22; y++) for (let x = 0; x < 14; x++) {
-    const head = y < 3 || y > 18, mid = y === 10 || y === 11;
-    g.fillStyle = head ? (((x + (y < 3 ? 0 : 1)) & 1) ? FG : VAPE) : mid ? BG : (x & 1) ? '#cfcfcf' : BG;
+  // taller than the bridge deck (22) so it always pokes out above and below it, and pink like the toxic membranes:
+  // a solid thing you must not swim into, never mistaken for the see-through deck
+  const H = 32, [c, g] = mk(14, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < 14; x++) {
+    const head = y < 4 || y > H - 5, mid = y === H / 2 - 1 || y === H / 2;
+    g.fillStyle = head ? (((x + (y >> 1)) & 1) ? '#ff8fc8' : '#ff4fa8') : mid ? '#3a0a24' : (x & 1) ? '#c43a82' : '#6a1440';
     g.fillRect(x, y, 1, 1);
   }
   return outlined(c);

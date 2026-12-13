@@ -90,11 +90,18 @@ function drawBanks(lo, hi) {
 }
 /** static bezel: the face is split down the middle and the split sits at the screen edges */
 function drawHazards(top) {
+  // the upper layer goes in two passes, decks then septums: the pool reorders items as others die (sweep swaps the
+  // last one into the gap), so a bridge's deck could otherwise be drawn after its septums and paint them out,
+  // leaving them invisible but still deadly
+  for (let pass = top ? 0 : 1; pass < 2; pass++) drawHazardPass(top, top && pass === 0);
+}
+function drawHazardPass(top, decksOnly) {
   for (let i = 0; i < hazards.n; i++) {
     const h = hazards.items[i], y = sy(h.wy);
     if (y < -80 || y > VH + 80) continue;
     const upper = h.type === 'deck' || h.type === 'pier';
     if (upper !== top) continue;
+    if (top && (h.type === 'deck') !== decksOnly) continue;
     if (h.type === 'barge') {
       const s = SPR.barge[h.len];
       if (h.fake) {       // heat haze: wobbly scanlines
@@ -125,8 +132,10 @@ function drawHazards(top) {
       }
     } else if (h.type === 'deck') {
       const l = Math.round(leftAt(h.wy)) - 6, r = Math.round(rightAt(h.wy)) + 6;
+      ctx.globalAlpha = 0.55;                                           // the deck is a bridge you pass under: kept see-through
       rect(l, y - 11, r - l, 22, BG); dither(l, y - 9, r - l, 18);
       rect(l, y - 12, r - l, 3); rect(l, y + 9, r - l, 3);
+      ctx.globalAlpha = 1;
     } else if (h.type === 'pier') draw(SPR.pier, h.x, y);
   }
 }
