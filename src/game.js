@@ -82,7 +82,7 @@ export function newRun() {
     weapons: { cloud: 1 + shopLvl('starter') }, passives: {}, evo: {},
     cd: { cloud: 0.5, trail: 0, nova: 1.5, rings: 0.5 }, orbA: 0, orbState: [], cloudId: 0,
     genY: 240, chunkN: 0, spawnT: 0, shake: 0, flash: 0, hitstop: 0, dead: false, deadT: 0,
-    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, kins: [], kinT: 0.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
+    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, kins: [], cargo: [], kinT: 0.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
     od: 0, odT: 0, eliteT: 0, eliteKills: 0, mut: { dmg: 0, magnet: 0 },
   });
   G.ph = [rnd(6.28), rnd(6.28), rnd(6.28)];
@@ -722,16 +722,49 @@ export function spawnLander(side = Math.random() < 0.5 ? -1 : 1) {
 /** put a walker on a wall, just off the top of the screen. Its heads land on whole tubulin dimers (KIN_U apart) */
 export function spawnKinesin(side = Math.random() < 0.5 ? -1 : 1, ahead = 520) {
   const U = 24, wy = Math.round((G.dist + ahead + rnd(0, 80)) / U) * U + 18;   // drawn double: heads land on beta-tubulin
-  G.kins.push({ side, wy0: wy, t: rnd(0, KINESIN.CYCLE) });
+  const armed = metres() >= KINESIN.START_M && Math.random() < KINESIN.CHANCE;
+  G.kins.push({ side, wy0: wy, t: rnd(0, KINESIN.CYCLE), state: armed ? 'walk' : 'idle', armT: 0, shots: 0, shotT: 0 });
+}
+/** where a walker's vesicle is: [x, wy]. It holds its cargo out into the lane, a little behind its heads */
+export function kinesinCargo(k) {
+  const a = k.wy0 + Math.floor(k.t / KINESIN.CYCLE) * 48, wall = k.side < 0 ? leftAt(a + 24) : rightAt(a + 24);
+  return [wall - k.side * 62, a + 10];
 }
 function updateKinesins(dt) {
   if (!G.boss && G.seaF < 0.05 && !DEV.noKinesins) {
     G.kinT -= dt;
     if (G.kinT <= 0) { if (G.kins.length < KINESIN.MAX) spawnKinesin(); G.kinT = rnd(KINESIN.EVERY[0], KINESIN.EVERY[1]); }
   }
+  const K = KINESIN;
   for (let i = G.kins.length - 1; i >= 0; i--) {
     const k = G.kins[i]; k.t += dt;
-    if (k.wy0 + (k.t / KINESIN.CYCLE) * 48 < G.dist - 420 || G.seaF > 0.6) G.kins.splice(i, 1);
+    if (k.state === 'walk' && !G.dead) {
+      const [, wy] = kinesinCargo(k);
+      if (wy - G.dist < K.ARM_AT && wy > G.dist + 60) { k.state = 'arm'; k.armT = K.WARN; sfx.no(); }
+    } else if (k.state === 'arm') {
+      if ((k.armT -= dt) <= 0) {
+        const [x, wy] = kinesinCargo(k);
+        k.state = 'fire'; k.shots = Math.round(K.SHOTS + metres() / 1000 * K.SHOTS_PER_KM); k.shotT = 0; k.fireWy = wy;
+        burst(x, wy, 14, 120, 0.4, 2); G.shake = Math.max(G.shake, 2); sfx.puff();
+      }
+    } else if (k.state === 'fire') {
+      if ((k.shotT -= dt) <= 0 && k.shots > 0) {
+        const [x] = kinesinCargo(k);
+        k.shots--; k.shotT = K.SHOT_EVERY;
+        G.cargo.push({ x, wy: k.fireWy, vx: -k.side * K.SHOT_SPEED, c: (k.shots * 7) % 3, age: 0 });
+        if (k.shots === 0) k.state = 'spent';
+      }
+    }
+    if (k.wy0 + (k.t / K.CYCLE) * 48 < G.dist - 420 || G.seaF > 0.6) G.kins.splice(i, 1);
+  }
+  // the cargo: packets of neurotransmitter flying across the lane. Each one that hits you hurts
+  const below = G.dist - (view.H - playerY()) - 40;
+  for (let i = G.cargo.length - 1; i >= 0; i--) {
+    const p = G.cargo[i]; p.x += p.vx * dt; p.age += dt;
+    if (p.wy < below || p.x < leftAt(p.wy) - 4 || p.x > rightAt(p.wy) + 4) { if (p.wy >= below) burst(p.x, p.wy, 4, 50, 0.25); G.cargo.splice(i, 1); continue; }
+    if (Math.abs(p.x - G.px) < K.SHOT_R + PLAYER.HIT_W && Math.abs(p.wy - G.dist) < K.SHOT_R + PLAYER.HIT_H && G.inv <= 0) {
+      hurt(1, 'kinesin'); burst(p.x, p.wy, 10, 100, 0.35); G.cargo.splice(i, 1);
+    }
   }
 }
 function updateLanders(dt, m) {

@@ -2,7 +2,7 @@
 import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION, WEAPONS, PASSIVES, EVOLUTIONS } from './config.js';
 import { preloadMusic, musicFrame, musicState, openerFinished } from './music.js';
 import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face, LIGHTHOUSE_LAMP_Y } from './gfx.js';
-import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander, hazards, calcStats, metres, spawnElite } from './game.js';
+import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander, hazards, calcStats, metres, spawnElite, spawnKinesin } from './game.js';
 import { loadDev, openDev, devState, devCodeScreen, devScreen } from './dev.js';
 import { drawWorld, drawHud, dither, PAUSE_RECT } from './render.js';
 import { drawHero, labScreen, labReset, bakeSynthase, bakeCells, bakePhage, cellSprite, LAB, MOLSPR } from './lab.js';
@@ -360,7 +360,7 @@ function boot() {
   });
   newRun(); G.mode = 'title'; G.banner = ''; G.inv = 0;
   if (params.get('bot')) { newRun(); G.bot = true; G.god = !!params.get('god'); G.hits = G.crashes = 0; }
-  window.__vc = { LAB, spawnLander, devState, hazards, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss, calcStats, metres, MOLSPR, spawnElite,
+  window.__vc = { LAB, spawnLander, devState, hazards, text, setFast: (n) => { FAST = n; }, musicState, G, save, newRun, enemies, clouds, vapes, SPR, face, centreAt, DEV, orcaPod, gullFlock, devJump, fleet, devBoss, calcStats, metres, MOLSPR, spawnKinesin, spawnElite,
     // the dev menu's MAX ALL + ALL EVOS, for headless tests of the end game
     maxBuild: () => { for (const id in WEAPONS) G.weapons[id] = WEAPONS[id].maxLvl; for (const id in PASSIVES) G.passives[id] = PASSIVES[id].maxLvl; for (const id in EVOLUTIONS) G.evo[id] = true; calcStats(); G.hp = G.maxHp; } };
   requestAnimationFrame(frame);

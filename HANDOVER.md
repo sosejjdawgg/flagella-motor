@@ -79,7 +79,7 @@ Code names are still kayak-era. The README has the full table.
 - **Colours:** pink means solid and deadly membrane. See-through bridge decks are biome-tinted, never pink.
 - **Hazard pool reorders on death** (`Pool.sweep` swaps the last item into the gap). Anything that must draw in a fixed order needs separate passes. This caused the "invisible septum" bug.
 - **Lane width** steps up every 250 µm up to the open medium (`BIOMES.WIDEN`). Banks are drawn dim (`BIOMES.BANK_ALPHA`).
-- **Kinesins** are scenery only. They are drawn at 2× scale, and their heads land on whole tubulin dimers (24 px), so their feet never slide.
+- **Kinesins** walk the walls and, past 150 µm, most of them attack once: a warning (blinking vesicle, pink dotted line), then a spray of cargo packets across the lane (`G.cargo`, `KINESIN` in `config.js`). Kept rare: at most 2 alive, one every 7-13 s. They are drawn at 2× scale, and their heads land on whole tubulin dimers (24 px), so their feet never slide.
 - **Debug handle `window.__vc`** (in `main.js`) is used by `tools/tour.cjs`:
   `G`, `DEV`, `SPR`, `hazards`, `enemies`, `newRun`, `devJump`, `orcaPod`, `fleet`, `devBoss`, `centreAt`, `face`, `LAB`, and others.
 - **Headless tests** fake `requestAnimationFrame` and step with `__step(n)` (see the top of `tools/tour.cjs`).
