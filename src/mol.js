@@ -48,6 +48,8 @@ const PARTS = {
   capsidX:  ['#16040e', '#3a0c28', '#6a1c4a', '#9a3a70', '#c880a8'],   // an emptied head, after it has injected
   sheath:   ['#06262a', '#125a5a', '#249a8a', '#56d4b2', '#c0fff0'],   // the contractile tail sheath
   fibre:    ['#1c1c26', '#40404e', '#70707e', '#a8a8b8', '#e8e8f4'],   // baseplate and tail fibres
+  dna:      ['#0e3c7a', '#2a6ec8', '#6aa8ff', '#b8dcff', '#ffffff'],   // the cell's own DNA: nucleoid and plasmids
+  ribo:     ['#4a2a6e', '#7a52a8', '#ad8ade', '#d8c4ff', '#ffffff'],   // ribosomes, drifting in the cytoplasm
 };
 const NAMES = Object.keys(PARTS), PI = {}; NAMES.forEach((n, i) => { PI[n] = i; });
 /** a part's index in the renderer's part buffer (View.pb) */
@@ -56,7 +58,7 @@ const RAMP = NAMES.map((n) => PARTS[n].map((h) => [parseInt(h.slice(1, 3), 16), 
 const GLOW = new Uint8Array(NAMES.length); for (const n of ['proton', 'cheY', 'atp']) GLOW[PI[n]] = 1;
 // what a cutaway removes: 1 = the envelope (membranes, wall, sugar), 2 = rings (only with o.cutRings)
 const CUT = new Uint8Array(NAMES.length);
-for (const n of ['imHead', 'tail', 'omHead', 'pg', 'lps']) CUT[PI[n]] = 1;
+for (const n of ['imHead', 'tail', 'omHead', 'pg', 'lps', 'eps']) CUT[PI[n]] = 1;
 for (const n of ['ms', 'fliG', 'fliM', 'fliN', 'pring', 'lring', 'alpha', 'beta', 'cring']) CUT[PI[n]] = 2;
 const SWITCH = new Uint8Array(NAMES.length); for (const n of ['fliG', 'fliM', 'fliN', 'cheY']) SWITCH[PI[n]] = 1;   // the C-ring widens when it switches
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -374,19 +376,47 @@ export function bacterium(tier = 0) {
   const g = [0.6, 0.74, 0.85, 0.94, 1][tier], q = (v) => v * g, rr = (v) => v * Math.max(0.82, g);
   const top = -H - R * 0.45;                                               // where the body is opened, onto the motor
   const at = (d) => top - 1.0 - d * g * 1.35;                                           // d: depth out of the cell, tier-4 units
-  // the envelope: a capsule of lipid heads with darker sugar patches, sliced open at the rear
-  const body = ++m.sub, patch = ++m.sub;
-  for (let y = -H - R + 0.6, row = 0; y <= H + R - 0.6; y += step * 0.82, row++) {
-    if (y < top + 0.4) continue;
-    const dy = y > H ? y - H : y < -H ? y + H : 0, r = Math.sqrt(Math.max(0, R * R - dy * dy));
-    const n = Math.max(3, Math.round(6.283 * r / step));
-    for (let i = 0; i < n; i++) {
-      const a = (i + (row & 1) * 0.5) / n * 6.283, dark = rnd(row * 53 + i * 7) < 0.1;
-      m.s(Math.cos(a) * r, y, Math.sin(a) * r, 1.45, dark ? 'lps' : 'omHead', dark ? patch : body);
+  // the envelope, layer by layer: each tier wraps the cell in one more. Inner membrane, then the peptidoglycan wall,
+  // the outer membrane, its sugar fringe, and finally a capsule. The bake cuts the near half away, so the layers show
+  // as nested rims round a window onto the cytoplasm. Open at the rear, round the motor
+  const shell = (rad, part, sr, st, keep = 1, seed = 1) => {
+    const sub = ++m.sub;
+    for (let y = -H - rad + 0.5, row = 0; y <= H + rad - 0.4; y += st * 0.82, row++) {
+      if (y < top + 0.4) continue;
+      const dy = y > H ? y - H : y < -H ? y + H : 0, r = Math.sqrt(Math.max(0, rad * rad - dy * dy));
+      const n = Math.max(3, Math.round(6.283 * r / st));
+      for (let i = 0; i < n; i++) {
+        if (keep < 1 && rnd(seed * 131 + row * 53 + i * 7) > keep) continue;
+        const a = (i + (row & 1) * 0.5) / n * 6.283;
+        m.s(Math.cos(a) * r, y, Math.sin(a) * r, sr, part, sub);
+      }
     }
+    m.s(0, H + rad - 0.2, 0, sr * 1.1, part, sub);
+  };
+  shell(R - 1.7, 'imHead', 0.75, 1.15);                                          // inner membrane: always
+  if (tier >= 1) shell(R - 0.85, 'pg', 0.6, 1.3, 0.8, 3);                        // the wall: a mesh, with gaps
+  if (tier >= 2) shell(R, 'omHead', 0.8, 1.3);                                   // outer membrane: the green barrier
+  if (tier >= 3) shell(R + 0.95, 'lps', 0.5, 1.4, 0.45, 7);                      // its sugar fringe
+  if (tier >= 4) shell(R + 1.9, 'eps', 0.55, 1.6, 0.35, 11);                     // a capsule round it all
+  // inside: the nucleoid, a supercoiled loop of DNA turning slowly with the motor
+  const ir = R - 2.6;
+  for (let t = 0; t < 6.283; t += 0.045) {
+    const lx = Math.cos(t) * ir * 0.62, ly = 0.6 + Math.sin(t) * (H + ir * 0.55), c9 = Math.cos(9 * t), s9 = Math.sin(9 * t);
+    m.s(lx + c9 * 0.75 * Math.cos(t), ly + c9 * 0.75 * Math.sin(t), s9 * 0.9, 0.55, 'dna', 1200 + ((t * 3) | 0), 1);
   }
-  m.s(0, H + R - 0.2, 0, 1.6, 'omHead', body);
-  m.blob(2.2, H + 2.6, -R * 0.78, 0.7, 0.7, 0.5, 3, 0.75, 'motA', 0, 0, 0, 1, 77);                  // the eyespot
+  // ribosomes: little two-part blobs, each circling its own patch of cytoplasm, more of them as the cell grows
+  const nr = [7, 9, 12, 14, 16][tier];
+  for (let i = 0; i < nr; i++) {
+    const a = rnd(i * 41 + 5) * 6.283, rr2 = (0.55 + rnd(i * 13 + 2) * 0.4) * ir, y = -H + 0.8 + rnd(i * 29 + 9) * (H * 2 + ir * 0.8);
+    const x = Math.cos(a) * rr2, z = Math.sin(a) * rr2, cx = x * 0.8, cz = z * 0.8, k = (i & 1 ? 1 : -1) * (1 + (i % 3 === 0));
+    m.s(x, y, z, 0.8, 'ribo', 1300 + i, 2, cx, cz, k); m.s(x + 0.55, y + 0.6, z, 0.6, 'ribo', 1300 + i, 2, cx, cz, k);
+  }
+  if (tier >= 2) for (let j = 0; j < tier - 1; j++) {                            // plasmids: small rings of DNA, spinning
+    const px = (j & 1 ? 1 : -1) * ir * 0.45, py = H - 0.4 - j * 1.6;
+    ring(9, (i, c, s2) => m.s(px + c * 0.9, py + s2 * 0.9, 0, 0.42, 'dna', 1400 + j, 2, px, 0, 2));
+  }
+  if (tier >= 3) for (let j = 0; j < 2 + tier - 3; j++)                         // ATP-rich granules, glowing
+    m.s((j & 1 ? -1 : 1) * ir * 0.3, -H + 1.2 + j * 2.1, 0.6, 0.55, 'atp', 1450 + j, 1);
   // C ring: the rotor's big wheel, each subunit a stack FliN / FliM / FliG with the torque helix sticking out
   const N = [8, 12, 14, 16, 18][tier], cr = q(6);
   ring(N, (i, c, s) => {
@@ -441,7 +471,8 @@ export function bacterium(tier = 0) {
   const hookLen = tier ? 3.2 : 1.8, y0 = at(out) - 1.2;
   for (let k = 0; k < hookLen; k += 0.65) ring(5, (i, c, s) => m.s(c * 0.9 + k * 0.25, y0 - k, s * 0.9, 0.75, 'hook', 800 + ((k * 3) | 0) * 5 + i, 1), k);
   // the polar flagella, a bundle turning together
-  const nf = [1, 1, 2, 3, 4][tier], len = [14, 24, 30, 35, 40][tier], fr = [0.9, 1.05, 1.1, 1.15, 1.2][tier];
+  const nf = [1, 1, 2, 3, 4][tier], len = [10, 15, 19, 23, 27][tier];   // short: the cell is the star, not the tail
+  const fr = [0.9, 1.05, 1.1, 1.15, 1.2][tier];
   const A = [1.4, 2.1, 2.5, 2.8, 3.1][tier], part = tier ? 'filament' : 'hook', yh = y0 - hookLen, hx = hookLen * 0.25;
   for (let f = 0; f < nf; f++) {
     const th = f / nf * 6.283, b = nf > 1 ? 0.9 : 0;
@@ -463,7 +494,7 @@ export function bacterium(tier = 0) {
     }
   });
   m.yb = at(3.6);
-  m.extent = { front: H + R + 1, back: -yh + len + A, side: Math.max(R + (lats.length ? 6.5 : 1), rad + 1) };
+  m.extent = { front: H + R + 2.6, back: -yh + len + A, side: Math.max(R + (lats.length ? 6.5 : 2.6), rad + 1) };
   return m.done();
 }
 /** protons falling through a cell's stators, out of the wall and down the channel into the cell. u: 0..1 through the loop */

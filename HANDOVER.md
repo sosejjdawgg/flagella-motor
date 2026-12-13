@@ -103,6 +103,13 @@ Earlier changes:
 - Motor Lab labels dim when their part is hidden.
 - Septum draw-order fix.
 
+## Player cell
+
+- `bacterium(tier)` in `mol.js`: the envelope is built as nested shells, one more per tier (inner membrane, wall, outer
+  membrane, sugar fringe, capsule), and `bakeCells` cuts away the near half (`CELL_CUT`) so the cytoplasm shows: a
+  supercoiled nucleoid turning with the motor, drifting ribosomes, plasmids (tier 2+) and ATP granules (tier 3+).
+  Flagella are kept short so the cell, not the tail, reads first.
+
 ## End game: OVERDRIVE
 
 - When the build is complete (every weapon evolved, every passive maxed), the run enters **OVERDRIVE** (`OVERDRIVE` in
