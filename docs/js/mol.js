@@ -62,6 +62,8 @@ for (const n of ['imHead', 'tail', 'omHead', 'pg', 'lps', 'eps']) CUT[PI[n]] = 1
 for (const n of ['ms', 'fliG', 'fliM', 'fliN', 'pring', 'lring', 'alpha', 'beta', 'cring']) CUT[PI[n]] = 2;
 const SWITCH = new Uint8Array(NAMES.length); for (const n of ['fliG', 'fliM', 'fliN', 'cheY']) SWITCH[PI[n]] = 1;   // the C-ring widens when it switches
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/** the part tables, for other renderers (the site's WebGL figures draw the same models with the same palette) */
+export const partTables = () => ({ names: NAMES, ramps: RAMP, cut: CUT, sw: SWITCH, glow: GLOW, bayer: BAYER });
 
 // ---- a model: flat arrays of spheres -------------------------------------------------------------------------
 // spin 0: fixed. 1: turns with the rotor about the y axis. 2: turns about its own axis (cx, cz) at k x the rotor.
