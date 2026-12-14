@@ -294,7 +294,9 @@ export class GLView {
   }
   /** camera matrices and helpers for this frame */
   camera(cam) {
-    const asp = this.c.width / this.c.height, fov = cam.fov || 0.5, eye = eyeOf(cam);
+    const asp = this.c.width / this.c.height, eye = eyeOf(cam);
+    let fov = cam.fov || 0.5;
+    if (cam.fitW && asp < cam.fitW) fov = 2 * Math.atan(Math.tan(fov / 2) * cam.fitW / asp);   // a tall, narrow canvas (a phone) keeps the same width in view
     const near = Math.max(1, cam.dist - (cam.depth || 160)), far = cam.dist + (cam.depth || 160);
     const view = lookAt(eye, cam.target), proj = perspective(fov, asp, near, far);
     const tx = eye[0] - cam.target[0], tz = eye[2] - cam.target[2], tl = Math.hypot(tx, tz) || 1;
