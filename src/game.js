@@ -722,7 +722,7 @@ export function spawnLander(side = Math.random() < 0.5 ? -1 : 1) {
 /** put a walker on a wall, just off the top of the screen. Its heads land on whole tubulin dimers (KIN_U apart) */
 export function spawnKinesin(side = Math.random() < 0.5 ? -1 : 1, ahead = 520) {
   const U = 24, wy = Math.round((G.dist + ahead + rnd(0, 80)) / U) * U + 18;   // drawn double: heads land on beta-tubulin
-  const armed = metres() >= KINESIN.START_M && Math.random() < KINESIN.CHANCE;
+  const armed = metres() >= KINESIN.START_M;
   G.kins.push({ side, wy0: wy, t: rnd(0, KINESIN.CYCLE), state: armed ? 'walk' : 'idle', armT: 0, shots: 0, shotT: 0 });
 }
 /** where a walker's vesicle is: [x, wy]. It holds its cargo out into the lane, a little behind its heads */
@@ -739,8 +739,8 @@ function updateKinesins(dt) {
   for (let i = G.kins.length - 1; i >= 0; i--) {
     const k = G.kins[i]; k.t += dt;
     if (k.state === 'walk' && !G.dead) {
-      const [, wy] = kinesinCargo(k);
-      if (wy - G.dist < K.ARM_AT && wy > G.dist + 60) { k.state = 'arm'; k.armT = K.WARN; sfx.no(); }
+      const [x, wy] = kinesinCargo(k), bx = x + k.side * 42;          // provoked: you swam too close to its body on the wall
+      if (Math.hypot(bx - G.px, wy - G.dist) < K.PROVOKE) { k.state = 'arm'; k.armT = K.WARN; sfx.no(); }
     } else if (k.state === 'arm') {
       if ((k.armT -= dt) <= 0) {
         const [x, wy] = kinesinCargo(k);

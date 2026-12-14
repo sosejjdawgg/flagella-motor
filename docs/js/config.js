@@ -123,13 +123,12 @@ export const KINESIN = {
   EVERY: [7, 13],         // seconds between new walkers
   CYCLE: 1.5,             // seconds for one full cycle: two steps, each head striding two tubulin dimers. Unhurried
   MAX: 2,                 // alive at once
-  // CARGO VOLLEY: as you draw level, a walker winds up (its vesicle blinks and swells), then flings cargo packets
+  // CARGO VOLLEY: swim too close to a walker and it takes offence: it winds up (its vesicle blinks and swells), then flings cargo packets
   // at you one after another, always from where it is now. Each packet homes in on you with a limited turn rate, so a
   // sharp side-step makes it overshoot, and it slows, shrinks and fizzles out after a couple of seconds
   START_M: 150,           // they only walk past harmlessly before this
-  CHANCE: 0.75,           // chance a walker attacks
-  ARM_AT: 330,            // starts its wind-up when it is this many px ahead of you
-  WARN: 0.7,              // seconds of wind-up
+  PROVOKE: 62,            // come this close to its body (px) and it attacks. Down the middle of the lane it leaves you alone
+  WARN: 0.5,              // seconds of wind-up
   SHOTS: 4, SHOTS_PER_KM: 1, SHOT_EVERY: 0.32,   // packets per volley (more further in), seconds between them
   SHOT_SPEED: 175,        // launch speed relative to you...
   SHOT_TURN: 2.2,         // ...turning at most this many radians a second towards you...
