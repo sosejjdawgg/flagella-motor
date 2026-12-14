@@ -120,25 +120,10 @@ function orbit(el, cam, o = {}) {
 }
 
 // ==== the figures =====================================================================================================
-function heroFig() {
-  const d = new Dyn();
-  new Fig($('#hero'), {
-    setup: (gv) => [mesh(gv, heroMotor()), gv.mesh(64)],
-    frame(t) {
-      const m = heroMotor();
-      return {
-        cam: { target: [4, 42, 0], yaw: 0.5 + Math.sin(t * 0.17) * 0.35, pitch: 0.14, dist: 250, fov: 0.5, depth: 200 },
-        u: { angle: t * BASE, cutEnv: 0, cutRing: 1e4 },
-        dyn: [[motorProtons(d.clear(), m, t * 0.8), this.meshes[1]]],
-      };
-    },
-  });
-}
-
 function explorerFig() {
   const fig = $('#fig-anatomy'), stage = $('[data-stage]', fig), items = $$('#parts li'), markersEl = $('.markers', stage);
   const tip = $('.tip', stage), card = $('.card', stage), readout = $('[data-readout]'), dirState = $('[data-dirstate]'), hintEl = $('[data-hint]');
-  const HOME = { target: [0, 20, 0], yaw: 0.55, pitch: 0.18, dist: 185, fov: 0.5, depth: 420 };
+  const HOME = { target: [0, 20, 0], yaw: 0.55, pitch: 0.18, dist: 185, fov: 0.5, depth: 420, fitW: 1.15 };
   const cam = { ...HOME, target: [...HOME.target] };
   const st = { speed: 1, protons: true, dir: 1, vel: BASE, ang: 0, sAng: 0, amt: 0, hover: null, sel: null, cut: 40, pt: 0 };
   const d = new Dyn(), d2 = new Dyn();
@@ -165,6 +150,8 @@ function explorerFig() {
       const li = items[st.sel];
       card.innerHTML = `<span class="mono">${st.sel + 1}</span>` + li.innerHTML.replace(/<b>(.*?)<\/b>/, '<b>$1</b><span>') + '</span>';
       card.hidden = false;
+      const list = items[0].parentElement, li2 = items[st.sel];
+      if (list.scrollHeight > list.clientHeight + 4) list.scrollTo({ top: li2.offsetTop - list.offsetTop - 40, behavior: still ? 'auto' : 'smooth' });
     }
     sync();
   }
@@ -173,12 +160,17 @@ function explorerFig() {
     li.tabIndex = 0;
     li.addEventListener('mouseenter', () => { st.hover = i; sync(); });
     li.addEventListener('mouseleave', () => { st.hover = null; sync(); });
-    li.addEventListener('click', () => { select(i); if (st.sel !== null) stage.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); });
+    li.addEventListener('click', () => { gone(); select(i); });
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } });
   });
-  let hintT = 0;
+  let hintT = 0, goal = null;
+  const cta = $('[data-cta]', stage);
+  const gone = () => { if (cta && !cta.classList.contains('gone')) cta.classList.add('gone'); };
+  stage.addEventListener('pointerdown', gone);
+  $$('.toolbar button, .toolbar input, .zoom button', fig).forEach((e) => e.addEventListener('pointerdown', gone));
+  const glide = (g) => { goal = g; cam.touched = performance.now() + 5000; };
   const F = new Fig($('#anatomy'), {
-    aspect: '16 / 11',
+    aspect: 'auto',
     setup(gv) {
       const m = bigMotor(), main = mesh(gv, m, { group: motorGroup });
       packs = [main.pack];
@@ -186,6 +178,12 @@ function explorerFig() {
     },
     frame(t, dt) {
       if (performance.now() - cam.touched > 4000 && st.speed > 0 && hiOf() === null) cam.yaw += dt * 0.12;
+      if (goal) {                                                   // a guided view: glide the camera there
+        const k = still ? 1 : Math.min(1, dt * 2.6); let left = 0;
+        for (const key of ['yaw', 'pitch', 'dist']) if (goal[key] !== undefined) { cam[key] += (goal[key] - cam[key]) * k; left += Math.abs(goal[key] - cam[key]); }
+        if (goal.target) for (let j = 0; j < 3; j++) { cam.target[j] += (goal.target[j] - cam.target[j]) * k; left += Math.abs(goal.target[j] - cam.target[j]) * 0.05; }
+        if (left < 0.002) goal = null;
+      }
       st.vel += (st.dir * BASE * st.speed - st.vel) * Math.min(1, dt * 4);
       st.ang += st.vel * dt; st.sAng += BASE * st.speed * dt; st.pt += 0.8 * st.speed * dt;
       st.amt += ((st.dir < 0 ? 1 : 0) - st.amt) * Math.min(1, dt * 3);
@@ -208,7 +206,7 @@ function explorerFig() {
       });
     },
   });
-  F.animated = () => st.speed > 0 || Math.abs(st.vel) > 0.01 || performance.now() - cam.touched < 600;
+  F.animated = () => st.speed > 0 || Math.abs(st.vel) > 0.01 || goal !== null || performance.now() - cam.touched < 600;
   orbit(stage, cam, {
     fig: F, zoom: [45, 900],
     hint() { hintEl.classList.remove('quiet'); hintT = performance.now() + 2500; cam.touched = performance.now() - 2400; },
@@ -235,7 +233,8 @@ function explorerFig() {
   stage.addEventListener('pointerleave', () => { tip.hidden = true; if (st.hover !== null) { st.hover = null; sync(); } });
   // controls
   const cutIn = $('[data-cutaway]', fig), cutLabel = $('[data-cutlabel]', fig);
-  cutIn.addEventListener('input', () => { st.cut = +cutIn.value; cutLabel.textContent = cutName(st.cut); F.dirty = true; });
+  const setCut = (v) => { st.cut = v; cutIn.value = v; cutLabel.textContent = cutName(v); F.dirty = true; };
+  cutIn.addEventListener('input', () => setCut(+cutIn.value));
   const dirBtn = $('[data-dir]', fig);
   dirBtn.addEventListener('click', () => {
     st.dir = -st.dir; dirBtn.setAttribute('aria-pressed', st.dir < 0); dirBtn.textContent = st.dir < 0 ? 'Remove CheY-P' : 'Add CheY-P';
@@ -258,6 +257,22 @@ function explorerFig() {
   if (!stage.requestFullscreen) fullBtn.hidden = true;
   fullBtn.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen().catch(() => {}); });
   document.addEventListener('fullscreenchange', () => { F.dirty = true; });
+  // guided views
+  const tours = $$('[data-tour]'), near = (yaw) => yaw + Math.round((cam.yaw - yaw) / (2 * Math.PI)) * 2 * Math.PI;   // turn the short way round
+  const TOURS = {
+    open: () => { setCut(88); select(null); glide({ yaw: near(0.55), pitch: 0.22, dist: 175, target: [0, 12, 0] }); },
+    stators: () => { setCut(40); select(5); glide({ yaw: near(0.9), pitch: 0.42, dist: 135, target: [0, 0, 0] }); },
+    reverse: () => { dirBtn.click(); setCut(40); glide({ yaw: near(0.4), pitch: -0.95, dist: 165, target: [0, -6, 0] }); },
+    rotor: () => { setCut(60); select(7); glide({ yaw: near(0.3), pitch: -0.7, dist: 150, target: [0, -8, 0] }); },
+    far: () => { setCut(40); select(0); glide({ yaw: near(0.55), pitch: 0.12, dist: 400, target: [8, 125, 0] }); },
+  };
+  tours.forEach((b) => b.addEventListener('click', () => {
+    gone(); tours.forEach((x) => x.classList.toggle('on', x === b));
+    TOURS[b.dataset.tour](); F.dirty = true;
+    const r = stage.getBoundingClientRect();                       // keep the motor in sight
+    if (r.top < 60 || r.top > innerHeight * 0.5) scrollBy({ top: r.top - 68, behavior: still ? 'auto' : 'smooth' });
+  }));
+  $('[data-reset]', fig).addEventListener('click', () => { goal = null; setCut(40); tours.forEach((x) => x.classList.remove('on')); });
   const styleBtn = $('[data-style]', fig);
   styleBtn.addEventListener('click', () => {
     look.pixel = !look.pixel; styleBtn.setAttribute('aria-pressed', !look.pixel);
@@ -399,7 +414,7 @@ function atpFig() {
 // ---- start: WebGL2, or the game's pixel renderer as a fallback ------------------------------------------------------
 const probe = document.createElement('canvas').getContext('webgl2');
 if (probe) {
-  heroFig(); explorerFig(); statorFig(); switchFig(); assemblyFig(); atpFig();
+  explorerFig(); statorFig(); switchFig(); assemblyFig(); atpFig();
   let last = performance.now();
   const loop = (now) => {
     requestAnimationFrame(loop);
@@ -419,7 +434,7 @@ if (probe) {
 /** no WebGL2: draw each figure with the game's software renderer, as the site did before */
 function pixelFallback() {
   document.documentElement.classList.add('no-gl');
-  $$('[data-style], .zoom, [data-hint], .toolbar .seg, [data-cutaway]').forEach((e) => { e.hidden = true; });
+  $$('[data-style], .zoom, [data-hint], [data-cta], .tours, .toolbar .seg, [data-cutaway]').forEach((e) => { e.hidden = true; });
   const views = [];
   const add = (id, frame) => {
     const c = $(id), g = c.getContext('2d'), w = +c.dataset.w, h = +c.dataset.h; c.width = w; c.height = h;
@@ -427,7 +442,6 @@ function pixelFallback() {
   };
   let dir = 1;
   $('[data-switch]').addEventListener('click', () => { dir = -dir; });
-  add('#hero', (t, d) => [[heroMotor(), motorProtons(d, heroMotor(), t * 0.8)], { cx: 160, cy: 262, scale: 2.2, yaw: 0.5 + Math.sin(t * 0.17) * 0.35, pitch: 0.16, angle: t * BASE, cut: 0, envDim: 1 }]);
   add('#anatomy', (t, d) => [[heroMotor(), motorProtons(d, heroMotor(), t * 0.8)], { cx: 180, cy: 228, scale: 3.0, yaw: 0.5 + t * 0.1, pitch: 0.18, angle: t * BASE, cut: 0, envDim: 1 }]);
   add('#stator', (t, d) => [[gear(), gearProtons(d, t * 0.8)], { cx: 150, cy: 124, scale: 5.0, yaw: 0.3 + Math.sin(t * 0.25) * 0.35, pitch: 0.22, angle: t * BASE, cut: 0, envDim: 0 }]);
   add('#switch', (t, d, d2) => [[heroMotor(), motorProtons(d, heroMotor(), t * 0.8), dir < 0 ? motorCheY(d2, 1) : null], { cx: 150, cy: 92, scale: 2.7, yaw: 0.4, pitch: -0.95, angle: t * BASE * dir, sAngle: t * BASE, switch: dir < 0 ? 1 : 0, cut: 0, envDim: 1 }]);

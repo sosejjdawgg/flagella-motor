@@ -109,7 +109,9 @@ Earlier changes:
   Spheres are ray-traced impostors. A screen-space pass adds outlines, subunit seams, AO and fog, then applies the
   five-tone ramps. Pixel mode (the default) renders at half size and uses a Bayer dither, matching the game's
   look. The **Smooth** button in Fig. 1 switches every figure to full resolution.
-- `site/site.js` builds the figures: hero, Fig. 1 explorer (orbit, Ctrl+wheel/pinch/buttons zoom, cutaway slider,
+- The page opens on the Fig. 1 explorer (no separate hero picture): a sticky section bar, a short title, the motor with a
+  "Drag to explore" call to action, the parts list beside it, and guided views (`data-tour`, `TOURS` in `site.js`).
+- `site/site.js` builds the figures: Fig. 1 explorer (orbit, Ctrl+wheel/pinch/buttons zoom, cutaway slider,
   click or hover to pick parts, CheY-P reverse, protons, speed, full screen), stator, switch, assembly (7 steps,
   driven by a per-sphere `birth` value in the vertex shader) and ATP synthase. Without WebGL2 it falls back to
   `mol.js`'s software `View`.
