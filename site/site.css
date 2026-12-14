@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --bg: #0b0b0f;
   --bg-2: #121218;
@@ -64,8 +65,8 @@ figcaption .mono { margin-right: 0.5rem; color: var(--gold-soft); }
 .figure-block.flip .fig { order: 2; }
 
 /* numbered markers over the anatomy figure */
-.markers { position: absolute; inset: 0; pointer-events: none; }
-.marker { position: absolute; width: 1.35rem; height: 1.35rem; margin: -0.675rem 0 0 -0.675rem; border-radius: 50%; display: grid; place-items: center;
+.markers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.marker { position: absolute; left: 0; top: 0; padding: 0; border: 0; cursor: pointer; pointer-events: auto; width: 1.35rem; height: 1.35rem; margin: -0.675rem 0 0 -0.675rem; border-radius: 50%; display: grid; place-items: center;
   font: 500 0.66rem/1 var(--mono); color: var(--bg); background: var(--ink); box-shadow: 0 0 0 3px rgba(11,11,15,0.75); transition: background .2s, transform .2s; }
 .marker.on { background: var(--gold); transform: scale(1.25); }
 .parts { grid-column: 1 / -1; list-style: none; counter-reset: p; padding: 0; margin: 0 auto; max-width: 54rem;
@@ -105,7 +106,49 @@ figcaption .mono { margin-right: 0.5rem; color: var(--gold-soft); }
 footer { text-align: center; padding: 3rem 1rem 4rem; color: var(--faint); }
 footer p { margin: 0; color: var(--faint); }
 
+/* ---- live WebGL figures ---- */
+canvas.gl { image-rendering: auto; width: 100%; height: auto; }
+.fig.xp { max-width: 60rem; }
+.xp .stage { border-radius: 2px; overflow: hidden; outline: none; }
+.xp .stage:focus-visible { box-shadow: 0 0 0 1px var(--gold-soft); }
+.tip { position: absolute; left: 0; top: 0; pointer-events: none; background: rgba(11,11,15,0.88); color: var(--ink); padding: 0.35rem 0.55rem; border: 1px solid var(--line); white-space: nowrap; }
+.card { position: absolute; top: 0.8rem; left: 0.8rem; max-width: min(21rem, 70%); background: rgba(11,11,15,0.88); border: 1px solid var(--line); border-left: 2px solid var(--gold);
+  padding: 0.8rem 1rem; font-size: 0.95rem; line-height: 1.45; color: #cfcabe; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.card b { display: block; color: var(--gold); font-weight: 500; font-size: 1.05rem; margin-bottom: 0.2rem; }
+.card .mono { float: right; margin-left: 0.6rem; color: var(--faint); }
+.hud { position: absolute; right: 0.9rem; top: 0.75rem; color: var(--faint); pointer-events: none; margin: 0; }
+.zoom { position: absolute; right: 0.7rem; bottom: 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.ib { width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid var(--faint); background: rgba(11,11,15,0.72); color: var(--ink); font: 500 1rem/1 var(--mono); cursor: pointer; padding: 0; transition: border-color .2s, color .2s; }
+.ib:hover { border-color: var(--gold); color: var(--gold); }
+.hint { position: absolute; left: 3rem; right: 3rem; bottom: 0.9rem; margin: 0; text-align: center; color: var(--muted); pointer-events: none; transition: opacity .8s; }
+.hint.quiet { opacity: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; align-items: center; justify-content: space-between; margin-top: 1rem; }
+.cutaway { display: flex; align-items: center; gap: 0.75rem; }
+.cutaway input { width: 10rem; accent-color: var(--gold); }
+.cutaway [data-cutlabel] { min-width: 8.5rem; color: var(--gold-soft); }
+.tools { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.tools .chip, .seg .chip { margin-left: 0; }
+.seg { display: inline-flex; gap: 0.2rem; padding-left: 0.5rem; }
+.seg .chip { padding: 0.5rem 0.7rem; }
+.stage:fullscreen { background: var(--bg); display: flex; align-items: center; justify-content: center; }
+.stage:fullscreen canvas.gl { width: 100vw; height: 100vh; aspect-ratio: auto !important; touch-action: none; }
+.build .stage .hud { left: 0.9rem; right: auto; color: var(--muted); }
+.steps li { cursor: pointer; transition: color .2s, background .2s; }
+.steps li:hover { color: var(--ink); }
+.steps li.on { color: var(--ink); }
+.steps li.on .mono { color: var(--gold); }
+.steps li.on { box-shadow: inset 2px 0 0 var(--gold); padding-left: 0.6rem; }
+.build .steps li { grid-template-columns: 2.6rem 1fr; font-size: 1rem; line-height: 1.5; padding: 0.6rem 0 0.6rem 0; transition: padding .2s; }
+.no-gl .build .stage .hud { display: none; }
+
 @media (max-width: 760px) {
+  .toolbar { justify-content: flex-start; }
+  #anatomy.gl { aspect-ratio: 4 / 5 !important; }
+  .xp .marker { width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; font-size: 0.56rem; box-shadow: 0 0 0 2px rgba(11,11,15,0.75); }
+  .ib { width: 1.9rem; height: 1.9rem; }
+  .card { font-size: 0.85rem; top: 0.5rem; left: 0.5rem; padding: 0.6rem 0.75rem; }
+  .cutaway input { width: 8rem; }
+  .hint { left: 0.5rem; right: 3.2rem; text-align: left; }
   body { font-size: 1.0625rem; }
   .figure-block { grid-template-columns: 1fr; margin: 5rem auto; }
   .figure-block.flip .fig { order: 0; }
