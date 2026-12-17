@@ -28,6 +28,12 @@ node tools/build_site.cjs   # site/ + bundle -> docs/ (root = site, docs/play/ =
 node tools/tour.cjs         # headless Playwright regression: screenshots into tour-out/, must print "errors: none"
 ```
 
+### Films (`docs/films/`)
+
+- `node tools/build_films.cjs` builds the Films section from `films/films.json` (titles, search descriptions, facts, caption timings) and `films/films.css`: `docs/films/index.html`, one page per film with player, captions, transcript, share tags and VideoObject data, the `.vtt` caption files, and `docs/sitemap.xml`.
+- The videos and posters are committed by hand in `docs/films/media/` as `<slug>.mp4` and `<slug>.jpg`. Keep each MP4 under about 30 MB.
+- To add a film: drop its MP4 and poster in `docs/films/media/`, add an entry to `films/films.json`, run the script.
+
 - **Always run both build steps before committing.** `docs/` and `flagella.html` are committed build output.
 - To run without bundling, serve the repo root and open `index.html` (ES modules).
 

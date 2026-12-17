@@ -204,3 +204,7 @@ canvas.gl { image-rendering: auto; width: 100%; height: auto; }
   h1 { font-size: 2.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---- films teaser ---- */
+.films-teaser { max-width: var(--measure); margin: 4rem auto 2rem; padding: 0 1.25rem; }
+.films-teaser .films-links { line-height: 2.2; }
