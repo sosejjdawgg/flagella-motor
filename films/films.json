@@ -1,5 +1,113 @@
 [
  {
+  "slug": "flagellans-reel-02",
+  "title": "FLAGELLANS · Reel 02: We Are the Flagellans",
+  "short": "We are the Flagellans",
+  "seo": "A 74-second film narrated by the FLAGELLANS themselves: how the bacterial flagellar motor is powered, how it reverses and builds itself, and how many of them there are.",
+  "dur": 74.0,
+  "w": 1440,
+  "h": 1080,
+  "series": "FLAGELLANS",
+  "reel": "Reel 02",
+  "body": [
+   "The FLAGELLANS speak for themselves. In 74 seconds the film moves from one rotor turning in the dark to a cell under the microscope, then through the motor's working parts: the stators, the protons that drive them, the spin-up to a hundred turns a second, the reversal that makes a cell tumble, and the motor assembling itself from the inside out.",
+   "Then it pulls back to a field of thousands. There are thought to be around 10³⁰ bacteria on Earth, more than there are stars in the observable universe, and many of them swim with this motor. The on-screen readouts give the real figures: proton-motive force, protons per revolution, torque and filament size."
+  ],
+  "facts": [
+   [
+    "Proton-motive force",
+    "about −150 mV"
+   ],
+   [
+    "Protons per turn",
+    "about 1,200"
+   ],
+   [
+    "Torque",
+    "about 1,300 pN·nm"
+   ],
+   [
+    "Speed",
+    "about 100 turns a second"
+   ]
+  ],
+  "caps": [
+   [
+    0.3,
+    3.9,
+    "We have been turning for billions of years."
+   ],
+   [
+    4.2,
+    6.7,
+    "You only just noticed."
+   ],
+   [
+    7.6,
+    13.4,
+    "Forty-five nanometres. Eleven stators. One rotor."
+   ],
+   [
+    13.8,
+    19.0,
+    "We burn nothing. Protons fall inward... and each one pushes."
+   ],
+   [
+    19.2,
+    22.6,
+    "A thousand of them, for every turn."
+   ],
+   [
+    22.8,
+    25.6,
+    "A hundred turns a second."
+   ],
+   [
+    25.6,
+    29.6,
+    "One protein binds... and we run backwards."
+   ],
+   [
+    34.0,
+    38.0,
+    "We build ourselves. From the inside out."
+   ],
+   [
+    48.0,
+    51.3,
+    "There are more of us than there are stars."
+   ],
+   [
+    53.0,
+    56.5,
+    "In the soil. In the sea. In you."
+   ],
+   [
+    58.5,
+    60.6,
+    "We are everywhere."
+   ],
+   [
+    66.0,
+    68.6,
+    "We are the Flagellans."
+   ],
+   [
+    69.5,
+    74.0,
+    "FLAGELLANS · How the motor works · Play the game free · sosejjdawgg.github.io/flagella-motor"
+   ]
+  ],
+  "keywords": [
+   "flagellar motor",
+   "FLAGELLANS",
+   "molecular machine",
+   "bacteria",
+   "proton motive force",
+   "educational film"
+  ]
+ },
+ {
   "slug": "flagellans-reel-01",
   "title": "FLAGELLANS · Reel 01: Unseen",
   "short": "Unseen",
