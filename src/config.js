@@ -126,14 +126,17 @@ export const KINESIN = {
   // CARGO VOLLEY: swim too close to a walker and it takes offence: it winds up (its vesicle blinks and swells), then flings cargo packets
   // at you one after another, always from where it is now. Each packet homes in on you with a limited turn rate, so a
   // sharp side-step makes it overshoot, and it slows, shrinks and fizzles out after a couple of seconds
-  START_M: 150,           // they only walk past harmlessly before this
-  PROVOKE: 62,            // come this close to its body (px) and it attacks. Down the middle of the lane it leaves you alone
+  START_M: 150,           // they only walk past harmlessly before this (a walker that spawned earlier arms itself once you pass it)
+  PROVOKE: 62,            // come this close to its body on the wall (px) and it attacks...
+  PROVOKE_CARGO: 34,      // ...or this close to the vesicle it holds out, so swimming through any part of it counts. Down the middle of the lane it leaves you alone
+  REARM: 4,               // seconds after a volley before it can be provoked again
   WARN: 0.5,              // seconds of wind-up
-  SHOTS: 4, SHOTS_PER_KM: 1, SHOT_EVERY: 0.32,   // packets per volley (more further in), seconds between them
-  SHOT_SPEED: 175,        // launch speed relative to you...
-  SHOT_TURN: 2.2,         // ...turning at most this many radians a second towards you...
+  SHOTS: 4, SHOTS_PER_KM: 1, SHOT_EVERY: 0.36,   // packets per volley (more further in), seconds between them
+  SHOT_SPEED: 155,        // launch speed relative to you...
+  SHOT_TURN: 2.0,         // ...turning at most this many radians a second towards you...
   SHOT_LIFE: 2.4,         // ...for this long, slowing and shrinking all the way, then gone
-  SHOT_R: 7,
+  SHOT_R: 6,
+  DMG: 0.8,               // each packet that hits does this fraction of a normal hit
   ALPHA: 0.85,
   TRACK_ALPHA: 0.45,      // the microtubule track along the wall
   TRACK: ['#9fe0b0', '#4fa878'],   // alpha- and beta-tubulin: one dimer is 24 px (the walkers are drawn double), the kinesin step

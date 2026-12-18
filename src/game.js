@@ -745,9 +745,12 @@ function updateKinesins(dt) {
   const K = KINESIN;
   for (let i = G.kins.length - 1; i >= 0; i--) {
     const k = G.kins[i]; k.t += dt;
+    if (k.state === 'idle' && metres() >= K.START_M) k.state = 'walk';     // spawned before the danger zone: it wakes up now
+    else if (k.state === 'spent' && (k.armT -= dt) <= 0) k.state = 'walk';  // rested after a volley: it can be provoked again
     if (k.state === 'walk' && !G.dead) {
-      const [x, wy] = kinesinCargo(k), bx = x + k.side * 42;          // provoked: you swam too close to its body on the wall
-      if (Math.hypot(bx - G.px, wy - G.dist) < K.PROVOKE) { k.state = 'arm'; k.armT = K.WARN; sfx.no(); }
+      // provoked: you swam too close to its body on the wall, or through the vesicle it holds out into the lane
+      const [x, wy] = kinesinCargo(k), bx = x + k.side * 42;
+      if (Math.hypot(bx - G.px, wy - G.dist) < K.PROVOKE || Math.hypot(x - G.px, wy - G.dist) < K.PROVOKE_CARGO) { k.state = 'arm'; k.armT = K.WARN; sfx.no(); }
     } else if (k.state === 'arm') {
       if ((k.armT -= dt) <= 0) {
         const [x, wy] = kinesinCargo(k);
@@ -760,7 +763,7 @@ function updateKinesins(dt) {
         k.shots--; k.shotT = K.SHOT_EVERY;
         G.cargo.push({ x, wy, a, age: 0, c: k.shots % 3 });
         burst(x, wy, 6, 70, 0.3); sfx.puff();
-        if (k.shots === 0) k.state = 'spent';
+        if (k.shots === 0) { k.state = 'spent'; k.armT = K.REARM; }
       }
     }
     if (k.wy0 + (k.t / K.CYCLE) * 48 < G.dist - 420 || G.seaF > 0.6) G.kins.splice(i, 1);
@@ -778,7 +781,7 @@ function updateKinesins(dt) {
     p.r = K.SHOT_R * (1 - u * 0.5);
     if (Math.random() < dt * 20) addPart(p.x, p.wy, 0, G.speed * 0.6, 0.25, 1);       // a faint trail
     if (Math.abs(p.x - G.px) < p.r + PLAYER.HIT_W && Math.abs(p.wy - G.dist) < p.r + PLAYER.HIT_H && G.inv <= 0) {
-      hurt(1, 'kinesin'); burst(p.x, p.wy, 10, 100, 0.35); G.cargo.splice(i, 1);
+      hurt(K.DMG, 'kinesin'); burst(p.x, p.wy, 10, 100, 0.35); G.cargo.splice(i, 1);
     }
   }
 }
