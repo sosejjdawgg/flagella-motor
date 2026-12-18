@@ -89,7 +89,7 @@ and score lab](https://sosejjdawgg.github.io/flagella-motor/music/) and the game
 ## Open source and free to use
 
 Everything here is open source, free and available for anyone to use: the game, the code, the videos, the music and
-the illustrations. If you use it commercially, please credit **Flagella** and link to
+the illustrations. If you use it commercially, please credit **Flagellar: Study & Play** and link to
 https://sosejjdawgg.github.io/flagella-motor/.
 
 ## Repository layout
