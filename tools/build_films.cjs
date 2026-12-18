@@ -3,6 +3,7 @@
 // . The videos and posters themselves live in docs/films/media/ (committed by hand: <slug>.mp4, <slug>.jpg).
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'docs', 'films');
+const { navHtml, footHtml } = require('./nav.cjs');
 const SITE = 'https://sosejjdawgg.github.io/flagella-motor/';
 const films = JSON.parse(fs.readFileSync(path.join(root, 'films', 'films.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -32,11 +33,11 @@ ${extra}<link rel="icon" href="${R}icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${R}films/films.css">
+<link rel="stylesheet" href="${R}nav.css?v=20261218">
 </head>
 <body>
-<nav class="topbar" aria-label="Site"><a class="brand mono" href="${R}">Flagella</a><a class="mono" href="${R}films/">Videos</a><span class="sp"></span><a class="play mono" href="${R}play/">Play free →</a></nav>
-`;
-const foot = (R) => `<footer class="mono"><p>Flagella · a free, educational, non-commercial project · <a href="${R}">the motor, explained</a> · <a href="${R}play/">play the game</a></p></footer>\n`;
+${navHtml(R, 'videos')}`;
+const foot = footHtml;
 const vitem = (f) => `<article class="vitem${f.h > f.w ? ' tall' : ''}" id="${f.slug}"><div class="player"><video controls playsinline preload="none" poster="media/${f.slug}.jpg" width="${f.w}" height="${f.h}">
 <source src="media/${f.slug}.mp4" type="video/mp4"><track kind="captions" src="media/${f.slug}.vtt" srclang="en" label="English" default></video></div>
 <h2>${esc(f.title)}</h2><p class="mono">${esc(f.reel)} · ${clock(f.dur)} · <a href="${f.slug}/">Details and transcript →</a></p></article>`;
@@ -82,7 +83,7 @@ ${foot('../')}<script>{const vs=[...document.querySelectorAll('video')];vs.forEa
 </html>
 `);
 // sitemap and robots
-const urls = [SITE, `${SITE}play/`, `${SITE}films/`, ...films.map((f) => `${SITE}films/${f.slug}/`)];
+const urls = [SITE, `${SITE}play/`, `${SITE}films/`, `${SITE}music/`, ...films.map((f) => `${SITE}films/${f.slug}/`)];
 const vids = Object.fromEntries(films.map((f) => [`${SITE}films/${f.slug}/`, f]));
 fs.writeFileSync(path.join(root, 'docs', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">

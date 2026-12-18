@@ -7,12 +7,6 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.125rem/1
 a { color: var(--ink); text-decoration-color: var(--gold); text-underline-offset: 3px; }
 a:hover { color: var(--gold); }
 .mono { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1.2rem; padding: 0.75rem 1.25rem; background: rgba(11,11,15,0.85);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-.topbar a { text-decoration: none; }
-.brand { color: var(--gold) !important; letter-spacing: 0.22em; }
-.topbar .sp { flex: 1; }
-.play { color: var(--bg) !important; background: var(--gold); padding: 0.45rem 0.8rem; border-radius: 99px; }
 main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
 h1 { font-weight: 500; font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.08; margin: 0.4rem 0 0.8rem; }
 h2 { font-weight: 500; font-size: 1.5rem; margin: 2.5rem 0 0.6rem; }

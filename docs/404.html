@@ -5,21 +5,55 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not found · Flagella</title>
 <link rel="icon" href="/flagella-motor/icon.png">
+<link rel="stylesheet" href="/flagella-motor/nav.css">
 <style>
   :root { --bg: #0b0b0f; --ink: #e9e4d8; --muted: #9b968b; --gold: #f5b70a; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
-         font: 18px/1.6 Georgia, 'Times New Roman', serif; padding: 0 16px; }
-  main { max-width: 32rem; text-align: center; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink);
+         font: 18px/1.6 Georgia, 'Times New Roman', serif; padding: 0; }
+  main { max-width: 32rem; text-align: center; margin: auto; padding: 4rem 16px; }
   h1 { font-weight: 400; font-size: 2rem; margin: 0 0 .5rem; }
   p { color: var(--muted); margin: 0 0 1.5rem; }
   a { color: var(--gold); }
 </style>
 </head>
 <body>
+<header class="snav" id="sitenav">
+<div class="snav-bar">
+<a class="snav-brand" href="/flagella-motor/"><span class="snav-rotor" aria-hidden="true"></span>Flagella</a>
+<nav class="snav-links" aria-label="Site">
+<a href="/flagella-motor/">The motor</a>
+<div class="snav-drop"><a href="/flagella-motor/films/">Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel"><ul class="snav-films"><li><a href="/flagella-motor/films/flagellans-reel-02/"><img src="/flagella-motor/films/media/flagellans-reel-02.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 02: We Are the Flagellans</b><small>Reel 02 · 1:14</small></span></a></li><li><a href="/flagella-motor/films/flagellans-reel-01/"><img src="/flagella-motor/films/media/flagellans-reel-01.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 01: Unseen</b><small>Reel 01 · 2:02</small></span></a></li><li><a href="/flagella-motor/films/flagellans-reel-00/"><img src="/flagella-motor/films/media/flagellans-reel-00.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 00: You Were Never Supposed to See This</b><small>Reel 00 · 1:12</small></span></a></li><li><a href="/flagella-motor/films/how-the-motor-starts/"><img src="/flagella-motor/films/media/how-the-motor-starts.jpg" alt="" loading="lazy" width="96" height="60"><span><b>How a Flagellar Motor Starts, Piece by Piece</b><small>Short · 0:56</small></span></a></li><li><a href="/flagella-motor/films/flagella-trailer/"><img src="/flagella-motor/films/media/flagella-trailer.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Flagella: Game Trailer</b><small>Trailer · 0:48</small></span></a></li></ul><a class="snav-all" href="/flagella-motor/films/">All videos →</a></div></div>
+<a href="/flagella-motor/music/">Music</a>
+<a href="#open-source">Open source</a>
+<a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
+</nav>
+<a class="snav-play" href="/flagella-motor/play/">Play free <span aria-hidden="true">▶</span></a>
+<details class="snav-menu"><summary aria-label="Menu"><span></span><span></span><span></span></summary>
+<nav class="snav-sheet" aria-label="Site menu">
+<a href="/flagella-motor/">The motor</a>
+<a href="/flagella-motor/films/">Videos</a>
+<ul class="snav-films"><li><a href="/flagella-motor/films/flagellans-reel-02/"><img src="/flagella-motor/films/media/flagellans-reel-02.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 02: We Are the Flagellans</b><small>Reel 02 · 1:14</small></span></a></li><li><a href="/flagella-motor/films/flagellans-reel-01/"><img src="/flagella-motor/films/media/flagellans-reel-01.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 01: Unseen</b><small>Reel 01 · 2:02</small></span></a></li><li><a href="/flagella-motor/films/flagellans-reel-00/"><img src="/flagella-motor/films/media/flagellans-reel-00.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 00: You Were Never Supposed to See This</b><small>Reel 00 · 1:12</small></span></a></li><li><a href="/flagella-motor/films/how-the-motor-starts/"><img src="/flagella-motor/films/media/how-the-motor-starts.jpg" alt="" loading="lazy" width="96" height="60"><span><b>How a Flagellar Motor Starts, Piece by Piece</b><small>Short · 0:56</small></span></a></li><li><a href="/flagella-motor/films/flagella-trailer/"><img src="/flagella-motor/films/media/flagella-trailer.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Flagella: Game Trailer</b><small>Trailer · 0:48</small></span></a></li></ul><a class="snav-all" href="/flagella-motor/films/">All videos →</a>
+<a href="/flagella-motor/music/">Music · score lab</a>
+<a href="/flagella-motor/play/">Play the game</a>
+<a href="#open-source">Open source</a>
+<a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
+</nav></details>
+</div>
+</header>
+<script src="/flagella-motor/nav.js" defer></script>
+
 <main>
   <h1>This page has swum off.</h1>
   <p>Nothing lives at this address. The site, the game and the motor are all still here.</p>
   <p><a href="/flagella-motor/">The flagellar motor</a> &middot; <a href="/flagella-motor/play/">Play Flagella</a> &middot; <a href="/flagella-motor/vape-kayak/">Vape Kayak (archive)</a></p>
 </main>
+<footer class="sfoot" id="open-source">
+<div class="sfoot-os"><b>Open source</b>
+<p>Everything on this site is open source, free and available for anyone to use: the game, the code, the videos, the music and the illustrations. If you use it commercially, please credit <b>Flagella</b> and link back to <a href="https://sosejjdawgg.github.io/flagella-motor/">sosejjdawgg.github.io/flagella-motor</a>.</p>
+<p><a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">Source on GitHub →</a></p></div>
+<nav class="sfoot-links" aria-label="Footer"><a href="/flagella-motor/">The motor</a><a href="/flagella-motor/films/">Videos</a><a href="/flagella-motor/music/">Music</a><a href="/flagella-motor/play/">Play</a><a href="/flagella-motor/vape-kayak/">Vape Kayak (archive)</a></nav>
+<p class="sfoot-small">Flagella · a free, educational project · illustrations rendered live</p>
+</footer>
+
 </body>
 </html>

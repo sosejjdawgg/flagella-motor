@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music: the FLAGELLANS score lab | Flagella</title>
+<meta name="description" content="Play with the adaptive 16-bit soundtrack of the Flagella game: drag intensity, danger and engine rush, pick upgrades and areas, and trigger hits, level-ups, the boss and death to hear the music change live. Two recorded runs to listen to and download.">
+<link rel="canonical" href="https://sosejjdawgg.github.io/flagella-motor/music/">
+<meta property="og:site_name" content="Flagella">
+<meta property="og:title" content="FLAGELLANS score lab">
+<meta property="og:description" content="The Flagella game's adaptive 16-bit soundtrack, playable in your browser.">
+<meta property="og:url" content="https://sosejjdawgg.github.io/flagella-motor/music/">
+<meta property="og:image" content="https://sosejjdawgg.github.io/flagella-motor/films/media/flagellans-reel-00.jpg">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Newsreader:opsz,wght@6..72,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../nav.css?v=20261218">
+<style>
+:root{color-scheme:dark;--bg:#07090b;--panel:#0e1317;--ink:#d8f6f8;--dim:#7d9396;--cy:#7fe8f0;--pk:#ff4fa8;--li:#c8f04a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Mono",ui-monospace,monospace;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+.eyebrow{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin:18px 0 0}
+h1{font:400 clamp(30px,6vw,50px)/1.05 Silkscreen,monospace;margin:8px 0 6px;color:var(--cy)}
+h2{font:400 22px/1.1 Silkscreen,monospace;margin:34px 0 10px;color:var(--cy)}
+p{margin:0 0 10px;max-width:70ch;color:#b9d3d6}
+main a{color:var(--cy)}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:2px solid #1d2a30;padding:16px}
+button{font:400 15px Silkscreen,monospace;background:#16232a;color:var(--ink);border:2px solid #2c4650;min-height:44px;padding:8px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--li);outline-offset:2px}
+button.on{background:var(--cy);color:#04181b;border-color:var(--cy)}
+#play{width:100%;font-size:22px;min-height:64px;background:var(--cy);color:#04181b;border-color:var(--cy)}
+#play.on{background:#16232a;color:var(--cy)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+label{display:block;font-size:14px;color:var(--dim);margin-top:12px}
+input[type=range]{width:100%;height:32px;accent-color:var(--cy)}
+#d{accent-color:var(--pk)}#rush{accent-color:var(--li)}
+select{font:16px "IBM Plex Mono",monospace;background:#16232a;color:var(--ink);border:2px solid #2c4650;min-height:44px;padding:6px;width:100%}
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.read div{background:#0a0f12;border:1px solid #1d2a30;padding:8px}
+.read b{display:block;font:400 24px Silkscreen,monospace;color:var(--li)}
+.read span{font-size:13px;color:var(--dim)}
+.m{display:grid;grid-template-columns:5.5em minmax(0,1fr);align-items:center;gap:8px;font-size:13px;color:var(--dim);margin:3px 0}
+.m i{display:block;height:10px;background:var(--cy);width:0;transition:width .12s}
+.m.hot i{background:var(--pk)}
+#scope{width:100%;height:110px;display:block;background:#020405;border:1px solid #1d2a30;image-rendering:pixelated}
+.track{background:var(--panel);border:2px solid #1d2a30;padding:14px 16px;margin:12px 0}
+.track p{margin:0 0 8px}
+.track .dl{font-size:13px}
+audio{width:100%;margin:2px 0 6px}
+ul{padding-left:1.2em;max-width:75ch;color:#b9d3d6}li{margin:4px 0}
+.note{font-size:13px;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){.m i{transition:none}}
+</style></head><body>
+<header class="snav" id="sitenav">
+<div class="snav-bar">
+<a class="snav-brand" href="../"><span class="snav-rotor" aria-hidden="true"></span>Flagella</a>
+<nav class="snav-links" aria-label="Site">
+<a href="../">The motor</a>
+<div class="snav-drop"><a href="../films/">Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel"><ul class="snav-films"><li><a href="../films/flagellans-reel-02/"><img src="../films/media/flagellans-reel-02.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 02: We Are the Flagellans</b><small>Reel 02 · 1:14</small></span></a></li><li><a href="../films/flagellans-reel-01/"><img src="../films/media/flagellans-reel-01.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 01: Unseen</b><small>Reel 01 · 2:02</small></span></a></li><li><a href="../films/flagellans-reel-00/"><img src="../films/media/flagellans-reel-00.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 00: You Were Never Supposed to See This</b><small>Reel 00 · 1:12</small></span></a></li><li><a href="../films/how-the-motor-starts/"><img src="../films/media/how-the-motor-starts.jpg" alt="" loading="lazy" width="96" height="60"><span><b>How a Flagellar Motor Starts, Piece by Piece</b><small>Short · 0:56</small></span></a></li><li><a href="../films/flagella-trailer/"><img src="../films/media/flagella-trailer.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Flagella: Game Trailer</b><small>Trailer · 0:48</small></span></a></li></ul><a class="snav-all" href="../films/">All videos →</a></div></div>
+<a href="../music/" aria-current="page">Music</a>
+<a href="#open-source">Open source</a>
+<a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
+</nav>
+<a class="snav-play" href="../play/">Play free <span aria-hidden="true">▶</span></a>
+<details class="snav-menu"><summary aria-label="Menu"><span></span><span></span><span></span></summary>
+<nav class="snav-sheet" aria-label="Site menu">
+<a href="../">The motor</a>
+<a href="../films/">Videos</a>
+<ul class="snav-films"><li><a href="../films/flagellans-reel-02/"><img src="../films/media/flagellans-reel-02.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 02: We Are the Flagellans</b><small>Reel 02 · 1:14</small></span></a></li><li><a href="../films/flagellans-reel-01/"><img src="../films/media/flagellans-reel-01.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 01: Unseen</b><small>Reel 01 · 2:02</small></span></a></li><li><a href="../films/flagellans-reel-00/"><img src="../films/media/flagellans-reel-00.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 00: You Were Never Supposed to See This</b><small>Reel 00 · 1:12</small></span></a></li><li><a href="../films/how-the-motor-starts/"><img src="../films/media/how-the-motor-starts.jpg" alt="" loading="lazy" width="96" height="60"><span><b>How a Flagellar Motor Starts, Piece by Piece</b><small>Short · 0:56</small></span></a></li><li><a href="../films/flagella-trailer/"><img src="../films/media/flagella-trailer.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Flagella: Game Trailer</b><small>Trailer · 0:48</small></span></a></li></ul><a class="snav-all" href="../films/">All videos →</a>
+<a href="../music/" aria-current="page">Music · score lab</a>
+<a href="../play/">Play the game</a>
+<a href="#open-source">Open source</a>
+<a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
+</nav></details>
+</div>
+</header>
+<script src="../nav.js" defer></script>
+
+<main>
+<p class="eyebrow">Music · the soundtrack</p>
+<h1>FLAGELLANS score lab</h1>
+<p>The game's soundtrack is a small 16-bit sound chip that writes the music as you play. Press play, then move the sliders and press the event buttons to hear how it follows the game. Or <a href="../play/">play the game</a> and hear it for real.</p>
+<div class="stage">
+ <div class="box">
+  <button id="play">▶ Play</button>
+  <canvas id="scope" width="320" height="110"></canvas>
+  <label for="i">Intensity: speed, enemies close by, how deep you are</label><input id="i" type="range" min="0" max="1" step="0.01" value="0.1">
+  <label for="d">Danger: low health</label><input id="d" type="range" min="0" max="1" step="0.01" value="0">
+  <label for="rush">Engine rush: proton bursts</label><input id="rush" type="range" min="0" max="1" step="0.01" value="0">
+  <label for="gear">Engine upgrades (Flagellar Motor plus More Stators)</label>
+  <select id="gear"><option value="0">None</option><option value="1">Motor</option><option value="2">Motor + 1 stator</option><option value="3">Motor + 2 stators</option><option value="4">Motor + 3 stators</option><option value="5">Motor + 4 stators</option><option value="6">Full engine: motor + 5 stators</option></select>
+  <label for="biome">Area</label>
+  <select id="biome"><option value="0">Cytoplasm (D)</option><option value="1">Cell wall (E flat)</option><option value="2">The neuron (G)</option><option value="3">Open medium (C)</option></select>
+  <div class="row">
+   <button id="menu">Title screen</button><button id="hit">Take a hit</button><button id="level">Level up</button>
+   <button id="boss">Boss</button><button id="dead">Die</button><button id="buy">Buy upgrade</button><button id="od">Overdrive +1</button>
+  </div>
+ </div>
+ <div class="box">
+  <div class="read"><div><b id="rTier">0</b><span>Tier</span></div><div><b id="rBpm">70</b><span>BPM</span></div><div><b id="rKey">D</b><span>Key</span></div><div><b id="rProg">calm</b><span>Chords</span></div></div>
+  <div id="meters"></div>
+  <p class="note" id="bld"></p>
+ </div>
+</div>
+
+<h2>Two recorded runs</h2>
+<div class="track">
+<p><b>A run with no upgrades</b> (2:38). The title screen, the slow eerie drift, things closing in, a build and drop, two hits into the emergency, a new area, the boss and death.</p>
+<audio controls preload="none" src="media/flagellans-score-run.mp3"></audio>
+<p class="dl"><a href="media/flagellans-score-run.mp3" download>Download MP3</a></p>
+</div>
+<div class="track">
+<p><b>The same climb with a full engine</b> (1:40). Every proton revs it, so you hear different grooves (a driving bassline, arpeggios, a breakbeat and brass stabs), not just a faster tempo.</p>
+<audio controls preload="none" src="media/flagellans-score-full-engine.mp3"></audio>
+<p class="dl"><a href="media/flagellans-score-full-engine.mp3" download>Download MP3</a></p>
+</div>
+<p class="note">Free to use, like everything here. If you use the music commercially, please credit Flagella.</p>
+
+<h2>How it follows the game</h2>
+<ul>
+<li><b>Calm:</b> a choir drone, glass pings, the music box plays the FLAGELLANS motif, a pocket-watch tick, tape hiss and a 50 Hz mains hum.</li>
+<li><b>Moving:</b> the pulsing tone and a walking synth bass come in, the tick doubles, and the analog pad filter opens.</li>
+<li><b>Intense:</b> drums, the lead motif and brass hits come in. A step up waits for the next phrase, with a one-bar build (snare roll, rising noise, a beat of silence) into a brass drop.</li>
+<li><b>Danger:</b> one hit from death brings tritone chords, an alarm that backs off after six seconds, a heartbeat, and muffled "tunnel" hearing. Each hit lands a low stab.</li>
+<li><b>Engine upgrades:</b> each stator adds a metal tick spread round the bar. The engine's rush unlocks a sixteenth-note bass at 2+, arpeggios at 3+, a breakbeat at 4+, lead runs and brass stabs at 5+, and its own chord climb with the full engine.</li>
+<li><b>Other upgrades:</b> Capsule thickens the choir, Zorya Defence adds a glass shimmer, Magnetosomes widen the echo, Gene Transfer adds pings, Primed Enzyme gives the brass a third voice.</li>
+<li><b>Areas and Overdrive:</b> each area has its own key, and each Overdrive tier lifts it a semitone.</li>
+</ul>
+<p class="note">Every instrument is built from maths at 32 kHz and squeezed through the 4-bit compression early-90s consoles used, then played back with a stereo chip echo. The code is <a href="https://github.com/sosejjdawgg/flagella-motor/blob/website/src/score.js" rel="noopener">src/score.js</a>.</p>
+</main>
+<footer class="sfoot" id="open-source">
+<div class="sfoot-os"><b>Open source</b>
+<p>Everything on this site is open source, free and available for anyone to use: the game, the code, the videos, the music and the illustrations. If you use it commercially, please credit <b>Flagella</b> and link back to <a href="https://sosejjdawgg.github.io/flagella-motor/">sosejjdawgg.github.io/flagella-motor</a>.</p>
+<p><a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">Source on GitHub →</a></p></div>
+<nav class="sfoot-links" aria-label="Footer"><a href="../">The motor</a><a href="../films/">Videos</a><a href="../music/">Music</a><a href="../play/">Play</a><a href="../vape-kayak/">Vape Kayak (archive)</a></nav>
+<p class="sfoot-small">Flagella · a free, educational project · illustrations rendered live</p>
+</footer>
+
+<script type="module">
+import { createScore } from '../js/score.js';
+const $ = (i) => document.getElementById(i);
+const NAMES = ['D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B', 'C', 'C♯'];
+const shop = { engine: 0, turbo: 0, heart: 0, immunity: 0, magnet: 0, xp: 0, starter: 0 };
+let ac = null, sc = null, an = null, on = false, menu = false, boss = false, dead = false, hp = 100, level = 1, od = 0, shopSum = 0;
+const mood = () => {
+  const g = +$('gear').value; shop.engine = g ? 1 : 0; shop.turbo = Math.max(0, g - 1);
+  return { menu, i: +$('i').value, d: +$('d').value, rush: +$('rush').value, gear: g, power: +$('i').value * 0.6, biome: +$('biome').value, od, boss, dead, level, hp, shop, shopSum };
+};
+const meters = ['drone', 'synth', 'tick', 'stator', 'pulse', 'bells', 'box', 'bass', 'arp', 'drums', 'lead', 'brass', 'shep', 'alarm', 'heart'];
+const LBL = { shep: 'rising', box: 'music box', stator: 'stators' };
+$('meters').innerHTML = meters.map((k) => `<div class="m${k === 'alarm' || k === 'heart' ? ' hot' : ''}"><span>${LBL[k] || k}</span><i id="m_${k}"></i></div>`).join('');
+$('play').addEventListener('click', async () => {
+  try {
+    if (!ac) { ac = new AudioContext(); an = ac.createAnalyser(); an.fftSize = 1024; an.connect(ac.destination); sc = createScore(ac, an); }
+    on = !on;
+    if (on) { document.querySelectorAll('audio').forEach((a) => a.pause()); await ac.resume(); sc.setActive(true); } else sc.setActive(false);
+    $('play').textContent = on ? '■ Stop' : '▶ Play'; $('play').classList.toggle('on', on);
+  } catch (e) { $('bld').textContent = 'Audio could not start: ' + e.message; }
+});
+// one thing plays at a time: a recording stops the live score and the other recording
+document.querySelectorAll('audio').forEach((a) => a.addEventListener('play', () => {
+  document.querySelectorAll('audio').forEach((o) => { if (o !== a) o.pause(); });
+  if (on) $('play').click();
+}));
+const pulse = (id, fn) => $(id).addEventListener('click', fn);
+pulse('menu', () => { menu = !menu; $('menu').classList.toggle('on', menu); });
+pulse('hit', () => { hp = hp > 40 ? hp - 34 : 32; dead = false; if (hp <= 34) $('d').value = 1; });
+pulse('level', () => { level++; });
+pulse('boss', () => { boss = !boss; dead = false; $('boss').classList.toggle('on', boss); });
+pulse('dead', () => { dead = !dead; boss = false; $('boss').classList.remove('on'); $('dead').classList.toggle('on', dead); if (!dead) { hp = 100; $('d').value = 0; } });
+pulse('buy', () => { shopSum++; const k = ['heart', 'immunity', 'magnet', 'xp', 'starter'][shopSum % 5]; shop[k] = Math.min(5, shop[k] + 1); });
+pulse('od', () => { od = (od + 1) % 7; $('od').textContent = 'Overdrive ' + (od ? od : '+1'); });
+$('d').addEventListener('input', () => { hp = +$('d').value > 0.6 ? 30 : +$('d').value > 0.2 ? 66 : 100; });
+const cv = $('scope'), cx = cv.getContext('2d'), buf = new Uint8Array(512);
+function frame() {
+  requestAnimationFrame(frame);
+  if (!sc) return;
+  sc.update(mood());
+  const s = sc.state();
+  $('rTier').textContent = s.tier; $('rBpm').textContent = s.bpm; $('rKey').textContent = NAMES[((s.key - 50) % 12 + 12) % 12]; $('rProg').textContent = s.prog;
+  for (const k of meters) $('m_' + k).style.width = Math.min(100, s.layers[k] * 100) + '%';
+  $('bld').textContent = s.building ? 'Building into the next phrase…' : s.d > 0.5 ? 'Emergency' : '';
+  an.getByteTimeDomainData(buf);
+  cx.fillStyle = '#020405'; cx.fillRect(0, 0, 320, 110); cx.fillStyle = s.d > 0.5 ? '#ff4fa8' : '#7fe8f0';
+  for (let x = 0; x < 320; x += 2) { const v = buf[(x * 1.6) | 0]; cx.fillRect(x, Math.round((v / 255) * 108), 2, 2); }
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>
