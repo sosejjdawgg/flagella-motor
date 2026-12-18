@@ -1,14 +1,14 @@
-// Lighthouse bosses. Out at sea, every lighthouse you reach starts a boss fight, each one a homage to a retro
-// classic, getting harder as you go. Only #1 exists so far:
+// Bosses, each one a homage to a retro classic.
 //
-// #1 SNAKE. A Nokia-green arena drops round the lighthouse. The snake moves cell by cell and hunts its eggs,
+// THE GUARDIAN: SNAKE. As the neuron opens into the medium you cross an invisible line, bank to bank. You're held
+// still, the screen blinks and wipes like a trainer battle, and a Nokia-green arena drops round you. The snake moves cell by cell and hunts its eggs,
 // growing with each one. You race it for them: every egg YOU grab makes your flagellum longer, one filament
 // trailing along your wake, exactly like Snake. The snake can't touch your tail: if it runs into it, the end
 // snaps off and the snake is cut short. Better still, drag your tail through its body to slice it in two: the
 // back half falls away and your flagellum loses a length. Cut it down to nothing, or trap it so it crashes.
 // Its head is instant death. It is smart: it won't walk into a space too small for it, so you need a long
 // enough tail to box it in. Vapes are useless against it.
-import { COLORS, BOSS } from './config.js';
+import { COLORS, BOSS, VIEW } from './config.js';
 import { cellSprite } from './lab.js';
 import { G, enemies, clouds, vapes, hazards, orbs, burst, addFloater, addPart, die, hurt, calcStats } from './game.js';
 import { ctx, rect, box, text, textO, view, SPR } from './gfx.js';
@@ -29,6 +29,8 @@ export function startBoss(kind, light) {
     cells: [], dir: [1, 0], tickT: 0, stun: 0, eggs: [], grow: 0, deadT: 0, cuts: 0, eaten: 0,
     hp: SN.HP, inv: 0, wrap: false, breakT: -1, hitT: -9,
   };
+  // you're held still through the arrival, just inside the arena
+  B.holdX = Math.max(B.x0 + 24, Math.min(B.x0 + N * C - 24, G.px)); B.holdY = Math.max(B.y0 + 24, Math.min(B.y0 + N * C - 24, G.dist));
   // the snake starts in the far corner from you, heading along the wall
   const youRight = G.px > light.x, youUp = G.dist > light.wy, L = SN.START_LEN;
   const j0 = youUp ? 2 : N - 3, i0 = youRight ? L + 1 : N - 2 - L;
@@ -44,7 +46,7 @@ export function startBoss(kind, light) {
   for (const o of orbs) addPart(o.x, o.wy, 0, 0, 0.35, o.r, 3);        // her orbiting storm clouds too: weapons rest during a duel
   orbs.length = 0; G.orbState = [];
   G.banner = ''; G.bannerT = 0; B.cue = 0;
-  G.flash = 0.2; G.shake = 6; nokia.slam();
+  G.shake = 4; nokia.slam();
 }
 
 const cx = (B, i) => B.x0 + (i + 0.5) * SN.CELL, cy = (B, j) => B.y0 + (j + 0.5) * SN.CELL;
@@ -59,7 +61,7 @@ function nb(B, i, j, d) {
 function wd(B, a) { const W = B.N * SN.CELL; if (B.wrap) { a = ((a % W) + W * 1.5) % W - W / 2; } return a; }
 const sep = (B, x1, y1, x2, y2) => Math.hypot(wd(B, x1 - x2), wd(B, y1 - y2));
 const anger = (B) => SN.HP - B.hp;                                          // 0 calm, 1 angry, 2 furious
-const isLight = (B, i, j) => (i === B.N / 2 - 1 || i === B.N / 2) && (j === B.N / 2 - 1 || j === B.N / 2);
+const isLight = (B, i, j) => !B.light.open && (i === B.N / 2 - 1 || i === B.N / 2) && (j === B.N / 2 - 1 || j === B.N / 2);
 function cellOf(B, x, wy) { return [Math.floor((x - B.x0) / SN.CELL), Math.floor((wy - B.y0) / SN.CELL)]; }
 
 function spawnEgg(B) {
@@ -238,23 +240,26 @@ export function updateBoss(dt) {
     if (!B.cells.length && (B.endT = (B.endT || 0) + dt) > 1.4) {
       // the prize: every daughter cell swims off with protons, plus levels, sugar and a full heal
       for (const p of G.tailPos) { addFloater('+5', p.x, p.wy + 10, 1); burst(p.x, p.wy, 8, 90); }
-      G.vapes += (G.tailN || 0) * 5; G.cash += SN.REWARD_CASH; G.pending += SN.REWARD_LEVELS; G.hp = G.maxHp;
+      G.vapes += (G.tailN || 0) * 5; G.cash += SN.REWARD_CASH; G.pending += SN.REWARD_LEVELS; G.hp = G.maxHp; G.lighthouses = (G.lighthouses || 0) + 1;
       addFloater('+' + SN.REWARD_CASH + ' SUGAR  +' + SN.REWARD_LEVELS + ' LEVELS', G.px, G.dist + 40, 2);
       G.tailN = 0; G.tailPos = []; G.tailLine = []; G.boss = null; G.waveT = Math.max(G.waveT, 8); G.orcaT = Math.max(G.orcaT, 12);
-      G.banner = 'NOT FOOD, JUST AN ATP SYNTHASE :(\nFOLLOW ITS BEAM TO THE NEXT ONE'; G.bannerT = 4;
-      calcStats();
+      calcStats();                                                  // the medium's name comes up as it opens
     }
     return;
   }
   if (B.phase === 'intro') {
+    // held still: the challenger is arriving
+    G.px = B.holdX; G.dist = B.holdY; G.mvx = G.mvy = 0; G.dashT = 0; G.pvx = 0;
+    if (B.t >= SN.T_WIPE[1] && !B.framed) { B.framed = true; G.camX = B.light.x - VIEW.W / 2; G.camY = B.light.wy - G.dist; }   // cut to the arena in the dark
     // the arrival's sound and shake land on its beats
-    const g = SN.T_GRID, w = SN.T_WALL;
-    const beats = [...Array.from({ length: 10 }, (_, k) => [g[0] + (g[1] - g[0]) * k / 10, () => nokia.build(k)]),   // ticking outward, rising
-      ...Array.from({ length: 6 }, (_, k) => [w[0] + (w[1] - w[0]) * k / 6, () => nokia.key()]),                 // the sparks racing round
+    const g = SN.T_GRID, w = SN.T_WALL, bl = SN.T_BLINK, wp = SN.T_WIPE;
+    const beats = [...Array.from({ length: 6 }, (_, k) => [bl[0] + (bl[1] - bl[0]) * k / 6, () => nokia.key()]),   // the blinks
+      ...Array.from({ length: 6 }, (_, k) => [wp[0] + (wp[1] - wp[0]) * k / 6, () => nokia.build(k)]),            // the bars closing in
+      ...Array.from({ length: 8 }, (_, k) => [g[0] + (g[1] - g[0]) * k / 8, () => nokia.build(k + 2)]),          // ticking outward, rising
+      ...Array.from({ length: 5 }, (_, k) => [w[0] + (w[1] - w[0]) * k / 5, () => nokia.key()]),                 // the sparks racing round
       [w[1], () => { nokia.slam(); G.shake = 10; G.flash = 0.12; }],
-      ...[0, 1, 2, 3, 4, 5].map((k) => [SN.T_CARD[0] + 0.2 + k * 0.3, () => nokia.key()]),
-      ...Array.from({ length: SN.START_LEN }, (_, k) => [SN.T_SNAKE + k * 0.13, () => nokia.build(12 + k)]),   // the snake materialising
-      [SN.T_READY, () => nokia.ready()], [SN.INTRO - 0.35, () => { nokia.go(); G.shake = 5; }]];
+      ...Array.from({ length: SN.START_LEN }, (_, k) => [SN.T_SNAKE + k * 0.13, () => nokia.build(12 + k)]),   // the snake slithering in
+      [SN.INTRO - 0.2, () => { nokia.go(); G.shake = 5; }]];
     while (B.cue < beats.length && B.t >= beats[B.cue][0]) beats[B.cue++][1]();
     if (B.t >= SN.INTRO) B.phase = 'fight';
     return;
@@ -470,27 +475,23 @@ function drawFlagellum(B, sy) {
 export function bossHud(W) {
   const B = G.boss; if (!B || B.phase === 'won') return;
   const t = B.t, H = view.H;
-  if (B.phase === 'intro' && t >= SN.T_CARD[0] && t < SN.T_CARD[1]) {
-    // NEW ZONE, NEW RULES: a card that writes itself, line by line
-    ctx.fillStyle = '#000'; for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
-    const k = t - SN.T_CARD[0], out = SN.T_CARD[1] - t, slide = Math.round(Math.max(0, 1 - k * 5) * -60 + Math.max(0, 1 - out * 5) * 60);
-    const y0 = Math.round(H * 0.24) + slide, w = W - 40;
-    rect(20, y0, w, 250, '#000'); box(20, y0, w, 250, LCD.EDGE, 3); box(26, y0 + 6, w - 12, 238, LCD.GRID, 1);
-    text('SYNTHASE 1 - NEW ZONE', W / 2, y0 + 16, 2, COLORS.GINGER, 0.5);
-    textO('PILUS', W / 2, y0 + 34, 8, LCD.SNAKE, 0.5);
-    text("YOU'RE LOCKED IN. NEW RULES:", W / 2, y0 + 82, 2, '#fff', 0.5);
-    const rules = [['EAT PILINS: GROW YOUR TAIL', '#f4f1e1'], ['DRAG YOUR TAIL THROUGH IT', LCD.HEAD], ['EACH SLICE SHORTENS IT', LCD.HEAD],
-      ['ITS TIP IS INSTANT DEATH', COLORS.ENEMY], ["ENZYMES DON'T WORK IN HERE", '#9aa7b0'], ['DASH TO SLIP PAST IT', '#fff']];
-    rules.forEach(([s, c], i) => {
-      const at = 0.2 + i * 0.3; if (k < at) return;
-      const n = Math.min(s.length, Math.floor((k - at) * 60)), y = y0 + 104 + i * 22;
-      rect(34, y + 1, 8, 8, c); text(s.slice(0, n), 50, y, 2, c);
-    });
+  if (B.phase === 'intro') {
+    // a trainer battle: the screen blinks, bars slide in from alternate sides to black, then part on the arena
+    const bl = SN.T_BLINK, wp = SN.T_WIPE, op = SN.T_OPEN, bar = 16;
+    if (t < bl[1]) {
+      const k = ((t - bl[0]) / ((bl[1] - bl[0]) / 6)) | 0;
+      ctx.globalAlpha = 0.85; rect(0, 0, W, H, k & 1 ? '#000' : '#f4f1e1'); ctx.globalAlpha = 1;
+    } else if (t < op[1]) {
+      const closing = t < op[0], p = t < wp[1] ? (t - wp[0]) / (wp[1] - wp[0]) : closing ? 1 : 1 - (t - op[0]) / (op[1] - op[0]);
+      if (closing) rect(0, 0, W, H, '#f4f1e1');                       // the last blink holds while the bars close over it
+      for (let r = 0, y = 0; y < H; r++, y += bar) {
+        const lag = (r % 4) * 0.08, q = Math.max(0, Math.min(1, p * 1.32 - lag)), w = Math.ceil(W * q);
+        if (w <= 0) continue;
+        const x = r & 1 ? W - w : 0; rect(x, y, w, bar, '#000');
+        if (q < 1) rect(r & 1 ? x : x + w - 3, y, 3, bar, LCD.HEAD);    // a bright leading edge
+      }
+    }
     return;
-  }
-  if (t >= SN.T_READY && t < SN.INTRO + 0.6) {
-    const go = t >= SN.INTRO - 0.35, s = go ? 'GO!' : 'READY...', sc = go ? 10 : 5;
-    if (!go || ((t * 10) | 0) & 1 || t < SN.INTRO) textO(s, W / 2, H * 0.3, sc, go ? LCD.HEAD : '#fff', 0.5);
   }
   if (B.phase === 'intro') return;
   // the score, on a little phone screen: green LCD, dark pixels
