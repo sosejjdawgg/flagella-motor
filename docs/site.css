@@ -205,6 +205,10 @@ canvas.gl { image-rendering: auto; width: 100%; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* ---- films teaser ---- */
-.films-teaser { max-width: var(--measure); margin: 4rem auto 2rem; padding: 0 1.25rem; }
-.films-teaser .films-links { line-height: 2.2; }
+/* ---- videos section ---- */
+.films-teaser { max-width: 860px; margin: 4rem auto 2rem; padding: 0 1.25rem; }
+.films-player { background: #000; border: 1px solid var(--line, #24242c); border-radius: 6px; overflow: hidden; margin: 1.2rem 0 1.4rem; }
+.films-player video { display: block; width: 100%; height: auto; background: #000; }
+.films-cta { text-align: center; margin: 0; }
+.films-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0.7rem 1.2rem; border-radius: 99px; background: var(--gold, #f5b70a); color: #0b0b0f !important; text-decoration: none; }
+.films-btn:hover { filter: brightness(1.1); }

@@ -34,9 +34,12 @@ ${extra}<link rel="icon" href="${R}icon.png">
 <link rel="stylesheet" href="${R}films/films.css">
 </head>
 <body>
-<nav class="topbar" aria-label="Site"><a class="brand mono" href="${R}">Flagella</a><a class="mono" href="${R}films/">Films</a><span class="sp"></span><a class="play mono" href="${R}play/">Play free →</a></nav>
+<nav class="topbar" aria-label="Site"><a class="brand mono" href="${R}">Flagella</a><a class="mono" href="${R}films/">Videos</a><span class="sp"></span><a class="play mono" href="${R}play/">Play free →</a></nav>
 `;
 const foot = (R) => `<footer class="mono"><p>Flagella · a free, educational, non-commercial project · <a href="${R}">the motor, explained</a> · <a href="${R}play/">play the game</a></p></footer>\n`;
+const vitem = (f) => `<article class="vitem${f.h > f.w ? ' tall' : ''}" id="${f.slug}"><div class="player"><video controls playsinline preload="none" poster="media/${f.slug}.jpg" width="${f.w}" height="${f.h}">
+<source src="media/${f.slug}.mp4" type="video/mp4"><track kind="captions" src="media/${f.slug}.vtt" srclang="en" label="English" default></video></div>
+<h2>${esc(f.title)}</h2><p class="mono">${esc(f.reel)} · ${clock(f.dur)} · <a href="${f.slug}/">Details and transcript →</a></p></article>`;
 const card = (f, R) => `<a class="card" href="${R}films/${f.slug}/"><img src="${R}films/media/${f.slug}.jpg" alt="" loading="lazy" width="640" height="400"><b>${esc(f.title)}</b><span class="mono">${esc(f.reel)} · ${clock(f.dur)}</span></a>`;
 fs.mkdirSync(path.join(out, 'media'), { recursive: true });
 fs.copyFileSync(path.join(root, 'films', 'films.css'), path.join(out, 'films.css'));
@@ -69,12 +72,13 @@ ${foot('../../')}<script>{const v=document.getElementById('v');document.querySel
   fs.writeFileSync(path.join(out, f.slug, 'index.html'), html);
 }
 const list = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: films.map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}films/${f.slug}/` })) };
-fs.writeFileSync(path.join(out, 'index.html'), head('Films | Flagella', 'Short films about the bacterial flagellar motor: the FLAGELLANS archive tapes, a piece-by-piece build of the motor, and the Flagella game trailer.', `${SITE}films/`, `${SITE}films/media/${films[0].slug}.jpg`,
+fs.writeFileSync(path.join(out, 'index.html'), head('Videos | Flagella', 'All our short films about the bacterial flagellar motor: the FLAGELLANS archive tapes, a piece-by-piece build of the motor, and the Flagella game trailer.', `${SITE}films/`, `${SITE}films/media/${films[0].slug}.jpg`,
   `<script type="application/ld+json">${JSON.stringify(list)}</script>\n`, '../') + `<main>
-<section class="hero"><p class="mono">Films</p><h1>The motor, on film</h1><p class="lede">An engine 45 nanometres across that has turned, unseen, for billions of years. Watch it start, turn, reverse and build itself, then play it.</p></section>
-<div class="grid">${films.map((g) => card(g, '../')).join('')}</div>
+<section class="hero"><p class="mono">Videos</p><h1>All our videos</h1><p class="lede">An engine 45 nanometres across that has turned, unseen, for billions of years. Watch it start, turn, reverse and build itself, then play it.</p></section>
+<div class="vgrid">${films.map(vitem).join('')}</div>
 </main>
-${foot('../')}</body>
+${foot('../')}<script>{const vs=[...document.querySelectorAll('video')];vs.forEach(v=>v.addEventListener('play',()=>vs.forEach(o=>{if(o!==v)o.pause();})));}</script>
+</body>
 </html>
 `);
 // sitemap and robots
