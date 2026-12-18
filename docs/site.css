@@ -206,7 +206,7 @@ canvas.gl { image-rendering: auto; width: 100%; height: auto; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---- videos section ---- */
-.films-teaser { max-width: 860px; margin: 4rem auto 2rem; padding: 0 1.25rem; }
+.films-teaser { max-width: 860px; margin: 4rem auto 4rem; padding: 0 1.25rem; }
 .films-player { background: #000; border: 1px solid var(--line, #24242c); border-radius: 6px; overflow: hidden; margin: 1.2rem 0 1.4rem; }
 .films-player video { display: block; width: 100%; height: auto; background: #000; }
 .films-cta { text-align: center; margin: 0; }
