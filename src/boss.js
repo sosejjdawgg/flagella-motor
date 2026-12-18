@@ -2,10 +2,10 @@
 // classic, getting harder as you go. Only #1 exists so far:
 //
 // #1 SNAKE. A Nokia-green arena drops round the lighthouse. The snake moves cell by cell and hunts its eggs,
-// growing with each one. You race it for them: every egg YOU grab grows you a tail, a line of daughter cells
-// following your wake, exactly like Snake. The snake can't touch your tail: if it runs into one, that kayak is
-// sacrificed and the snake is cut short. Better still, drag your tail through its body to slice it in two: the
-// back half falls away and the kayak that did it is sacrificed. Cut it down to nothing, or trap it so it crashes.
+// growing with each one. You race it for them: every egg YOU grab makes your flagellum longer, one filament
+// trailing along your wake, exactly like Snake. The snake can't touch your tail: if it runs into it, the end
+// snaps off and the snake is cut short. Better still, drag your tail through its body to slice it in two: the
+// back half falls away and your flagellum loses a length. Cut it down to nothing, or trap it so it crashes.
 // Its head is instant death. It is smart: it won't walk into a space too small for it, so you need a long
 // enough tail to box it in. Vapes are useless against it.
 import { COLORS, BOSS } from './config.js';
@@ -78,7 +78,12 @@ function grid(B) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (isLight(B, i, j)) g[j * N + i] = 1;
   const keepTail = B.grow > 0;
   B.cells.forEach((c, k) => { if (k < B.cells.length - 1 || keepTail) g[c[1] * N + c[0]] = 2; });
-  for (const p of G.tailPos) { const [i, j] = cellOf(B, p.x, p.wy); if (inside(B, i, j) && !g[j * N + i]) g[j * N + i] = 3; }
+  // your flagellum is one unbroken line: mark the cells under its joints and the midpoints between them
+  const mark = (x, wy) => { const [i, j] = cellOf(B, x, wy); if (inside(B, i, j) && !g[j * N + i]) g[j * N + i] = 3; };
+  G.tailPos.forEach((p, k) => {
+    mark(p.x, p.wy);
+    const q = G.tailPos[k + 1]; if (q && Math.hypot(q.x - p.x, q.wy - p.wy) < SN.TAIL_GAP * 2) mark((p.x + q.x) / 2, (p.wy + q.wy) / 2);
+  });
   return g;
 }
 /** breadth-first: distance from (i,j) to the nearest target cell, through free water */
@@ -137,10 +142,10 @@ function think(B) {
 }
 
 function cut(B, ni, nj) {
-  // it ran into your tail: that daughter cell is sacrificed, and the pilus loses its end
+  // it ran into your flagellum: the end of it snaps off, and the pilus loses its end
   let k = -1, bd = 1e9;
   G.tailPos.forEach((p, i) => { const d = Math.hypot(p.x - cx(B, ni), p.wy - cy(B, nj)); if (d < bd) { bd = d; k = i; } });
-  if (k >= 0) { const p = G.tailPos[k]; burst(p.x, p.wy, 14, 120, 0.4); addFloater('SACRIFICED!', p.x, p.wy + 16, 1); }
+  if (k >= 0) { const p = G.tailPos[k]; burst(p.x, p.wy, 14, 120, 0.4); addFloater('SNAPPED!', p.x, p.wy + 16, 1); }
   G.tailN = Math.max(0, (G.tailN || 0) - 1);
   for (let c = 0; c < SN.CUT && B.cells.length > SN.SLICE_FROM; c++) { const s = B.cells.pop(); burst(cx(B, s[0]), cy(B, s[1]), 6, 90, 0.35); }
   B.cuts++; B.grow = 0; B.lumps = [];
@@ -206,14 +211,19 @@ export function updateBoss(dt) {
   }
   if (B.inv > 0) B.inv -= dt;
   if (B.breakT >= 0) B.breakT += dt;
-  // your tail: kayaks spaced along your wake, like Snake
+  // your tail: one flagellum trailing along your wake, like Snake. It gets longer with every pilin you eat.
+  // tailPos: its joints, one per TAIL_GAP (what slices and blocks the snake). tailLine: the wake it lies along
   const tr = G.trail, last = tr[tr.length - 1];
   if (sep(B, G.px, G.dist, last.x, last.wy) > 2) tr.push({ x: G.px, wy: G.dist });
-  const need = ((G.tailN || 0) + 2) * SN.TAIL_GAP;
-  let acc = 0, k = 1, prev = { x: G.px, wy: G.dist }; G.tailPos = [];
+  const need = ((G.tailN || 0) + 2) * SN.TAIL_GAP, len = (G.tailN || 0) * SN.TAIL_GAP;
+  let acc = 0, k = 1, prev = { x: G.px, wy: G.dist }; G.tailPos = []; G.tailLine = len ? [{ x: G.px, wy: G.dist, s: 0 }] : [];
   for (let i = tr.length - 1; i >= 0 && k <= (G.tailN || 0); i--) {
-    const p = tr[i], d = sep(B, prev.x, prev.wy, p.x, p.wy); acc += d;
+    const p = tr[i], d = sep(B, prev.x, prev.wy, p.x, p.wy), a0 = acc; acc += d;
     while (acc >= k * SN.TAIL_GAP && k <= G.tailN) { G.tailPos.push({ x: p.x, wy: p.wy, a: Math.atan2(wd(B, prev.x - p.x), wd(B, prev.wy - p.wy)) }); k++; }
+    if (a0 < len) {
+      const f = Math.min(1, (len - a0) / (d || 1)), jump = Math.abs(p.x - prev.x) > 40 || Math.abs(p.wy - prev.wy) > 40;   // jump: across a wrapped seam
+      G.tailLine.push({ x: jump ? p.x : prev.x + (p.x - prev.x) * f, wy: jump ? p.wy : prev.wy + (p.wy - prev.wy) * f, s: Math.min(acc, len), jump });
+    }
     prev = p;
   }
   let total = 0, cutAt = 0;                                        // forget wake older than the tail needs
@@ -230,7 +240,7 @@ export function updateBoss(dt) {
       for (const p of G.tailPos) { addFloater('+5', p.x, p.wy + 10, 1); burst(p.x, p.wy, 8, 90); }
       G.vapes += (G.tailN || 0) * 5; G.cash += SN.REWARD_CASH; G.pending += SN.REWARD_LEVELS; G.hp = G.maxHp;
       addFloater('+' + SN.REWARD_CASH + ' SUGAR  +' + SN.REWARD_LEVELS + ' LEVELS', G.px, G.dist + 40, 2);
-      G.tailN = 0; G.tailPos = []; G.boss = null; G.waveT = Math.max(G.waveT, 8); G.orcaT = Math.max(G.orcaT, 12);
+      G.tailN = 0; G.tailPos = []; G.tailLine = []; G.boss = null; G.waveT = Math.max(G.waveT, 8); G.orcaT = Math.max(G.orcaT, 12);
       G.banner = 'NOT FOOD, JUST AN ATP SYNTHASE :(\nFOLLOW ITS BEAM TO THE NEXT ONE'; G.bannerT = 4;
       calcStats();
     }
@@ -255,11 +265,11 @@ export function updateBoss(dt) {
     const [i, j] = B.eggs[e];
     if (Math.hypot(G.px - cx(B, i), G.dist - cy(B, j)) < SN.EGG_R) {
       B.eggs.splice(e, 1); G.tailN = (G.tailN || 0) + SN.PLAYER_EGG; spawnEgg(B);
-      addFloater('+1 DAUGHTER', G.px, G.dist + 24, 2); burst(G.px, G.dist, 10, 90); nokia.egg(); G.grinT = 1;
+      addFloater('+FLAGELLIN', G.px, G.dist + 24, 2); burst(G.px, G.dist, 10, 90); nokia.egg(); G.grinT = 1;
     }
   }
-  // your tail is a blade: drag a daughter cell through the pilus and you slice it there. Everything behind the
-  // cut falls away, and that daughter cell is sacrificed
+  // your flagellum is a blade: drag it through the pilus and you slice it there. Everything behind the
+  // cut falls away, and your flagellum loses a length
   B.sliceCd = Math.max(0, (B.sliceCd || 0) - dt);
   if (B.sliceCd <= 0 && B.inv <= 0 && G.tailPos.length && B.cells.length > SN.SLICE_FROM) {
     outer: for (let t = 0; t < G.tailPos.length; t++) {
@@ -319,7 +329,7 @@ export const bossDev = {
   eggs() { const B = G.boss; if (B) for (let k = 0; k < 6; k++) spawnEgg(B); },
   freeze() { const B = G.boss; if (B) B.frozen = !B.frozen; return B && B.frozen; },
   win() { const B = G.boss; if (!B) return; if (B.phase === 'intro') this.skipIntro(); B.hp = 1; B.inv = 0; hit(B, 'DEVELOPER WIN'); },
-  quit() { if (!G.boss) return; G.boss = null; G.tailN = 0; G.tailPos = []; G.trail = []; },
+  quit() { if (!G.boss) return; G.boss = null; G.tailN = 0; G.tailPos = []; G.tailLine = []; G.trail = []; },
   info() {
     const B = G.boss; if (!B) return 'NO BOSS';
     return B.kind.toUpperCase() + ' ' + B.phase.toUpperCase() + '  LIVES ' + B.hp + '/' + SN.HP + '  LEN ' + B.cells.length + '  TAIL ' + (G.tailN || 0) +
@@ -435,11 +445,26 @@ export function drawBossTop(sy) {
     for (const [ox, oy] of [[gx, 0], [0, gy], [gx, gy]]) if (ox || oy) { ctx.save(); ctx.translate(Math.round(G.px + ox), sy(G.dist + oy)); ctx.rotate(G.heading || 0); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
-  // your tail: a line of daughter cells following your wake
-  for (const p of G.tailPos) {
-    const k = (cellSprite(G) || SPR.kayak[((B.t * 3) | 0) & 1]);
-    ctx.save(); ctx.translate(Math.round(p.x), sy(p.wy)); ctx.rotate(p.a); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore();
+  drawFlagellum(B, sy);
+}
+/** your tail: one long flagellar filament in flagellin gold, lying along your wake with a helical wave running
+ *  down it. It starts under the cell (which is drawn over it) and tapers to a fine tip */
+const FLAG = ['#7a4f00', '#d69608', '#f5b70a', '#ffe9a0'];
+function drawFlagellum(B, sy) {
+  const L = G.tailLine; if (!L || L.length < 2) return;
+  const len = L[L.length - 1].s, pts = [];
+  for (let i = 1; i < L.length; i++) {
+    const a = L[i - 1], b = L[i]; if (b.jump) continue;
+    const dx = b.x - a.x, dy = b.wy - a.wy, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    for (let u = 0; u < d; u += 1) {
+      const s = a.s + u, amp = 2.6 * Math.min(1, s / 14) * (s > len - 10 ? Math.max(0.4, (len - s) / 10) : 1);
+      const ph = s * 0.36 - B.t * 13, w = Math.sin(ph);
+      pts.push([Math.round(a.x + dx * u / d + nx * w * amp), sy(a.wy + dy * u / d + ny * w * amp), s > len - 6 ? 1 : 2, Math.cos(ph)]);
+    }
   }
+  for (const [x, y, r] of pts) rect(x - r, y - r, r * 2 + 1, r * 2 + 1, FLAG[0]);                      // dark edge
+  for (const [x, y, r, c] of pts) rect(x - r + 1, y - r + 1, r * 2 - 1, r * 2 - 1, c > 0.3 ? FLAG[2] : FLAG[1]);   // gold, lit on the near side of each turn
+  for (const [x, y, r, c] of pts) if (c > 0.85 && r > 1) rect(x, y - 1, 1, 1, FLAG[3]);              // a glint where the helix faces you
 }
 /** a strip under the banner: who's longer is who's winning */
 export function bossHud(W) {
@@ -454,7 +479,7 @@ export function bossHud(W) {
     text('SYNTHASE 1 - NEW ZONE', W / 2, y0 + 16, 2, COLORS.GINGER, 0.5);
     textO('PILUS', W / 2, y0 + 34, 8, LCD.SNAKE, 0.5);
     text("YOU'RE LOCKED IN. NEW RULES:", W / 2, y0 + 82, 2, '#fff', 0.5);
-    const rules = [['EAT PILINS: GROW A TAIL', '#f4f1e1'], ['DRAG YOUR TAIL THROUGH IT', LCD.HEAD], ['EACH SLICE COSTS ONE DAUGHTER', LCD.HEAD],
+    const rules = [['EAT PILINS: GROW YOUR TAIL', '#f4f1e1'], ['DRAG YOUR TAIL THROUGH IT', LCD.HEAD], ['EACH SLICE SHORTENS IT', LCD.HEAD],
       ['ITS TIP IS INSTANT DEATH', COLORS.ENEMY], ["ENZYMES DON'T WORK IN HERE", '#9aa7b0'], ['DASH TO SLIP PAST IT', '#fff']];
     rules.forEach(([s, c], i) => {
       const at = 0.2 + i * 0.3; if (k < at) return;
