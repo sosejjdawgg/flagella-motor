@@ -34,6 +34,7 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 - The videos and posters are committed by hand in `docs/films/media/` as `<slug>.mp4` and `<slug>.jpg`. Keep each MP4 under about 30 MB.
 - To add a film: drop its MP4 and poster in `docs/films/media/`, add an entry to `films/films.json`, run the script.
 
+- The game page checks `play/version.json` (uncached) on load. If a browser served a stale copy, it reloads itself as `play/?v=<build>`, so testers always get the newest build.
 - **Always run both build steps before committing.** `docs/` and `flagella.html` are committed build output.
 - To run without bundling, serve the repo root and open `index.html` (ES modules).
 
