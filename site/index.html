@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=20261218b">
+<link rel="stylesheet" href="site.css?v=20261218c">
 <link rel="stylesheet" href="nav.css?v=20261218">
 </head>
 <body>
@@ -21,6 +21,7 @@
     <p class="eyebrow">FLAGELLANS: Study and Play</p>
     <h1>The flagellar motor</h1>
     <p class="lede">A rotary engine 45 nanometres across, built from about two dozen kinds of protein. It runs on protons, turns a hundred times a second, and reverses in a few thousandths of one. This one is live: take it apart.</p>
+    <p class="hero-actions"><a class="pill gold" href="#explore">Take it apart</a><a class="pill" href="#read">Read the story</a><a class="pill" href="play/">Play the game</a></p>
   </div>
 
   <section class="lab" id="explore" aria-label="Interactive motor">
@@ -53,6 +54,7 @@
       <button class="tour" data-tour="rotor">Look from inside the cell</button>
       <button class="tour" data-tour="far">See the whole propeller</button>
     </div>
+    <details class="more-controls"><summary class="mono">More controls</summary>
     <div class="toolbar">
       <label class="cutaway"><span class="mono">Cutaway</span><input type="range" min="0" max="100" value="40" step="1" data-cutaway aria-label="Cutaway depth"><span class="mono" data-cutlabel>Membranes cut</span></label>
       <div class="tools">
@@ -64,23 +66,25 @@
         <button class="chip" data-style aria-pressed="false" title="Draw the figures at full screen resolution instead of in the game's pixel style">Smooth</button>
       </div>
     </div>
+    </details>
     <figcaption>
       <span class="mono">Fig. 1</span> The motor in its envelope, front half of the membranes cut away. <span data-dirstate>Running counter-clockwise, seen from outside: the cell swims.</span>
     </figcaption>
   </figure>
       <aside class="lab-side">
         <p class="side-head mono">The parts, outside → in</p>
+        <p class="side-note">Hover or tap a part to read about it.</p>
   <ol class="parts" id="parts" aria-label="The parts, from the outside in">
-    <li data-part="FILAMENT"><b>Filament</b> The propeller: a hollow helical tube of about 20,000 flagellin (FliC) proteins, 20 nm wide and up to 10 µm long, in eleven protofilaments.</li>
-    <li data-part="HOOK"><b>Hook</b> A curved, flexible coupling about 55 nm long, made of FlgE. It is a universal joint that lets the turning shaft drive a filament pointing any way.</li>
-    <li data-part="L RING"><b>L ring</b> A bushing in the outer membrane (FlgH).</li>
-    <li data-part="P RING"><b>P ring</b> A bushing in the peptidoglycan cell wall (FlgI). The rod spins inside the two rings.</li>
-    <li data-part="ROD"><b>Rod</b> The drive shaft, a short hollow stack that crosses the periplasm.</li>
-    <li data-part="STATOR"><b>Stators</b> Up to eleven MotA<sub>5</sub>B<sub>2</sub> units, fixed to the cell wall. They are the engines.</li>
-    <li data-part="MS RING"><b>MS ring</b> A ring of FliF, set into the inner membrane. It is the mounting plate everything else is built on.</li>
-    <li data-part="C RING"><b>C ring</b> The rotor and the switch: about 34 copies of FliG and FliM, with roughly three times as many FliN.</li>
-    <li data-part="EXPORT GATE"><b>Export gate</b> A type III secretion system (FlhA, FlhB, FliPQR) that feeds new parts up the motor's central channel.</li>
-    <li data-part="ATPASE"><b>ATPase</b> FliI, a hexamer that helps load cargo into the gate, held under the motor on spokes of FliH.</li>
+    <li data-part="FILAMENT"><b>Filament</b><span class="d"> The propeller: a hollow helical tube of about 20,000 flagellin (FliC) proteins, 20 nm wide and up to 10 µm long, in eleven protofilaments.</span></li>
+    <li data-part="HOOK"><b>Hook</b><span class="d"> A curved, flexible coupling about 55 nm long, made of FlgE. It is a universal joint that lets the turning shaft drive a filament pointing any way.</span></li>
+    <li data-part="L RING"><b>L ring</b><span class="d"> A bushing in the outer membrane (FlgH).</span></li>
+    <li data-part="P RING"><b>P ring</b><span class="d"> A bushing in the peptidoglycan cell wall (FlgI). The rod spins inside the two rings.</span></li>
+    <li data-part="ROD"><b>Rod</b><span class="d"> The drive shaft, a short hollow stack that crosses the periplasm.</span></li>
+    <li data-part="STATOR"><b>Stators</b><span class="d"> Up to eleven MotA<sub>5</sub>B<sub>2</sub> units, fixed to the cell wall. They are the engines.</span></li>
+    <li data-part="MS RING"><b>MS ring</b><span class="d"> A ring of FliF, set into the inner membrane. It is the mounting plate everything else is built on.</span></li>
+    <li data-part="C RING"><b>C ring</b><span class="d"> The rotor and the switch: about 34 copies of FliG and FliM, with roughly three times as many FliN.</span></li>
+    <li data-part="EXPORT GATE"><b>Export gate</b><span class="d"> A type III secretion system (FlhA, FlhB, FliPQR) that feeds new parts up the motor's central channel.</span></li>
+    <li data-part="ATPASE"><b>ATPase</b><span class="d"> FliI, a hexamer that helps load cargo into the gate, held under the motor on spokes of FliH.</span></li>
   </ol>
       </aside>
     </div>
@@ -90,17 +94,25 @@
 <main>
 
 <section class="prose" id="read">
-  <h2>How bacteria swim</h2>
+  <p class="chap mono">Chapter 1</p>
+    <h2>How bacteria swim</h2>
   <p class="drop">An <i>Escherichia coli</i> cell is two micrometres long. To swim, it turns four to six long helical filaments, each driven at its base by a motor set into the cell envelope. When the motors run counter-clockwise (seen from outside the cell) the filaments slide into a single bundle and push the cell forward. When one or more motors reverse, the bundle flies apart and the cell tumbles, then sets off in a new direction.</p>
-  <p>That simple routine of runs and tumbles is how bacteria steer towards food. Underneath it is one of the most complete machines in biology: a rotor, a set of stators, a drive shaft, bushings, a universal joint, a propeller, a gearbox that switches direction, and a protein-export system that builds the whole thing from the inside out.</p>
+    <p class="inshort"><b>The simple version</b> A bacterium swims by spinning corkscrew tails. When a motor reverses, the cell tumbles and picks a new direction.</p>
+    <details class="more"><summary>Read more</summary>
+    <p>That simple routine of runs and tumbles is how bacteria steer towards food. Underneath it is one of the most complete machines in biology: a rotor, a set of stators, a drive shaft, bushings, a universal joint, a propeller, a gearbox that switches direction, and a protein-export system that builds the whole thing from the inside out.</p>
+    </details>
 </section>
 
 
 
 <section class="prose" id="power">
-  <h2>An engine that runs on a gradient</h2>
+  <p class="chap mono">Chapter 2</p>
+    <h2>An engine that runs on a gradient</h2>
   <p>The cell keeps more protons outside its inner membrane than inside. Each stator is a gated channel for that flow. In <i>Streptococcus</i>, roughly <b>1,200 protons</b> were counted through the motor for every turn of the rotor. Some marine bacteria, such as <i>Vibrio</i>, run on sodium ions instead, and their motors reach <b>1,700 turns per second</b>, the fastest rotation measured in any molecular motor.</p>
-  <p>Near stall, an <i>E. coli</i> motor with all its stators delivers a torque of somewhere between <b>1,300 and 2,700 piconewton-nanometres</b>; the older bead measurements give the lower figure and a 2022 magnetic-tweezers measurement the higher. It is usually assumed to run close to 100% efficient near stall; if so, each stator passes about two protons per step. Stators are not permanent. They come and go from a pool in the membrane, and more are recruited when the load rises, like engines cutting in.</p>
+    <p class="inshort"><b>The simple version</b> The motor runs on a flow of protons into the cell, like a water wheel on a stream.</p>
+    <details class="more"><summary>Read more</summary>
+    <p>Near stall, an <i>E. coli</i> motor with all its stators delivers a torque of somewhere between <b>1,300 and 2,700 piconewton-nanometres</b>; the older bead measurements give the lower figure and a 2022 magnetic-tweezers measurement the higher. It is usually assumed to run close to 100% efficient near stall; if so, each stator passes about two protons per step. Stators are not permanent. They come and go from a pool in the membrane, and more are recruited when the load rises, like engines cutting in.</p>
+    </details>
 </section>
 
 <section class="figure-block">
@@ -109,11 +121,14 @@
     <figcaption><span class="mono">Fig. 2</span> One stator. Five MotA (pink) turn around a pair of MotB (grey), whose top grips the cell wall. Below the membrane, MotA meshes with teeth of FliG (blue) on the rim of the C ring. Drag to turn it.</figcaption>
   </figure>
   <div class="prose side">
+    <p class="chap mono">Chapter 3</p>
     <h2>A wheel on an axle</h2>
     <p>For decades the stator was a box on diagrams. In 2020, cryo-electron microscopy structures from two groups showed what it is: a ring of five MotA proteins wrapped around two MotB. Protons passing through the interface ratchet the MotA ring around the MotB axle, a small motor in its own right.</p>
+    <p class="inshort"><b>The simple version</b> Each stator is a tiny wheel that protons push round. Its teeth turn the big wheel of the motor, like gears in a clock.</p>
+    <details class="more"><summary>Read more</summary>
     <p>MotB's top end is a plug and a hook. Until the stator finds the cell wall it stays plugged and idle. Once it is anchored, the plug opens, protons flow, and the MotA ring turns, pushing the C ring along like one gear driving another.</p>
-    <p class="inshort"><b>In short</b> Protons turn the small MotA wheel; its teeth turn the big C-ring wheel.</p>
-  </div>
+    </details>
+</div>
 </section>
 
 <section class="figure-block flip" id="switching">
@@ -125,11 +140,14 @@
     </figcaption>
   </figure>
   <div class="prose side">
+    <p class="chap mono">Chapter 4</p>
     <h2>The switch</h2>
     <p>Direction is set by a small signalling protein, CheY. When the cell's sensors find things are getting worse, they phosphorylate it, and CheY-P binds to FliM and FliN on the C ring. The response is very steep. A small change in CheY-P makes the motor flip almost all the way, a cooperative, all-or-nothing switch.</p>
+    <p class="inshort"><b>The simple version</b> To go backwards, the motor doesn't reverse its engines. The big wheel changes shape so the gears meet it from the other side, and it spins the other way.</p>
+    <details class="more"><summary>Read more</summary>
     <p>The stators never change direction. Recent structures suggest that the whole C ring changes shape instead, so its FliG teeth meet the stators from the opposite side. The same clockwise-turning stator then drives the rotor the other way.</p>
-    <p class="inshort"><b>In short</b> The C ring is a reversible gear face. Nothing in the engine reverses; only where the teeth meet changes.</p>
-  </div>
+    </details>
+</div>
 </section>
 
 <section class="films-teaser" id="films" aria-labelledby="films-h">
@@ -153,8 +171,11 @@
     </figcaption>
   </figure>
   <div class="prose side">
+    <p class="chap mono">Chapter 5</p>
     <h2>It builds itself</h2>
     <p>About fifty genes are involved, and assembly runs strictly from the inside out. The export gate at the base is a conveyor: new parts are pushed up the hollow core of what is already built and put in place at the far end.</p>
+    <p class="inshort"><b>The simple version</b> Each new part travels up the hollow core of what is already built, and is added at the tip.</p>
+    <details class="more"><summary>The seven steps</summary>
     <ol class="steps" data-steps>
       <li tabindex="0"><span class="mono">01</span><span>The MS ring and the export gate form in the inner membrane.</span></li>
       <li tabindex="0"><span class="mono">02</span><span>The C ring assembles beneath them, with the ATPase hanging under the gate.</span></li>
@@ -164,7 +185,8 @@
       <li tabindex="0"><span class="mono">06</span><span>Junction proteins and a cap (FliD) are added. Then the filament grows <i>at its tip</i>: every new flagellin travels up a channel about 2 nm wide, sometimes ten micrometres long, and is folded into place under the cap.</span></li>
       <li tabindex="0"><span class="mono">07</span><span>Last come the stators. They dock around the rotor from a pool in the membrane, unplug once they grip the cell wall, and the motor starts to turn.</span></li>
     </ol>
-  </div>
+    </details>
+</div>
 </section>
 
 <section class="figure-block">
@@ -173,9 +195,38 @@
     <figcaption><span class="mono">Fig. 5</span> ATP synthase, its head cut open to show the gamma stalk turning inside. Protons (cyan) enter beside the c ring; fresh ATP (gold) leaves the head. Drag to turn it.</figcaption>
   </figure>
   <div class="prose side">
+    <p class="chap mono">Chapter 6</p>
     <h2>A cousin</h2>
     <p>The cell has another proton-driven rotary motor: ATP synthase. Protons turn a ring of c subunits in the membrane, which turns the gamma stalk inside a head of three α and three β subunits. Each third of a turn squeezes one β site and releases one ATP.</p>
+    <p class="inshort"><b>The simple version</b> ATP synthase is another rotary motor that runs on protons, and a distant relative.</p>
+    <details class="more"><summary>Read more</summary>
     <p>The resemblance runs deep. The flagellar ATPase FliI is a close relative of the synthase's β subunit. In 1997, Noji and colleagues fixed a fluorescent actin filament to the gamma stalk and watched a single molecule of the enzyme turn under a microscope.</p>
+    </details>
+</div>
+</section>
+
+<section class="cast" id="cast" aria-labelledby="cast-h">
+  <p class="chap mono">From the game</p>
+  <h2 id="cast-h">Meet the cast</h2>
+  <p class="cast-lede">Every character in the Flagella game is a real thing from inside living cells. Tap one to wake it up.</p>
+
+  <figure class="walk" data-walk>
+    <canvas width="960" height="220" aria-label="A kinesin protein walking along a microtubule track, carrying a bag of cargo. Tap to give it ATP." role="img"></canvas>
+    <figcaption>
+      <div><b>Kinesin needs fuel.</b> This little protein walks along a track inside your cells, hauling a bag of cargo. Every step burns one molecule of ATP. When it runs out, it stops. Tap it, or press the button, to feed it.</div>
+      <div class="walk-ui"><button class="pill gold" data-feed>Give it 3 ATP</button><span class="mono">ATP <b data-atp>6</b></span><span class="mono">Steps <b data-steps-done>0</b></span><span class="mono walk-out">Out of fuel!</span></div>
+    </figcaption>
+  </figure>
+
+  <div class="cast-grid">
+    <article class="who" data-cast="cell" tabindex="0"><canvas width="160" height="140"></canvas><h3>You: a bacterium</h3><p>A whole living thing made of one cell. A thousand of them side by side would be about as wide as a grain of sand. It swims by spinning its flagella like propellers.</p><p class="ingame mono">In the game: that's you</p></article>
+    <article class="who" data-cast="proton" tabindex="0"><canvas width="160" height="140"></canvas><h3>Proton</h3><p>A tiny particle with a plus charge. Protons rushing into the cell are the motor's fuel, like water turning a water wheel.</p><p class="ingame mono">In the game: collect them to level up</p></article>
+    <article class="who" data-cast="atp" tabindex="0"><canvas width="160" height="140"></canvas><h3>ATP</h3><p>The cell's battery. Almost everything a cell does, from building to moving, is paid for with ATP.</p><p class="ingame mono">In the game: worth five protons</p></article>
+    <article class="who" data-cast="synthase" tabindex="0"><canvas width="160" height="140"></canvas><h3>ATP synthase</h3><p>Another spinning motor! Protons flowing through it turn a shaft, and every turn makes three ATP. Your own cells are full of them.</p><p class="ingame mono">In the game: the tall towers</p></article>
+    <article class="who" data-cast="kinesin" tabindex="0"><canvas width="160" height="140"></canvas><h3>Kinesin</h3><p>A protein that walks on two "feet", 8 nanometres a step, carrying cargo along tracks called microtubules. It lives in cells like yours, not in bacteria.</p><p class="ingame mono">In the game: walks the walls; get too close and it throws its cargo</p></article>
+    <article class="who" data-cast="phage" tabindex="0"><canvas width="160" height="140"></canvas><h3>Phage</h3><p>A virus that only attacks bacteria. It lands on a cell with its spider-like legs and injects its DNA, like a syringe.</p><p class="ingame mono">In the game: an enemy</p></article>
+    <article class="who" data-cast="antibody" tabindex="0"><canvas width="160" height="140"></canvas><h3>Antibody</h3><p>A Y-shaped protein made by your immune system. It grabs onto germs and marks them so other cells know to destroy them.</p><p class="ingame mono">In the game: an enemy that tags you</p></article>
+    <article class="who" data-cast="hunter" tabindex="0"><canvas width="160" height="140"></canvas><h3>Bdellovibrio</h3><p>A bacterium that hunts other bacteria. It swims into its prey, burrows inside and eats it from the inside out.</p><p class="ingame mono">In the game: a fast enemy</p></article>
   </div>
 </section>
 
@@ -195,8 +246,9 @@
 </section>
 
 <section class="prose method">
-  <h2>About these pictures</h2>
+  <details class="more fold"><summary><h2>About these pictures</h2></summary>
   <p>The illustrations are drawn live in your browser with WebGL, sphere by sphere, from simplified models based on published cryo-EM structures. Each sphere is ray-traced on the graphics card. The style follows David Goodsell's <i>Illustrate</i>: outlines are found where depth jumps, a darker seam marks where two protein subunits meet, crevices are shaded by screen-space ambient occlusion, and every protein takes its colour from a five-tone palette, laid down through an ordered dither so the pictures share the game's pixels. The <span class="mono">Smooth</span> button in Fig. 1 draws them at full screen resolution instead. Proportions are approximate and copy numbers are simplified. The motors are shown about 400 times slower than life.</p>
+  </details>
 </section>
 
 <aside class="game">
@@ -210,7 +262,7 @@
 <!--FAQ-->
 
 <section class="prose sources" id="sources">
-  <h2>Further reading</h2>
+  <details class="more fold"><summary><h2>Further reading</h2></summary>
   <ul>
     <li>Berg, H. C. <a href="https://doi.org/10.1146/annurev.biochem.72.121801.161737">The rotary motor of bacterial flagella</a>. <i>Annual Review of Biochemistry</i>, 2003.</li>
     <li>Santiveri, M. et al. <a href="https://doi.org/10.1016/j.cell.2020.08.016">Structure and function of stator units of the bacterial flagellar motor</a>. <i>Cell</i>, 2020.</li>
@@ -227,12 +279,15 @@
     <li>Purcell, E. M. <a href="https://doi.org/10.1119/1.10903">Life at low Reynolds number</a>. <i>American Journal of Physics</i>, 1977.</li>
     <li>Goodsell, D. S., Autin, L. &amp; Olson, A. J. <a href="https://pubmed.ncbi.nlm.nih.gov/31519398/">Illustrate: software for biomolecular illustration</a>. <i>Structure</i>, 2019.</li>
   </ul>
+  </details>
 </section>
 
 </main>
 
 <!--SITEFOOT-->
 
+<canvas id="game" hidden width="1" height="1"></canvas>
 <script type="module" src="site.js"></script>
+<script type="module" src="cast.js"></script>
 </body>
 </html>
