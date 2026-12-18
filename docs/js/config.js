@@ -74,7 +74,7 @@ export const PICKUPS = {
 };
 
 export const BIOMES = {
-  NAMES: ['CYTOPLASM', 'CELL WALL', 'THE NEURON', 'OPEN MEDIUM'],
+  NAMES: ['CYTOPLASM', 'CELL WALL', 'THE NEURON', 'EXTRACELLULAR SPACE'],
   EDGE_MARGIN: 50,           // the water never comes closer than this to the screen edge, so some bank always shows
   // riverbanks: [bright edge, land colour] per biome. The land fades to black towards the screen edges
   // through ordered dither. FADE rows are [distance from the edge, band width, pixel density].
