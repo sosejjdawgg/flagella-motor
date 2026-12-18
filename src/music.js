@@ -1,17 +1,20 @@
 // Music: two looping game tracks (decoded buffers, sample-accurate loop points),
-// a synthesised menu chiptune, crossfades, and a low-pass "muffle" for menus.
+// a synthesised menu chiptune, the adaptive FLAGELLANS score (score.js), crossfades, and a low-pass "muffle" for menus.
 import { MUSIC } from './config.js';
 import { save, getAC } from './platform.js';
+import { createScore, warmScore } from './score.js';
 
 let ac = null, bus = null, filter = null;
 const raw = {}, buffers = {}, decoding = {};
 let cur = null, curGain = null, curSrc = null, openerDone = false, started = false;
+let score = null, scoreBus = null;            // the adaptive score: one engine, faded in and out like a track
 /** true once the opening track has played all the way through (or could not be loaded) */
 export const openerFinished = () => openerDone;
 
-export const musicState = () => ({ cur, loaded: Object.keys(buffers), ctx: ac && ac.state, cutoff: filter && Math.round(filter.frequency.value) });
+export const musicState = () => ({ cur, loaded: Object.keys(buffers), ctx: ac && ac.state, cutoff: filter && Math.round(filter.frequency.value), score: score && score.state() });
 export function preloadMusic() {
   if (window.__NO_OPENER || !MUSIC.OPENER) openerDone = true;   // this fork has no opening track
+  setTimeout(warmScore, 300);                                    // build the score's samples before they're needed
   for (const k in MUSIC.TRACKS) {
     if (window.__NO_OPENER && k === MUSIC.OPENER) continue;
     const url = (window.__MUSIC && window.__MUSIC[k]) || MUSIC.TRACKS[k].src;
@@ -28,6 +31,7 @@ function decodePending() {
 function fadeOut() {
   if (!curGain) return;
   const t = ac.currentTime, g = curGain, s = curSrc;
+  if (cur === 'score') { score.setActive(false); setTimeout(() => { try { scoreBus.disconnect(g); } catch { /* already gone */ } }, (MUSIC.XFADE + 0.2) * 1000); }
   const now = g.gain.value;
   g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(now, t); g.gain.linearRampToValueAtTime(0, t + MUSIC.XFADE);
   if (s) s.stop(t + MUSIC.XFADE + 0.05);
@@ -48,6 +52,10 @@ function start(track) {
   for (let i = 1; i < curve.length; i++) g.gain.linearRampToValueAtTime(curve[i], t + dur * i / (curve.length - 1));
   started = true;
   g.connect(filter); curGain = g;
+  if (track === 'score') {
+    if (!score) { scoreBus = ac.createGain(); score = createScore(ac, scoreBus, bus); }   // stingers skip the menu muffle
+    scoreBus.connect(g); score.setActive(true); return;
+  }
   if (track === 'menu' || track === 'snake') { chip.gain = g; chip.next = t + 0.1; chip.step = 0; chip.tune = track; return; }
   const def = MUSIC.TRACKS[track], s = ac.createBufferSource();
   s.buffer = buffers[track];
@@ -57,8 +65,8 @@ function start(track) {
   s.connect(trim).connect(g); s.start(t); curSrc = s;
 }
 
-/** Call every frame with the track that should be playing ('menu' | track id | null). */
-export function musicFrame(track, muffle) {
+/** Call every frame with the track that should be playing ('menu' | 'score' | track id | null), and the game's mood for the score. */
+export function musicFrame(track, muffle, mood) {
   ac = getAC(); if (!ac) return;
   if (!bus) {
     bus = ac.createGain(); bus.gain.value = 0; bus.connect(ac.destination);
@@ -69,7 +77,8 @@ export function musicFrame(track, muffle) {
   muffle = muffle && save.muffle;
   bus.gain.setTargetAtTime(save.music ? MUSIC.VOLUME * (save.musicVol / 10) * (muffle ? MUSIC.MUFFLE_GAIN : 1) : 0, t, 0.08);
   filter.frequency.setTargetAtTime(muffle ? MUSIC.MUFFLE_HZ : 20000, t, 0.1);
-  if (track !== cur && (!track || track === 'menu' || track === 'snake' || buffers[track])) start(track);
+  if (track !== cur && (!track || track === 'menu' || track === 'snake' || track === 'score' || buffers[track])) start(track);
+  if (score && mood) score.update(mood);         // keeps easing (and fading) even while another track plays
   if (cur === 'menu') chipSchedule();
   else if (cur === 'snake') ringSchedule();
 }

@@ -4,9 +4,10 @@ import { canvas, view } from './gfx.js';
 // ---- save -------------------------------------------------------------------
 const KEY = 'flagella.v1';                  // its own save: never touches Vape Kayak's
 const fresh = () => ({ cash: 0, best: 0, bestDist: 0, runs: 0, shop: {}, sound: true, tilt: false, seenIntro: false,
-  music: true, musicVol: 10, sfxVol: 10, runMusic: 'auto', menuMusic: 'menu', bossMusic: 'snake', muffle: true });
+  music: true, musicVol: 10, sfxVol: 10, runMusic: 'score', menuMusic: 'score', bossMusic: 'score', muffle: true, scoreV: 1 });
 export const save = fresh();
-export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(save, s); if (!('music' in s)) save.music = save.sound; }   // older saves: one switch for both
+export function loadSave() { try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(save, s); if (!('music' in s)) save.music = save.sound;   // older saves: one switch for both
+    if (!s.scoreV) { save.runMusic = save.menuMusic = save.bossMusic = 'score'; save.scoreV = 1; } }   // once: move everyone onto the new adaptive score
   catch { /* private mode */ } }
 export function writeSave() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* ignore */ } }
 export function resetSave() { Object.assign(save, fresh()); writeSave(); }

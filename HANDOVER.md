@@ -51,6 +51,7 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 | `main.js` | Modes and screens: title, settings, audio page, shop, and so on. Exposes the debug handle `window.__vc`. |
 | `platform.js` | Save (`localStorage['flagella.v1']`), input, SFX, volume. |
 | `music.js` | Music player and bus. |
+| `score.js` | The adaptive FLAGELLANS score: a 16-bit sample chip (BRR-encoded 32 kHz samples, chip echo) and the composition. It follows a `mood` that `moodOf()` in `main.js` builds every frame. See below. |
 | `dev.js` | Developer menu: tap the version on the title screen and enter `1980`. Tabs: RUN, BUILD, SPAWN, WORLD, OPEN, BOSS, SAVE, DEBUG. |
 
 Other folders:
@@ -143,6 +144,15 @@ Earlier changes:
   copies. Stators are flagellin gold, not pink (pink = harmful). Enemies get a black halo; solid hazards in your column
   ahead get blinking pink brackets (`drawWarnings`).
 - Dev menu RUN tab: OVERDRIVE +1, SPAWN ELITE. `window.__vc.maxBuild()` maxes everything for headless tests.
+
+## Music: the adaptive FLAGELLANS score
+
+- The default track for runs, menus and the boss (save field `scoreV` moved old saves onto it once). The old tracks are still in Settings, Music and sound.
+- `moodOf()` in `main.js` hands it: `i` intensity (time survived, distance, weighted enemies and cargo near you, open medium, overdrive), `d` danger (by hits left: 1 hit = 1, 2 hits = 0.35), `rush` (engine burst right now), `gear` (engine + stators, 0-6), `power` (build strength x damage), the shop levels, biome, overdrive tier, boss, death, level and hp.
+- Rhythm layers (bass, drums, lead) only change on phrase boundaries, with tier hysteresis (`TIER_UP`/`TIER_DOWN`). A step up gets a one-bar build (snare roll, noise riser, the pad filter opening, a beat of silence) and lands on a brass hit. Pads, filters, tempo, tick rate and the endless rising tone move continuously.
+- Engine upgrades change the arrangement while the engine is pushing: sixteenth-note bass (2+), arpeggios (3+), breakbeat (4+), lead runs and offbeat brass (5+), the `drive` chord progression (6). Each stator adds a Euclidean metal tick.
+- Stingers (level-up at most every 20 s, buy, area, overdrive, boss, win, death, hit) go out unmuffled.
+- `node tools/score_preview.cjs [outdir]` renders example runs offline to WAV and MP3 (Playwright; about real time). `__vc.musicState().score` shows the live state.
 
 ## Ideas not done
 - Repo description and topics: the API is blocked from the cloud sandbox, so set them by hand in GitHub.
