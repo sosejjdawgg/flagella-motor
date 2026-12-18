@@ -9,5 +9,7 @@ for (const f of ['mol.js', 'config.js']) fs.copyFileSync(path.join(root, 'src', 
 fs.copyFileSync(path.join(root, 'icon.png'), path.join(out, 'icon.png'));
 fs.copyFileSync(path.join(root, 'icon.png'), path.join(out, 'play', 'icon.png'));
 fs.copyFileSync(path.join(root, 'flagella.html'), path.join(out, 'play', 'index.html'));
+// the game checks this on load (uncached) and swaps itself for the new build if the browser served an old copy
+fs.copyFileSync(path.join(root, 'dist-version.json'), path.join(out, 'play', 'version.json'));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 console.log('built', path.relative(process.cwd(), out), fs.readdirSync(out).join(' '));

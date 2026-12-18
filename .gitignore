@@ -1,3 +1,4 @@
 vape-kayak/pico8/.built.lua
 dist/
 tour-out/
+dist-version.json
