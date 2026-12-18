@@ -1,7 +1,7 @@
 // Simulation: canal, chunks, pickups, enemies, weapons, level-ups. No drawing here.
 import {
   VIEW, WORLD, PLAYER, ENGINE, XP, PICKUPS, BIOMES, HAZARDS, ENEMIES, SPAWN,
-  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS, KINESIN, OVERDRIVE,
+  WEAPONS, PASSIVES, EVOLUTIONS, LEVELUP, REWARD, JUICE, VAPING, FLAVOUR, IMMUNITY, BANKS, RAM, SEA, SHIPS, LANDERS, KINESIN, OVERDRIVE, BOSS,
 } from './config.js';
 import { view } from './gfx.js';
 import { cellTier, CELL_TIERS } from './lab.js';
@@ -82,7 +82,7 @@ export function newRun() {
     weapons: { cloud: 1 + shopLvl('starter') }, passives: {}, evo: {},
     cd: { cloud: 0.5, trail: 0, nova: 1.5, rings: 0.5 }, orbA: 0, orbState: [], cloudId: 0,
     genY: 240, chunkN: 0, spawnT: 0, shake: 0, flash: 0, hitstop: 0, dead: false, deadT: 0,
-    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, kins: [], cargo: [], kinT: 0.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
+    banner: BIOMES.NAMES[0], bannerT: 2.5, cellT: 0, landers: [], landerT: 6, kins: [], cargo: [], kinT: 0.5, seaF: 0, seaT: 0, waveT: 6, wave: 0, zoom: 1, boss: null, guardDone: false, tailN: 0, trail: [], tailPos: [], shots: [], fleetT: SHIPS.FLEET_FIRST, dashT: 0, dashCd: 0, dashA: 0, mvx: 0, mvy: 0, heading: 0, camY: 0, far: 0, roamHint: 0, pickT: 0, inhX: 0, pods: [], orcaT: SEA.ORCA_FIRST, gullT: SEA.GULL_FIRST, flipT: 0, camX: 0, lights: [], lighthouses: 0, biomeIdx: 0, pending: 0, choices: null, cause: '', result: null, puffT: 0, vapeT: 2.5, dragT: 0, hurtT: 0, grinT: 0, shieldT: 0, danger: false, puffStats: {}, novaMore: 0, novaGapT: 0,
     od: 0, odT: 0, eliteT: 0, eliteKills: 0, mut: { dmg: 0, magnet: 0 },
   });
   G.ph = [rnd(6.28), rnd(6.28), rnd(6.28)];
@@ -445,9 +445,19 @@ function updatePods(dt) {
   }
   G.pods = G.pods.filter((p) => (p.t - SEA.ORCA_WARN) * SEA.ORCA_SPEED - (p.n - 1) * SEA.ORCA_GAP <= p.L);
 }
+/** the guardian's line: metres where the medium's Pilus waits */
+export const guardM = () => BIOMES.SEA_AT + BIOMES.BLEND * BOSS.GUARD_AT;
+/** cross the invisible line, bank to bank, and the Pilus drops its arena round you */
+function updateGuard() {
+  if (G.boss || G.guardDone || G.dead || G.dist < guardM() * WORLD.PX_PER_M) return;
+  G.guardDone = true;
+  const half = BOSS.SNAKE.N * BOSS.SNAKE.CELL / 2, wy = G.dist + half - 40;           // you start just inside its near wall
+  const room = widthAt(wy) / 2 - half - 30, c = centreAt(wy);
+  startBoss('snake', { x: clamp(G.px, c - Math.max(0, room), c + Math.max(0, room)), wy, open: true });
+}
 function updateLights() {
   const L = G.lights;
-  if (G.boss) return;
+  if (G.boss || !SEA.LIGHTS) return;
   if (!L.length) {
     if (G.dist / WORLD.PX_PER_M < BIOMES.SEA_AT) return;
     const wy = Math.max((BIOMES.SEA_AT + BIOMES.BLEND + SEA.LIGHT_FIRST_M) * WORLD.PX_PER_M, G.dist + 600);
@@ -477,7 +487,7 @@ function updateLights() {
 export function devJump(m) {
   for (const p of [enemies, hazards, clouds, vapes]) p.n = 0;
   orbs.length = 0;
-  Object.assign(G, { dist: m * WORLD.PX_PER_M, chunkN: 2, seaT: 0, wave: 0, waveT: 6, lights: [], camX: 0, pvx: 0, burst: 0, slow: 1, biomeIdx: -1 });
+  Object.assign(G, { dist: m * WORLD.PX_PER_M, chunkN: 2, seaT: 0, wave: 0, waveT: 6, lights: [], camX: 0, pvx: 0, burst: 0, slow: 1, biomeIdx: -1, guardDone: m >= guardM() });
   G.genY = G.dist + 300; G.px = centreAt(G.dist); G.danger = dangerAt(G.dist); G.seaF = seaAt(G.dist); G.inv = Math.max(G.inv, 1);
 }
 /** paddle straight to the next lighthouse you haven't visited */
@@ -487,12 +497,9 @@ export function devNextLight() {
 }
 /** a full ring of enemies, closing in from every side */
 export function devRing(type, n) { const a0 = rnd(6.283); for (let i = 0; i < n; i++) { const [x, wy] = seaSpot(a0 + i / n * 6.283); addEnemy(type, x, wy, true); } }
-/** paddle right up to the first lighthouse (the Snake's) */
-export function devFirstLight() {
-  devJump(BIOMES.SEA_AT + BIOMES.BLEND + 5); G.seaF = 1; updateLights(); const h = G.lights[0];
-  if (h) { G.px = h.x; G.dist = h.wy - 120; G.camX = G.px - VIEW.W / 2; G.mvx = G.mvy = 0; }
-}
-export function devBoss() { const h = { x: G.px, wy: G.dist + 140, visited: true }; G.lights.push(h); startBoss('snake', h); }
+/** swim up to the guardian's line: one stroke forward and the Pilus arrives */
+export function devFirstLight() { devJump(guardM() - 4); }
+export function devBoss() { G.guardDone = true; startBoss('snake', { x: G.px, wy: G.dist + 140, open: true }); }
 export function devKill() { const g = G.god, d = DEV.god; G.god = DEV.god = false; G.inv = 0; die('dev'); G.god = g; DEV.god = d; }
 
 // ---- player actions ---------------------------------------------------------------
@@ -1061,7 +1068,8 @@ export function update(dt) {
   // world
   while (G.genY < G.dist + playerY() + 60) genChunk();
   const b = biomeAt(G.dist), bi = Math.round(b);
-  if (bi !== G.biomeIdx) { G.biomeIdx = bi; G.banner = BIOMES.NAMES[bi]; G.bannerT = 3; }
+  // the medium's name waits until its guardian falls
+  if (bi !== G.biomeIdx && !(bi === 3 && (G.boss || !G.guardDone))) { G.biomeIdx = bi; G.banner = BIOMES.NAMES[bi]; G.bannerT = 3; }
   const ct = cellTier(G);                                          // the cell's motor evolves: announce each upgrade
   if (ct > G.cellT) { G.banner = 'MOTOR UPGRADE!\n' + CELL_TIERS[ct].name; G.bannerT = 3; G.flash = Math.max(G.flash || 0, 0.15); sfx.level(); }
   G.cellT = ct;
@@ -1078,7 +1086,7 @@ export function update(dt) {
   updateOverdrive(dt);
   updateLanders(dt, m);
   updateKinesins(dt);
-  updateLights();
+  updateGuard(); updateLights();
   if (G.boss) updateBoss(dt);
   if (G.shots.length) updateShots(dt);
   if (G.pods.length) updatePods(dt);

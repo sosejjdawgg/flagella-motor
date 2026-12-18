@@ -1,14 +1,14 @@
-// Lighthouse bosses. Out at sea, every lighthouse you reach starts a boss fight, each one a homage to a retro
-// classic, getting harder as you go. Only #1 exists so far:
+// Bosses, each one a homage to a retro classic.
 //
-// #1 SNAKE. A Nokia-green arena drops round the lighthouse. The snake moves cell by cell and hunts its eggs,
-// growing with each one. You race it for them: every egg YOU grab grows you a tail, a line of daughter cells
-// following your wake, exactly like Snake. The snake can't touch your tail: if it runs into one, that kayak is
-// sacrificed and the snake is cut short. Better still, drag your tail through its body to slice it in two: the
-// back half falls away and the kayak that did it is sacrificed. Cut it down to nothing, or trap it so it crashes.
+// THE GUARDIAN: SNAKE. As the neuron opens into the medium you cross an invisible line, bank to bank. You're held
+// still, the screen blinks and wipes like a trainer battle, and a Nokia-green arena drops round you. The snake moves cell by cell and hunts its eggs,
+// growing with each one. You race it for them: every egg YOU grab makes your flagellum longer, one filament
+// trailing along your wake, exactly like Snake. The snake can't touch your tail: if it runs into it, the end
+// snaps off and the snake is cut short. Better still, drag your tail through its body to slice it in two: the
+// back half falls away and your flagellum loses a length. Cut it down to nothing, or trap it so it crashes.
 // Its head is instant death. It is smart: it won't walk into a space too small for it, so you need a long
 // enough tail to box it in. Vapes are useless against it.
-import { COLORS, BOSS } from './config.js';
+import { COLORS, BOSS, VIEW } from './config.js';
 import { cellSprite } from './lab.js';
 import { G, enemies, clouds, vapes, hazards, orbs, burst, addFloater, addPart, die, hurt, calcStats } from './game.js';
 import { ctx, rect, box, text, textO, view, SPR } from './gfx.js';
@@ -29,6 +29,8 @@ export function startBoss(kind, light) {
     cells: [], dir: [1, 0], tickT: 0, stun: 0, eggs: [], grow: 0, deadT: 0, cuts: 0, eaten: 0,
     hp: SN.HP, inv: 0, wrap: false, breakT: -1, hitT: -9,
   };
+  // you're held still through the arrival, just inside the arena
+  B.holdX = Math.max(B.x0 + 24, Math.min(B.x0 + N * C - 24, G.px)); B.holdY = Math.max(B.y0 + 24, Math.min(B.y0 + N * C - 24, G.dist));
   // the snake starts in the far corner from you, heading along the wall
   const youRight = G.px > light.x, youUp = G.dist > light.wy, L = SN.START_LEN;
   const j0 = youUp ? 2 : N - 3, i0 = youRight ? L + 1 : N - 2 - L;
@@ -44,7 +46,7 @@ export function startBoss(kind, light) {
   for (const o of orbs) addPart(o.x, o.wy, 0, 0, 0.35, o.r, 3);        // her orbiting storm clouds too: weapons rest during a duel
   orbs.length = 0; G.orbState = [];
   G.banner = ''; G.bannerT = 0; B.cue = 0;
-  G.flash = 0.2; G.shake = 6; nokia.slam();
+  G.shake = 4; nokia.slam();
 }
 
 const cx = (B, i) => B.x0 + (i + 0.5) * SN.CELL, cy = (B, j) => B.y0 + (j + 0.5) * SN.CELL;
@@ -59,7 +61,7 @@ function nb(B, i, j, d) {
 function wd(B, a) { const W = B.N * SN.CELL; if (B.wrap) { a = ((a % W) + W * 1.5) % W - W / 2; } return a; }
 const sep = (B, x1, y1, x2, y2) => Math.hypot(wd(B, x1 - x2), wd(B, y1 - y2));
 const anger = (B) => SN.HP - B.hp;                                          // 0 calm, 1 angry, 2 furious
-const isLight = (B, i, j) => (i === B.N / 2 - 1 || i === B.N / 2) && (j === B.N / 2 - 1 || j === B.N / 2);
+const isLight = (B, i, j) => !B.light.open && (i === B.N / 2 - 1 || i === B.N / 2) && (j === B.N / 2 - 1 || j === B.N / 2);
 function cellOf(B, x, wy) { return [Math.floor((x - B.x0) / SN.CELL), Math.floor((wy - B.y0) / SN.CELL)]; }
 
 function spawnEgg(B) {
@@ -78,7 +80,12 @@ function grid(B) {
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (isLight(B, i, j)) g[j * N + i] = 1;
   const keepTail = B.grow > 0;
   B.cells.forEach((c, k) => { if (k < B.cells.length - 1 || keepTail) g[c[1] * N + c[0]] = 2; });
-  for (const p of G.tailPos) { const [i, j] = cellOf(B, p.x, p.wy); if (inside(B, i, j) && !g[j * N + i]) g[j * N + i] = 3; }
+  // your flagellum is one unbroken line: mark the cells under its joints and the midpoints between them
+  const mark = (x, wy) => { const [i, j] = cellOf(B, x, wy); if (inside(B, i, j) && !g[j * N + i]) g[j * N + i] = 3; };
+  G.tailPos.forEach((p, k) => {
+    mark(p.x, p.wy);
+    const q = G.tailPos[k + 1]; if (q && Math.hypot(q.x - p.x, q.wy - p.wy) < SN.TAIL_GAP * 2) mark((p.x + q.x) / 2, (p.wy + q.wy) / 2);
+  });
   return g;
 }
 /** breadth-first: distance from (i,j) to the nearest target cell, through free water */
@@ -137,10 +144,10 @@ function think(B) {
 }
 
 function cut(B, ni, nj) {
-  // it ran into your tail: that daughter cell is sacrificed, and the pilus loses its end
+  // it ran into your flagellum: the end of it snaps off, and the pilus loses its end
   let k = -1, bd = 1e9;
   G.tailPos.forEach((p, i) => { const d = Math.hypot(p.x - cx(B, ni), p.wy - cy(B, nj)); if (d < bd) { bd = d; k = i; } });
-  if (k >= 0) { const p = G.tailPos[k]; burst(p.x, p.wy, 14, 120, 0.4); addFloater('SACRIFICED!', p.x, p.wy + 16, 1); }
+  if (k >= 0) { const p = G.tailPos[k]; burst(p.x, p.wy, 14, 120, 0.4); addFloater('SNAPPED!', p.x, p.wy + 16, 1); }
   G.tailN = Math.max(0, (G.tailN || 0) - 1);
   for (let c = 0; c < SN.CUT && B.cells.length > SN.SLICE_FROM; c++) { const s = B.cells.pop(); burst(cx(B, s[0]), cy(B, s[1]), 6, 90, 0.35); }
   B.cuts++; B.grow = 0; B.lumps = [];
@@ -206,14 +213,19 @@ export function updateBoss(dt) {
   }
   if (B.inv > 0) B.inv -= dt;
   if (B.breakT >= 0) B.breakT += dt;
-  // your tail: kayaks spaced along your wake, like Snake
+  // your tail: one flagellum trailing along your wake, like Snake. It gets longer with every pilin you eat.
+  // tailPos: its joints, one per TAIL_GAP (what slices and blocks the snake). tailLine: the wake it lies along
   const tr = G.trail, last = tr[tr.length - 1];
   if (sep(B, G.px, G.dist, last.x, last.wy) > 2) tr.push({ x: G.px, wy: G.dist });
-  const need = ((G.tailN || 0) + 2) * SN.TAIL_GAP;
-  let acc = 0, k = 1, prev = { x: G.px, wy: G.dist }; G.tailPos = [];
+  const need = ((G.tailN || 0) + 2) * SN.TAIL_GAP, len = (G.tailN || 0) * SN.TAIL_GAP;
+  let acc = 0, k = 1, prev = { x: G.px, wy: G.dist }; G.tailPos = []; G.tailLine = len ? [{ x: G.px, wy: G.dist, s: 0 }] : [];
   for (let i = tr.length - 1; i >= 0 && k <= (G.tailN || 0); i--) {
-    const p = tr[i], d = sep(B, prev.x, prev.wy, p.x, p.wy); acc += d;
+    const p = tr[i], d = sep(B, prev.x, prev.wy, p.x, p.wy), a0 = acc; acc += d;
     while (acc >= k * SN.TAIL_GAP && k <= G.tailN) { G.tailPos.push({ x: p.x, wy: p.wy, a: Math.atan2(wd(B, prev.x - p.x), wd(B, prev.wy - p.wy)) }); k++; }
+    if (a0 < len) {
+      const f = Math.min(1, (len - a0) / (d || 1)), jump = Math.abs(p.x - prev.x) > 40 || Math.abs(p.wy - prev.wy) > 40;   // jump: across a wrapped seam
+      G.tailLine.push({ x: jump ? p.x : prev.x + (p.x - prev.x) * f, wy: jump ? p.wy : prev.wy + (p.wy - prev.wy) * f, s: Math.min(acc, len), jump });
+    }
     prev = p;
   }
   let total = 0, cutAt = 0;                                        // forget wake older than the tail needs
@@ -228,23 +240,26 @@ export function updateBoss(dt) {
     if (!B.cells.length && (B.endT = (B.endT || 0) + dt) > 1.4) {
       // the prize: every daughter cell swims off with protons, plus levels, sugar and a full heal
       for (const p of G.tailPos) { addFloater('+5', p.x, p.wy + 10, 1); burst(p.x, p.wy, 8, 90); }
-      G.vapes += (G.tailN || 0) * 5; G.cash += SN.REWARD_CASH; G.pending += SN.REWARD_LEVELS; G.hp = G.maxHp;
+      G.vapes += (G.tailN || 0) * 5; G.cash += SN.REWARD_CASH; G.pending += SN.REWARD_LEVELS; G.hp = G.maxHp; G.lighthouses = (G.lighthouses || 0) + 1;
       addFloater('+' + SN.REWARD_CASH + ' SUGAR  +' + SN.REWARD_LEVELS + ' LEVELS', G.px, G.dist + 40, 2);
-      G.tailN = 0; G.tailPos = []; G.boss = null; G.waveT = Math.max(G.waveT, 8); G.orcaT = Math.max(G.orcaT, 12);
-      G.banner = 'NOT FOOD, JUST AN ATP SYNTHASE :(\nFOLLOW ITS BEAM TO THE NEXT ONE'; G.bannerT = 4;
-      calcStats();
+      G.tailN = 0; G.tailPos = []; G.tailLine = []; G.boss = null; G.waveT = Math.max(G.waveT, 8); G.orcaT = Math.max(G.orcaT, 12);
+      calcStats();                                                  // the medium's name comes up as it opens
     }
     return;
   }
   if (B.phase === 'intro') {
+    // held still: the challenger is arriving
+    G.px = B.holdX; G.dist = B.holdY; G.mvx = G.mvy = 0; G.dashT = 0; G.pvx = 0;
+    if (B.t >= SN.T_WIPE[1] && !B.framed) { B.framed = true; G.camX = B.light.x - VIEW.W / 2; G.camY = B.light.wy - G.dist; }   // cut to the arena in the dark
     // the arrival's sound and shake land on its beats
-    const g = SN.T_GRID, w = SN.T_WALL;
-    const beats = [...Array.from({ length: 10 }, (_, k) => [g[0] + (g[1] - g[0]) * k / 10, () => nokia.build(k)]),   // ticking outward, rising
-      ...Array.from({ length: 6 }, (_, k) => [w[0] + (w[1] - w[0]) * k / 6, () => nokia.key()]),                 // the sparks racing round
+    const g = SN.T_GRID, w = SN.T_WALL, bl = SN.T_BLINK, wp = SN.T_WIPE;
+    const beats = [...Array.from({ length: 6 }, (_, k) => [bl[0] + (bl[1] - bl[0]) * k / 6, () => nokia.key()]),   // the blinks
+      ...Array.from({ length: 6 }, (_, k) => [wp[0] + (wp[1] - wp[0]) * k / 6, () => nokia.build(k)]),            // the bars closing in
+      ...Array.from({ length: 8 }, (_, k) => [g[0] + (g[1] - g[0]) * k / 8, () => nokia.build(k + 2)]),          // ticking outward, rising
+      ...Array.from({ length: 5 }, (_, k) => [w[0] + (w[1] - w[0]) * k / 5, () => nokia.key()]),                 // the sparks racing round
       [w[1], () => { nokia.slam(); G.shake = 10; G.flash = 0.12; }],
-      ...[0, 1, 2, 3, 4, 5].map((k) => [SN.T_CARD[0] + 0.2 + k * 0.3, () => nokia.key()]),
-      ...Array.from({ length: SN.START_LEN }, (_, k) => [SN.T_SNAKE + k * 0.13, () => nokia.build(12 + k)]),   // the snake materialising
-      [SN.T_READY, () => nokia.ready()], [SN.INTRO - 0.35, () => { nokia.go(); G.shake = 5; }]];
+      ...Array.from({ length: SN.START_LEN }, (_, k) => [SN.T_SNAKE + k * 0.13, () => nokia.build(12 + k)]),   // the snake slithering in
+      [SN.INTRO - 0.2, () => { nokia.go(); G.shake = 5; }]];
     while (B.cue < beats.length && B.t >= beats[B.cue][0]) beats[B.cue++][1]();
     if (B.t >= SN.INTRO) B.phase = 'fight';
     return;
@@ -255,11 +270,11 @@ export function updateBoss(dt) {
     const [i, j] = B.eggs[e];
     if (Math.hypot(G.px - cx(B, i), G.dist - cy(B, j)) < SN.EGG_R) {
       B.eggs.splice(e, 1); G.tailN = (G.tailN || 0) + SN.PLAYER_EGG; spawnEgg(B);
-      addFloater('+1 DAUGHTER', G.px, G.dist + 24, 2); burst(G.px, G.dist, 10, 90); nokia.egg(); G.grinT = 1;
+      addFloater('+FLAGELLIN', G.px, G.dist + 24, 2); burst(G.px, G.dist, 10, 90); nokia.egg(); G.grinT = 1;
     }
   }
-  // your tail is a blade: drag a daughter cell through the pilus and you slice it there. Everything behind the
-  // cut falls away, and that daughter cell is sacrificed
+  // your flagellum is a blade: drag it through the pilus and you slice it there. Everything behind the
+  // cut falls away, and your flagellum loses a length
   B.sliceCd = Math.max(0, (B.sliceCd || 0) - dt);
   if (B.sliceCd <= 0 && B.inv <= 0 && G.tailPos.length && B.cells.length > SN.SLICE_FROM) {
     outer: for (let t = 0; t < G.tailPos.length; t++) {
@@ -319,7 +334,7 @@ export const bossDev = {
   eggs() { const B = G.boss; if (B) for (let k = 0; k < 6; k++) spawnEgg(B); },
   freeze() { const B = G.boss; if (B) B.frozen = !B.frozen; return B && B.frozen; },
   win() { const B = G.boss; if (!B) return; if (B.phase === 'intro') this.skipIntro(); B.hp = 1; B.inv = 0; hit(B, 'DEVELOPER WIN'); },
-  quit() { if (!G.boss) return; G.boss = null; G.tailN = 0; G.tailPos = []; G.trail = []; },
+  quit() { if (!G.boss) return; G.boss = null; G.tailN = 0; G.tailPos = []; G.tailLine = []; G.trail = []; },
   info() {
     const B = G.boss; if (!B) return 'NO BOSS';
     return B.kind.toUpperCase() + ' ' + B.phase.toUpperCase() + '  LIVES ' + B.hp + '/' + SN.HP + '  LEN ' + B.cells.length + '  TAIL ' + (G.tailN || 0) +
@@ -435,37 +450,48 @@ export function drawBossTop(sy) {
     for (const [ox, oy] of [[gx, 0], [0, gy], [gx, gy]]) if (ox || oy) { ctx.save(); ctx.translate(Math.round(G.px + ox), sy(G.dist + oy)); ctx.rotate(G.heading || 0); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore(); }
     ctx.globalAlpha = 1;
   }
-  // your tail: a line of daughter cells following your wake
-  for (const p of G.tailPos) {
-    const k = (cellSprite(G) || SPR.kayak[((B.t * 3) | 0) & 1]);
-    ctx.save(); ctx.translate(Math.round(p.x), sy(p.wy)); ctx.rotate(p.a); ctx.drawImage(k, -(k.width >> 1), -(k.height >> 1)); ctx.restore();
+  drawFlagellum(B, sy);
+}
+/** your tail: one long flagellar filament in flagellin gold, lying along your wake with a helical wave running
+ *  down it. It starts under the cell (which is drawn over it) and tapers to a fine tip */
+const FLAG = ['#7a4f00', '#d69608', '#f5b70a', '#ffe9a0'];
+function drawFlagellum(B, sy) {
+  const L = G.tailLine; if (!L || L.length < 2) return;
+  const len = L[L.length - 1].s, pts = [];
+  for (let i = 1; i < L.length; i++) {
+    const a = L[i - 1], b = L[i]; if (b.jump) continue;
+    const dx = b.x - a.x, dy = b.wy - a.wy, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+    for (let u = 0; u < d; u += 1) {
+      const s = a.s + u, amp = 2.6 * Math.min(1, s / 14) * (s > len - 10 ? Math.max(0.4, (len - s) / 10) : 1);
+      const ph = s * 0.36 - B.t * 13, w = Math.sin(ph);
+      pts.push([Math.round(a.x + dx * u / d + nx * w * amp), sy(a.wy + dy * u / d + ny * w * amp), s > len - 6 ? 1 : 2, Math.cos(ph)]);
+    }
   }
+  for (const [x, y, r] of pts) rect(x - r, y - r, r * 2 + 1, r * 2 + 1, FLAG[0]);                      // dark edge
+  for (const [x, y, r, c] of pts) rect(x - r + 1, y - r + 1, r * 2 - 1, r * 2 - 1, c > 0.3 ? FLAG[2] : FLAG[1]);   // gold, lit on the near side of each turn
+  for (const [x, y, r, c] of pts) if (c > 0.85 && r > 1) rect(x, y - 1, 1, 1, FLAG[3]);              // a glint where the helix faces you
 }
 /** a strip under the banner: who's longer is who's winning */
 export function bossHud(W) {
   const B = G.boss; if (!B || B.phase === 'won') return;
   const t = B.t, H = view.H;
-  if (B.phase === 'intro' && t >= SN.T_CARD[0] && t < SN.T_CARD[1]) {
-    // NEW ZONE, NEW RULES: a card that writes itself, line by line
-    ctx.fillStyle = '#000'; for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
-    const k = t - SN.T_CARD[0], out = SN.T_CARD[1] - t, slide = Math.round(Math.max(0, 1 - k * 5) * -60 + Math.max(0, 1 - out * 5) * 60);
-    const y0 = Math.round(H * 0.24) + slide, w = W - 40;
-    rect(20, y0, w, 250, '#000'); box(20, y0, w, 250, LCD.EDGE, 3); box(26, y0 + 6, w - 12, 238, LCD.GRID, 1);
-    text('SYNTHASE 1 - NEW ZONE', W / 2, y0 + 16, 2, COLORS.GINGER, 0.5);
-    textO('PILUS', W / 2, y0 + 34, 8, LCD.SNAKE, 0.5);
-    text("YOU'RE LOCKED IN. NEW RULES:", W / 2, y0 + 82, 2, '#fff', 0.5);
-    const rules = [['EAT PILINS: GROW A TAIL', '#f4f1e1'], ['DRAG YOUR TAIL THROUGH IT', LCD.HEAD], ['EACH SLICE COSTS ONE DAUGHTER', LCD.HEAD],
-      ['ITS TIP IS INSTANT DEATH', COLORS.ENEMY], ["ENZYMES DON'T WORK IN HERE", '#9aa7b0'], ['DASH TO SLIP PAST IT', '#fff']];
-    rules.forEach(([s, c], i) => {
-      const at = 0.2 + i * 0.3; if (k < at) return;
-      const n = Math.min(s.length, Math.floor((k - at) * 60)), y = y0 + 104 + i * 22;
-      rect(34, y + 1, 8, 8, c); text(s.slice(0, n), 50, y, 2, c);
-    });
+  if (B.phase === 'intro') {
+    // a trainer battle: the screen blinks, bars slide in from alternate sides to black, then part on the arena
+    const bl = SN.T_BLINK, wp = SN.T_WIPE, op = SN.T_OPEN, bar = 16;
+    if (t < bl[1]) {
+      const k = ((t - bl[0]) / ((bl[1] - bl[0]) / 6)) | 0;
+      ctx.globalAlpha = 0.85; rect(0, 0, W, H, k & 1 ? '#000' : '#f4f1e1'); ctx.globalAlpha = 1;
+    } else if (t < op[1]) {
+      const closing = t < op[0], p = t < wp[1] ? (t - wp[0]) / (wp[1] - wp[0]) : closing ? 1 : 1 - (t - op[0]) / (op[1] - op[0]);
+      if (closing) rect(0, 0, W, H, '#f4f1e1');                       // the last blink holds while the bars close over it
+      for (let r = 0, y = 0; y < H; r++, y += bar) {
+        const lag = (r % 4) * 0.08, q = Math.max(0, Math.min(1, p * 1.32 - lag)), w = Math.ceil(W * q);
+        if (w <= 0) continue;
+        const x = r & 1 ? W - w : 0; rect(x, y, w, bar, '#000');
+        if (q < 1) rect(r & 1 ? x : x + w - 3, y, 3, bar, LCD.HEAD);    // a bright leading edge
+      }
+    }
     return;
-  }
-  if (t >= SN.T_READY && t < SN.INTRO + 0.6) {
-    const go = t >= SN.INTRO - 0.35, s = go ? 'GO!' : 'READY...', sc = go ? 10 : 5;
-    if (!go || ((t * 10) | 0) & 1 || t < SN.INTRO) textO(s, W / 2, H * 0.3, sc, go ? LCD.HEAD : '#fff', 0.5);
   }
   if (B.phase === 'intro') return;
   // the score, on a little phone screen: green LCD, dark pixels

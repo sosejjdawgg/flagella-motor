@@ -182,6 +182,7 @@ export const SEA = {
   HP_MULT: 1,                 // sea enemy health x (1 + (build power / POWER_REF)^2): barely tougher for an ordinary build,
   POWER_REF: 13,              // much tougher for a stacked one (build power = weapon levels + 3 per evolution + half passive levels)
   VAPE_CLUSTERS: 3,           // vape patches scattered per sea chunk
+  LIGHTS: false,              // ATP synthases out in the medium: off until they get a new boss
   LIGHT_FIRST_M: 60,          // the first lighthouse, this far into the sea (nearly dead ahead)
   LIGHT_GAP_M: [120, 170],     // forward distance between lighthouses
   LIGHT_SIDE: [180, 460],     // and sideways
@@ -201,13 +202,16 @@ export const SEA = {
 // Synthase bosses (boss.js): each ATP synthase in the open medium starts a fight, each a homage to a retro classic.
 // The first is Snake, reskinned as a TYPE IV PILUS: it grows one pilin at a time, like the reel's chapter 5.
 export const BOSS = {
-  ORDER: ['snake'],                       // lighthouse 1, 2, 3...: only the first has a boss so far
+  ORDER: [],                              // bosses at synthases out in the open medium: none for now
+  // the guardian: crossing this invisible line (all the way across, bank to bank) as the medium opens starts the
+  // Pilus. 0.6 of the way through the neuron-to-medium blend: free-roam has started and the water is wide enough
+  GUARD_AT: 0.6,
   LCD: { FLOOR: '#0e2a10', GRID: '#24502a', EDGE: '#8bac0f', SNAKE: '#9bbc0f', HEAD: '#c4e04a', SNAKE_DARK: '#0f380f' },
   SNAKE: {
     N: 26, CELL: 16,                      // a 26x26 grid round the lighthouse (its 2x2 middle is a wall)
     START_LEN: 6, EGGS: 3,                // eggs on the board at once
     TICK: 0.15, TICK_MIN: 0.085, TICK_PER_SEG: 0.0025,   // seconds per step: it speeds up as it grows
-    EGG_GROW: 1, PLAYER_EGG: 1,           // segments gained per egg (snake), kayaks gained per egg (you)
+    EGG_GROW: 1, PLAYER_EGG: 1,           // segments gained per egg (snake), flagellum lengths gained per egg (you)
     CUT: 3, STUN: 0.6, DIE_AT: 4,         // hitting your tail costs it 3 segments; at 4 or fewer it's finished
     AGGRO_CELLS: 6,                       // it hunts you when you're this close and it's at least as long as your tail
     EGG_R: 15, HEAD_R: 11, BODY_R: 10, TAIL_GAP: 17,
@@ -218,10 +222,10 @@ export const BOSS = {
     BREAK_AT: 1,                          // with this many lives left he smashes the walls: the arena wraps round
     LOOK: [0, 0.35, 0.6],                 // seconds ahead he predicts you, per phase
     SLICE_FROM: 4, SLICE_R: 11, SLICE_CD: 0.35,   // your tail slices its body from the 5th segment back (the neck is guarded); one kayak per slice
-    INTRO: 5.2, REWARD_CASH: 50, REWARD_LEVELS: 3,
-    // the arrival, in seconds: the grid builds out from the lighthouse, the border races round and slams shut,
-    // the rules card writes itself, the snake materialises, READY... GO!
-    T_GRID: [0.15, 1.25], T_WALL: [1.1, 1.85], T_CARD: [1.95, 4.35], T_SNAKE: 2.5, T_READY: 4.35,
+    INTRO: 4.1, REWARD_CASH: 50, REWARD_LEVELS: 3,
+    // the arrival, in seconds, while you're held still: the screen blinks, bars wipe it to black and open again on the
+    // arena, the grid builds out from the middle, the border races round and slams shut, the snake slithers in. No words
+    T_BLINK: [0, 0.9], T_WIPE: [0.9, 1.35], T_OPEN: [1.5, 1.9], T_GRID: [1.7, 2.5], T_WALL: [2.4, 3.0], T_SNAKE: 3.1,
   },
 };
 
