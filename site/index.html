@@ -12,14 +12,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=20261218">
 </head>
 <body>
 
 <nav class="topbar" aria-label="Sections">
   <a class="brand mono" href="#top">Flagella</a>
   <div class="links mono">
-    <a href="#explore">Explore</a><a href="#read">Swimming</a><a href="#power">Power</a><a href="#switching">Switch</a><a href="#build">Assembly</a><a href="#numbers">Numbers</a><a href="#films">Videos</a>
+    <a href="#explore">Explore</a><a href="#read">Swimming</a><a href="#power">Power</a><a href="#switching">Switch</a><a href="#films">Videos</a><a href="#build">Assembly</a><a href="#numbers">Numbers</a>
   </div>
   <a class="play mono" href="play/">Play the game →</a>
 </nav>
@@ -140,6 +140,15 @@
   </div>
 </section>
 
+<section class="films-teaser" id="films" aria-labelledby="films-h">
+  <p class="eyebrow mono">Videos</p>
+  <h2 id="films-h">You were never supposed to see this</h2>
+  <p>FLAGELLANS, Reel 00. The motor that has turned, unseen, for billions of years finally looks back.</p>
+  <div class="films-player"><video controls playsinline preload="metadata" poster="films/media/flagellans-reel-00.jpg" width="1440" height="1080" style="display:block;width:100%;max-width:100%;height:auto">
+    <source src="films/media/flagellans-reel-00.mp4" type="video/mp4"><track kind="captions" src="films/media/flagellans-reel-00.vtt" srclang="en" label="English" default></video></div>
+  <p class="films-cta"><a class="films-btn mono" href="films/">Watch all our videos →</a></p>
+</section>
+
 <section class="figure-block build" id="build">
   <figure class="fig" id="fig-build">
     <div class="stage">
@@ -224,15 +233,6 @@
     <li>Purcell, E. M. <a href="https://doi.org/10.1119/1.10903">Life at low Reynolds number</a>. <i>American Journal of Physics</i>, 1977.</li>
     <li>Goodsell, D. S., Autin, L. &amp; Olson, A. J. <a href="https://pubmed.ncbi.nlm.nih.gov/31519398/">Illustrate: software for biomolecular illustration</a>. <i>Structure</i>, 2019.</li>
   </ul>
-</section>
-
-<section class="films-teaser" id="films" aria-labelledby="films-h">
-  <p class="eyebrow mono">Videos</p>
-  <h2 id="films-h">You were never supposed to see this</h2>
-  <p>FLAGELLANS, Reel 00. The motor that has turned, unseen, for billions of years finally looks back.</p>
-  <div class="films-player"><video controls playsinline preload="metadata" poster="films/media/flagellans-reel-00.jpg" width="1440" height="1080">
-    <source src="films/media/flagellans-reel-00.mp4" type="video/mp4"><track kind="captions" src="films/media/flagellans-reel-00.vtt" srclang="en" label="English" default></video></div>
-  <p class="films-cta"><a class="films-btn mono" href="films/">Watch all our videos →</a></p>
 </section>
 
 </main>
