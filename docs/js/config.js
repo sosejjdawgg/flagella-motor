@@ -207,7 +207,7 @@ export const BOSS = {
     N: 26, CELL: 16,                      // a 26x26 grid round the lighthouse (its 2x2 middle is a wall)
     START_LEN: 6, EGGS: 3,                // eggs on the board at once
     TICK: 0.15, TICK_MIN: 0.085, TICK_PER_SEG: 0.0025,   // seconds per step: it speeds up as it grows
-    EGG_GROW: 1, PLAYER_EGG: 1,           // segments gained per egg (snake), kayaks gained per egg (you)
+    EGG_GROW: 1, PLAYER_EGG: 1,           // segments gained per egg (snake), flagellum lengths gained per egg (you)
     CUT: 3, STUN: 0.6, DIE_AT: 4,         // hitting your tail costs it 3 segments; at 4 or fewer it's finished
     AGGRO_CELLS: 6,                       // it hunts you when you're this close and it's at least as long as your tail
     EGG_R: 15, HEAD_R: 11, BODY_R: 10, TAIL_GAP: 17,
