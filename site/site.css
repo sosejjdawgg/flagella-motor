@@ -208,7 +208,15 @@ canvas.gl { image-rendering: auto; width: 100%; height: auto; }
 /* ---- videos section ---- */
 .films-teaser { max-width: 860px; margin: 4rem auto 4rem; padding: 0 1.25rem; }
 .films-player { background: #000; border: 1px solid var(--line, #24242c); border-radius: 6px; overflow: hidden; margin: 1.2rem 0 1.4rem; }
-.films-player video { display: block; width: 100%; height: auto; background: #000; }
+.films-player video { display: block; width: 100%; max-width: 100%; height: auto; max-height: 70svh; object-fit: contain; background: #000; }
+@media (max-width: 640px) {
+  .films-teaser { margin: 2.5rem auto; padding: 0 1rem; }
+  .films-teaser h2 { font-size: 1.5rem; line-height: 1.2; }
+  .films-teaser p { font-size: 1rem; }
+  .films-player { margin: 0.9rem 0 1rem; border-radius: 4px; }
+  .films-player video { max-height: 45svh; }
+  .films-btn { min-height: 40px; padding: 0.55rem 1rem; font-size: 0.7rem; }
+}
 .films-cta { text-align: center; margin: 0; }
 .films-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0.7rem 1.2rem; border-radius: 99px; background: var(--gold, #f5b70a); color: #0b0b0f !important; text-decoration: none; }
 .films-btn:hover { filter: brightness(1.1); }
