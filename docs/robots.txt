@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sosejjdawgg.github.io/flagella-motor/sitemap.xml
