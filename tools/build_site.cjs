@@ -4,13 +4,15 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'docs');
 for (const d of ['js', 'play']) { fs.rmSync(path.join(out, d), { recursive: true, force: true }); fs.mkdirSync(path.join(out, d), { recursive: true }); }
-const { fill } = require('./nav.cjs');
+const { fill, SITE } = require('./nav.cjs');
+const seo = require('./seo.cjs');
 // the main page's chapter links, shown as a second row of the site nav
-const SECTIONS = [['#explore', 'Explore'], ['#read', 'Swimming'], ['#power', 'Power'], ['#switching', 'Switch'], ['#films', 'Videos'], ['#build', 'Assembly'], ['#numbers', 'Numbers']];
+const SECTIONS = [['#explore', 'Explore'], ['#read', 'Swimming'], ['#power', 'Power'], ['#switching', 'Switch'], ['#films', 'Videos'], ['#build', 'Assembly'], ['#numbers', 'Numbers'], ['#faq', 'FAQ']];
 const PAGES = { 'index.html': ['./', 'motor', { sections: SECTIONS }], '404.html': ['/flagella-motor/', ''] };
 for (const f of fs.readdirSync(path.join(root, 'site'))) {
   const src = path.join(root, 'site', f), dst = path.join(out, f);
-  if (PAGES[f]) fs.writeFileSync(dst, fill(fs.readFileSync(src, 'utf8'), ...PAGES[f])); else fs.copyFileSync(src, dst);
+  if (PAGES[f]) fs.writeFileSync(dst, fill(fs.readFileSync(src, 'utf8'), ...PAGES[f]).replace('<!--SEO-->', seo.head()).replace('<!--FAQ-->', seo.faq()));
+  else fs.copyFileSync(src, dst);
 }
 // Music: the score lab (musiclab/index.html) at music/, playing the live score from js/score.js.
 // The two recorded runs in docs/music/media/ are committed by hand (render them with tools/score_preview.cjs).
@@ -23,4 +25,7 @@ fs.copyFileSync(path.join(root, 'flagella.html'), path.join(out, 'play', 'index.
 // the game checks this on load (uncached) and swaps itself for the new build if the browser served an old copy
 fs.copyFileSync(path.join(root, 'dist-version.json'), path.join(out, 'play', 'version.json'));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
+// share image (1200x630) for every page; regenerate from the live page if the look changes
+fs.copyFileSync(path.join(root, 'media', 'og.png'), path.join(out, 'og.png'));
+fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 console.log('built', path.relative(process.cwd(), out), fs.readdirSync(out).join(' '));

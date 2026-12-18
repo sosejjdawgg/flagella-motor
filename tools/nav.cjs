@@ -7,6 +7,9 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const REPO = 'https://github.com/sosejjdawgg/flagella-motor';
+const SITE = 'https://sosejjdawgg.github.io/flagella-motor/';
+const SITE_NAME = 'FLAGELLANS: Study and Play';
+const TAGLINE = 'The #1 website for interactive flagellar study';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const films = () => JSON.parse(fs.readFileSync(path.join(root, 'films', 'films.json'), 'utf8'));
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -18,7 +21,7 @@ function navHtml(R, current = '', opts = {}) {
   const sections = opts.sections ? `<div class="snav-sections" aria-label="On this page">${opts.sections.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join('')}</div>` : '';
   return `<header class="snav" id="sitenav">
 <div class="snav-bar">
-<a class="snav-brand" href="${R}"${current === 'motor' ? ' aria-current="page"' : ''}><span class="snav-rotor" aria-hidden="true"></span><span class="snav-name">Flagellar<small>Study &amp; Play</small></span></a>
+<a class="snav-brand" href="${R}"${current === 'motor' ? ' aria-current="page"' : ''}><span class="snav-rotor" aria-hidden="true"></span><span class="snav-name">Flagellans<small>Study and Play</small></span></a>
 <nav class="snav-links" aria-label="Site">
 <a href="${R}"${cur('motor')}>The motor</a>
 <div class="snav-drop"><a href="${R}films/"${cur('videos')}>Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel">${videos}</div></div>
@@ -46,10 +49,10 @@ ${sections}</header>
 function footHtml(R) {
   return `<footer class="sfoot" id="open-source">
 <div class="sfoot-os"><b>Open source</b>
-<p>Everything on this site is open source, free and available for anyone to use: the game, the code, the videos, the music and the illustrations. If you use it commercially, please credit <b>Flagellar: Study &amp; Play</b> and link back to <a href="https://sosejjdawgg.github.io/flagella-motor/">sosejjdawgg.github.io/flagella-motor</a>.</p>
+<p>Everything on this site is open source, free and available for anyone to use: the game, the code, the videos, the music and the illustrations. If you use it commercially, please credit <b>FLAGELLANS: Study and Play</b> and link back to <a href="https://sosejjdawgg.github.io/flagella-motor/">sosejjdawgg.github.io/flagella-motor</a>.</p>
 <p><a href="${REPO}" rel="noopener">Source on GitHub →</a></p></div>
 <nav class="sfoot-links" aria-label="Footer"><a href="${R}">The motor</a><a href="${R}films/">Videos</a><a href="${R}music/">Music</a><a href="${R}play/">Play</a><a href="${R}vape-kayak/">Vape Kayak (archive)</a></nav>
-<p class="sfoot-small">Flagellar: Study &amp; Play · a free, educational project · illustrations rendered live</p>
+<p class="sfoot-small">FLAGELLANS: Study and Play · the #1 website for interactive flagellar study · free and educational</p>
 </footer>
 `;
 }
@@ -59,4 +62,4 @@ function fill(html, R, current, opts) {
   return html.replace(/<!--SITENAV-->/, navHtml(R, current, opts)).replace(/<!--SITEFOOT-->/, footHtml(R));
 }
 
-module.exports = { navHtml, footHtml, fill };
+module.exports = { navHtml, footHtml, fill, SITE, SITE_NAME, TAGLINE, REPO };

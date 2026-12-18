@@ -209,3 +209,13 @@ canvas.gl { image-rendering: auto; width: 100%; height: auto; }
 .films-cta { text-align: center; margin: 0; }
 .films-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0.7rem 1.2rem; border-radius: 99px; background: var(--gold, #f5b70a); color: #0b0b0f !important; text-decoration: none; }
 .films-btn:hover { filter: brightness(1.1); }
+
+/* ---- FAQ ---- */
+.faq details { border-top: 1px solid var(--line); }
+.faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; list-style: none; padding: 1rem 2rem 1rem 0; position: relative; font-weight: 500; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; position: absolute; right: 0.2rem; top: 0.95rem; font-family: var(--mono); color: var(--gold); transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq summary:hover { color: var(--gold); }
+.faq details p { margin: 0 0 1.1rem; color: #cfc9bc; }
