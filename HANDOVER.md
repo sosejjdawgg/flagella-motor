@@ -34,6 +34,18 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 - Pages put `<!--SITENAV-->` and `<!--SITEFOOT-->` where they go; `build_site.cjs` (main page, 404, Music) and `build_films.cjs` (Videos pages) fill them. The main page's chapter links are `SECTIONS` in `build_site.cjs`.
 - **Music** (`docs/music/`) is the FLAGELLANS score lab, from `musiclab/index.html`. It plays the live score from `docs/js/score.js` (copied from `src/score.js`). The two recorded runs are committed by hand in `docs/music/media/`; render new ones with `node tools/score_preview.cjs`.
 
+### Site name and SEO
+
+- The site is **FLAGELLANS: Study and Play**, tagline "The #1 website for interactive flagellar study". `SITE_NAME`/`TAGLINE` live in `tools/nav.cjs`. The game is still called Flagella.
+- `tools/seo.cjs` writes the main page's `<head>` (title, description, canonical, Open Graph/Twitter, JSON-LD WebSite + Organization + LearningResource + FAQPage) into `<!--SEO-->`, and the visible FAQ into `<!--FAQ-->`. FAQ answers must match the page's facts.
+- The game page's SEO tags (VideoGame JSON-LD) are in the root `index.html`. `media/og.png` (1200x630) is the share image; `build_site.cjs` copies it and writes `robots.txt`. The sitemap's lastmod is the build date.
+- Videos: only Reel 00 (the face) and the game trailer are on the site.
+
+### Main page layout and the cast
+
+- Calm layout: each chapter shows a label, the opening paragraph and "The simple version" (written for ages 12+); the rest sits in a "Read more" drop-down (`details.more`). Fig. 1's extra controls and the sources fold away too. Part notes in the Fig. 1 list open on hover or tap.
+- `site/cast.js` puts the game's own sprites on the page, straight from `src/gfx.js` (copied to `docs/js/gfx.js`; the page carries a hidden `<canvas id="game">` because gfx.js looks for one). It drives the "Meet the cast" cards (tap to wake) and the kinesin you feed with ATP (one ATP per step; it stops when it runs out).
+
 ### Films (`docs/films/`)
 
 - `node tools/build_films.cjs` builds the Films section from `films/films.json` (titles, search descriptions, facts, caption timings) and `films/films.css`: `docs/films/index.html`, one page per film with player, captions, transcript, share tags and VideoObject data, the `.vtt` caption files, and `docs/sitemap.xml`.

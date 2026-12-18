@@ -11,6 +11,7 @@ const vtt = (t) => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60
 const iso = (t) => `PT${Math.floor(t / 60) ? Math.floor(t / 60) + 'M' : ''}${Math.round(t % 60)}S`;
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const DATE = '2026-12-17';
+const LASTMOD = new Date().toISOString().slice(0, 10); // sitemap: the day of this build
 const head = (title, desc, url, img, extra = '', R = '../../') => `<!doctype html>
 <html lang="en">
 <head>
@@ -19,7 +20,7 @@ const head = (title, desc, url, img, extra = '', R = '../../') => `<!doctype htm
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-<meta property="og:site_name" content="Flagella">
+<meta property="og:site_name" content="FLAGELLANS: Study and Play">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
@@ -50,10 +51,10 @@ for (const f of films) {
   const transcript = f.caps.map(([a, , t]) => t).join(' ');
   const ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: f.title, description: f.seo, thumbnailUrl: [img], uploadDate: DATE, duration: iso(f.dur),
     contentUrl: mp4, embedUrl: url, inLanguage: 'en', isFamilyFriendly: true, keywords: f.keywords.join(', '), transcript, width: f.w, height: f.h,
-    isPartOf: { '@type': 'CreativeWorkSeries', name: f.series }, publisher: { '@type': 'Organization', name: 'Flagella', url: SITE } };
+    isPartOf: { '@type': 'CreativeWorkSeries', name: f.series }, publisher: { '@type': 'Organization', name: 'FLAGELLANS: Study and Play', url: SITE } };
   const extra = `<meta property="og:type" content="video.other">\n<meta property="og:video" content="${mp4}">\n<meta property="og:video:type" content="video/mp4">\n<meta property="og:video:width" content="${f.w}">\n<meta property="og:video:height" content="${f.h}">\n<meta name="keywords" content="${esc(f.keywords.join(', '))}">\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n`;
   const others = films.filter((g) => g !== f).map((g) => card(g, '../../')).join('');
-  const html = head(`${f.title} | Flagella films`, f.seo, url, img, extra) + `<main>
+  const html = head(`${f.title} | FLAGELLANS: Study and Play`, f.seo, url, img, extra) + `<main>
 <p class="mono">${esc(f.series)} · ${esc(f.reel)} · ${clock(f.dur)}</p>
 <h1>${esc(f.title)}</h1>
 <p class="lede">${esc(f.seo)}</p>
@@ -73,9 +74,9 @@ ${foot('../../')}<script>{const v=document.getElementById('v');document.querySel
   fs.writeFileSync(path.join(out, f.slug, 'index.html'), html);
 }
 const list = { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: films.map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}films/${f.slug}/` })) };
-fs.writeFileSync(path.join(out, 'index.html'), head('Videos | Flagella', 'All our short films about the bacterial flagellar motor: the FLAGELLANS archive tapes, a piece-by-piece build of the motor, and the Flagella game trailer.', `${SITE}films/`, `${SITE}films/media/${films[0].slug}.jpg`,
+fs.writeFileSync(path.join(out, 'index.html'), head('Videos: FLAGELLANS Reel 00 and the game trailer | FLAGELLANS: Study and Play', 'Two short films about the bacterial flagellar motor: FLAGELLANS Reel 00, in which a face forms out of the motor, and the Flagella game trailer.', `${SITE}films/`, `${SITE}films/media/${films[0].slug}.jpg`,
   `<script type="application/ld+json">${JSON.stringify(list)}</script>\n`, '../') + `<main>
-<section class="hero"><p class="mono">Videos</p><h1>All our videos</h1><p class="lede">An engine 45 nanometres across that has turned, unseen, for billions of years. Watch it start, turn, reverse and build itself, then play it.</p></section>
+<section class="hero"><p class="mono">Videos</p><h1>Videos</h1><p class="lede">An engine 45 nanometres across that has turned, unseen, for billions of years. Watch it look back at you, then play it.</p></section>
 <div class="vgrid">${films.map(vitem).join('')}</div>
 </main>
 ${foot('../')}<script>{const vs=[...document.querySelectorAll('video')];vs.forEach(v=>v.addEventListener('play',()=>vs.forEach(o=>{if(o!==v)o.pause();})));}</script>
@@ -87,7 +88,7 @@ const urls = [SITE, `${SITE}play/`, `${SITE}films/`, `${SITE}music/`, ...films.m
 const vids = Object.fromEntries(films.map((f) => [`${SITE}films/${f.slug}/`, f]));
 fs.writeFileSync(path.join(root, 'docs', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-${urls.map((u) => { const f = vids[u]; return `<url><loc>${u}</loc><lastmod>${DATE}</lastmod>${f ? `<video:video><video:thumbnail_loc>${SITE}films/media/${f.slug}.jpg</video:thumbnail_loc><video:title>${esc(f.title)}</video:title><video:description>${esc(f.seo)}</video:description><video:content_loc>${SITE}films/media/${f.slug}.mp4</video:content_loc><video:duration>${Math.round(f.dur)}</video:duration><video:family_friendly>yes</video:family_friendly></video:video>` : ''}</url>`; }).join('\n')}
+${urls.map((u) => { const f = vids[u]; return `<url><loc>${u}</loc><lastmod>${LASTMOD}</lastmod>${f ? `<video:video><video:thumbnail_loc>${SITE}films/media/${f.slug}.jpg</video:thumbnail_loc><video:title>${esc(f.title)}</video:title><video:description>${esc(f.seo)}</video:description><video:content_loc>${SITE}films/media/${f.slug}.mp4</video:content_loc><video:duration>${Math.round(f.dur)}</video:duration><video:family_friendly>yes</video:family_friendly></video:video>` : ''}</url>`; }).join('\n')}
 </urlset>
 `);
 console.log('films:', films.map((f) => f.slug).join(' '));
