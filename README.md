@@ -125,13 +125,15 @@ scenery: you overtake them (`KINESIN` in `config.js`; the developer menu can spa
 | Option | Choices |
 | --- | --- |
 | Music | on / off, volume 0-100% in tens |
-| In a run | by area (the default: the track changes with the scenery), shuffle (a new order each run), Riding a UFO, Arabian Dancer, chiptune, boss theme, silence |
-| Menus | chiptune, Riding a UFO, Arabian Dancer, boss theme, silence |
-| Boss fight | boss theme, no change (keep the run's music), Riding a UFO, Arabian Dancer, chiptune, silence |
+| In a run | FLAGELLANS (the default: the adaptive score, see below), by area (the track changes with the scenery), shuffle (a new order each run), Riding a UFO, Arabian Dancer, chiptune, boss theme, silence |
+| Menus | FLAGELLANS, chiptune, Riding a UFO, Arabian Dancer, boss theme, silence |
+| Boss fight | FLAGELLANS, boss theme, no change (keep the run's music), Riding a UFO, Arabian Dancer, chiptune, silence |
 | Muffle in menus | on / off (the low-pass that dims the music behind pause and level-up screens) |
 | Sound FX | on / off, volume 0-100% |
 
 Picking a track plays it straight away, so you can hear it before you leave the page.
+
+**FLAGELLANS, the adaptive score** (`src/score.js`) is written live by a small 16-bit sample chip, in the sound of the FLAGELLANS tapes: a choir drone, a pocket-watch tick, glass pings, a tone that rises forever, brass hits, tape hiss and mains hum, with dark analog-synth pads and sequenced bass. It follows the run: calm and eerie at first, then bass, drums and the lead motif as things close in (each step up arrives on a phrase, after a one-bar build), an emergency when you're one hit from death, its own key per area, and the boss. Engine upgrades change the arrangement, not just the tempo, and other permanent upgrades each add their own colour. `node tools/score_preview.cjs` renders example runs to listen to.
 
 ## Where the look comes from
 
@@ -322,4 +324,4 @@ resolution on slow devices.
   - dynein against kinesin on a two-lane microtubule, in the style of *Frogger*.
 - **Self-assembly intro** (chapter 12): the motor's rings stacking one by one as the title animation.
 - **Fatty acid synthase and the Kai clock** are still unused.
-- **Its own music**, and new boss sounds to replace the Nokia beeps if the Snake homage should go too.
+- New boss sounds to replace the Nokia beeps, if the Snake homage should go too.

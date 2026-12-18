@@ -424,10 +424,10 @@ export const MUSIC = {
   OPENER: null,            // no opening track in this fork: the biome tracks play from the start
   BIOME_TRACKS: ['ufo', 'arab', 'ufo', 'arab'],
   // what the settings can pick, for runs, menus and boss fights (null in a list = silence)
-  NAMES: { auto: 'BY AREA', shuffle: 'SHUFFLE', ufo: 'RIDING A UFO', arab: 'ARABIAN DANCER', menu: 'CHIPTUNE', snake: 'BOSS THEME', same: 'NO CHANGE', off: 'SILENCE' },
-  RUN_CHOICES: ['auto', 'shuffle', 'ufo', 'arab', 'menu', 'snake', 'off'],
-  MENU_CHOICES: ['menu', 'ufo', 'arab', 'snake', 'off'],
-  BOSS_CHOICES: ['snake', 'same', 'ufo', 'arab', 'menu', 'off'],
+  NAMES: { score: 'FLAGELLANS', auto: 'BY AREA', shuffle: 'SHUFFLE', ufo: 'RIDING A UFO', arab: 'ARABIAN DANCER', menu: 'CHIPTUNE', snake: 'BOSS THEME', same: 'NO CHANGE', off: 'SILENCE' },
+  RUN_CHOICES: ['score', 'auto', 'shuffle', 'ufo', 'arab', 'menu', 'snake', 'off'],
+  MENU_CHOICES: ['score', 'menu', 'ufo', 'arab', 'snake', 'off'],
+  BOSS_CHOICES: ['score', 'snake', 'same', 'ufo', 'arab', 'menu', 'off'],
   SHUFFLE: ['ufo', 'arab', 'menu', 'snake'],   // cytoplasm, cell wall, neuron, open medium: the track changes with the scenery
   MENU_BPM: 124,
   // loop points are in seconds within the trimmed files; found by waveform matching

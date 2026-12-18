@@ -3,7 +3,7 @@
 //   node flagella/tools/bundle.cjs
 const fs = require('fs'), path = require('path');
 const root = path.resolve(__dirname, '..');
-const mods = ['config', 'mol', 'gfx', 'platform', 'music', 'game', 'boss', 'dev', 'lab', 'render', 'main'];
+const mods = ['config', 'mol', 'gfx', 'platform', 'score', 'music', 'game', 'boss', 'dev', 'lab', 'render', 'main'];
 const imports = {};
 for (const m of mods) {
   const src = fs.readFileSync(path.join(root, 'src', m + '.js'), 'utf8').replace(/from '\.\/(\w+)\.js'/g, "from 'fl/$1'");

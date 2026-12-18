@@ -1,8 +1,8 @@
 // Boot, main loop and every menu screen (immediate-mode UI).
-import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION, WEAPONS, PASSIVES, EVOLUTIONS } from './config.js';
+import { VIEW, COLORS, SHOP, FLAVOUR, MUSIC, LEGAL, VERSION, WEAPONS, PASSIVES, EVOLUTIONS, PLAYER, ENGINE } from './config.js';
 import { preloadMusic, musicFrame, musicState, openerFinished } from './music.js';
 import { ctx, view, resize, rect, box, text, textO, textW, wrap, draw, buildSprites, SPR, face, LIGHTHOUSE_LAMP_Y } from './gfx.js';
-import { G, DEV, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander, hazards, calcStats, metres, spawnElite, spawnKinesin } from './game.js';
+import { G, S, DEV, buildPower, newRun, update, idle, nudge, choose, playerY, enemies, clouds, vapes, centreAt, orcaPod, gullFlock, devJump, fleet, devBoss, spawnLander, hazards, calcStats, metres, spawnElite, spawnKinesin } from './game.js';
 import { loadDev, openDev, devState, devCodeScreen, devScreen } from './dev.js';
 import { drawWorld, drawHud, dither, PAUSE_RECT } from './render.js';
 import { drawHero, labScreen, labReset, bakeSynthase, bakeCells, bakePhage, cellSprite, LAB, MOLSPR } from './lab.js';
@@ -243,6 +243,38 @@ function pickTrack(onTitle) {
   if (!openerFinished()) return MUSIC.OPENER;
   return onTitle ? silence(save.menuMusic) : runTrack();
 }
+/** what the adaptive score listens to (score.js): how fast and how dangerous things are right now, and what you've built */
+const moodShop = { engine: 0, turbo: 0, heart: 0, immunity: 0, magnet: 0, xp: 0, starter: 0, cash: 0 };
+function moodOf(onTitle) {
+  let sum = 0;
+  for (const k in moodShop) moodShop[k] = save.shop[k] || 0;
+  for (const k in save.shop) sum += save.shop[k];
+  const gear = (moodShop.engine ? 1 : 0) + moodShop.turbo;          // 0-6: engine upgrades change the arrangement, not just the tempo
+  const m = { menu: false, i: 0, d: 0, rush: 0, gear, power: 0, biome: 0, od: 0, boss: false, dead: false, level: 1, hp: 0, shop: moodShop, shopSum: sum };
+  if (onTitle || G.mode === 'shop' && backTo === 'title' || !G.maxHp) { m.menu = true; return m; }
+  // threat: what's close to you, the closer the more it counts
+  let near = 0;
+  for (let k = 0; k < enemies.n; k++) {
+    const e = enemies.items[k]; if (e.dead) continue;
+    const w = 1 - Math.hypot((e.x - G.px) / 220, (e.wy - G.dist) / 320);
+    if (w > 0) near += w * (e.elite ? 3 : 1);
+  }
+  for (const c of G.cargo || []) near += 1.5 * Math.max(0, 1 - Math.hypot(c.x - G.px, c.wy - G.dist) / 300);
+  const threat = 1 - Math.exp(-near / 4);
+  // intensity: how long you've survived, how deep you are, what's near, the open medium, overdrive
+  m.i = Math.max(0, Math.min(1, 0.04 + 0.12 * Math.min(1, G.t / 60) + 0.16 * Math.min(1, metres() / PLAYER.SPEED_RAMP_M) + 0.48 * threat + 0.08 * (G.seaF || 0) + 0.14 * Math.min(1, (G.od || 0) / 3)));
+  // rush: the engine pushing right now (each proton revs it, coasting lets it settle). Bigger engines rush harder
+  m.rush = Math.max(0, Math.min(1, (G.burst || 0) / ENGINE.BURST_CAP[ENGINE.BURST_CAP.length - 1] * 1.25));
+  // danger: by hits left, not by percentage: one hit from death is an emergency, two is a warning
+  const left = Math.ceil(G.hp / PLAYER.HIT_DMG);
+  m.d = G.hp <= 0 ? 0 : left <= 1 ? 1 : left === 2 ? 0.35 : 0;
+  m.hp = G.hp;
+  m.power = Math.max(0, Math.min(1, buildPower() / 32 * Math.min(1.4, S.dmg)));
+  m.biome = G.biomeIdx || 0; m.od = G.od || 0; m.level = G.level || 1;
+  m.boss = !!(G.boss && G.boss.phase !== 'won');
+  m.dead = !!G.dead || G.mode === 'dead';
+  return m;
+}
 const pct = (v) => v * 10 + '%';
 function audioScreen() {
   shade();
@@ -324,7 +356,7 @@ function frame(ts) {
 
   const onTitle = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'audio' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop' && backTo === 'title');
   try {   // audio must never be able to freeze the game
-    musicFrame(pickTrack(onTitle), G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'audio');
+    musicFrame(pickTrack(onTitle), G.mode !== 'play' && G.mode !== 'title' && G.mode !== 'audio', moodOf(onTitle));
   } catch (err) { if (!musicErr) { musicErr = true; console.warn('music disabled:', err); } }
   const menu = devTitle || G.mode === 'title' || G.mode === 'lab' || G.mode === 'settings' || G.mode === 'audio' || G.mode === 'legal' || G.mode === 'intro' || (G.mode === 'shop');
   drawWorld(menu ? 'menu' : 'full');
