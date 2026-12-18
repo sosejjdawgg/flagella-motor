@@ -137,31 +137,31 @@ export function devScreen(ui) {
     toggle('NO KINESINS', 'noKinesins');
     runAct('SURROUND RING X16', () => devRing('swan', 16), 'RING INCOMING');
     runAct('BDELLOVIBRIO RING X24', () => devRing('piranha', 24), 'RING INCOMING');
-    runAct('WAVE NOW', () => { G.waveT = 0; }, G.seaF > 0.5 ? 'WAVE!' : 'WAVES ONLY RUN IN THE OPEN MEDIUM');
+    runAct('WAVE NOW', () => { G.waveT = 0; }, G.seaF > 0.5 ? 'WAVE!' : 'WAVES ONLY RUN IN EXTRACELLULAR SPACE');
     runAct('10 ATP', () => { for (let i = 0; i < 10; i++) addPickup('big', G.px + (i % 5 - 2) * 18, G.dist + 140 + (i / 5 | 0) * 24); });
     runAct('CHAPERONE', () => addPickup('tea', G.px, G.dist + 140));
     runAct('SUGAR CUBE', () => addPickup('cash', G.px, G.dist + 140));
-    runAct('NEXT SYNTHASE', () => { if (!devNextLight()) ui.say('NO SYNTHASE AHEAD: JUMP TO THE MEDIUM'); });
+    runAct('NEXT SYNTHASE', () => { if (!devNextLight()) ui.say('NO SYNTHASE AHEAD: JUMP TO EXTRACELLULAR SPACE'); });
   } else if (tab === 'WORLD') {
     const jumps = [['CYTOPLASM', 0], ['CELL WALL', BIOMES.DESERT_AT + BIOMES.BLEND], ['TOXIC WALLS', BANKS.DANGER_AT_M], ['NEURON', BIOMES.JUNGLE_AT + BIOMES.BLEND],
-      ['MEDIUM OPENS', BIOMES.SEA_AT - 40], ['OPEN MEDIUM', BIOMES.SEA_AT + BIOMES.BLEND + 10]];
+      ['SPACE OPENS', BIOMES.SEA_AT - 40], ['EXTRACELLULAR', BIOMES.SEA_AT + BIOMES.BLEND + 10]];
     for (const [name, m] of jumps) runAct(name + ' ' + Math.round(m) + 'M', () => devJump(m), 'JUMPED TO ' + Math.round(m) + 'M');
     runAct('+100M', () => devJump(metres() + 100)); runAct('+500M', () => devJump(metres() + 500));
     runAct('BACK 100µM', () => devJump(Math.max(0, metres() - 100)));
-    runAct('MEDIUM: +5 MIN', () => { G.seaT += 300; }, 'MEDIUM CLOCK +5 MIN (TOUGHER ENEMIES)');
+    runAct('SPACE: +5 MIN', () => { G.seaT += 300; }, 'SPACE CLOCK +5 MIN (TOUGHER ENEMIES)');
     runAct('+1 SYNTHASE', () => { G.lighthouses++; calcStats(); }, 'DAMAGE X' + (1 + ((G.lighthouses || 0) + 1) * SEA.LIGHT_DMG).toFixed(1));
     runAct('RESET SYNTHASES', () => { G.lighthouses = 0; calcStats(); });
   } else if (tab === 'OPEN') {
     runAct('FIRST SYNTHASE', () => devFirstLight(), 'SWIM IN: THE PILUS WAITS');
-    runAct('OPEN MEDIUM', () => devJump(BIOMES.SEA_AT + BIOMES.BLEND + 10), 'OPEN MEDIUM');
+    runAct('EXTRACELLULAR SPACE', () => devJump(BIOMES.SEA_AT + BIOMES.BLEND + 10), 'EXTRACELLULAR SPACE');
     runAct('NEXT SYNTHASE', () => { if (!devNextLight()) ui.say('NO SYNTHASE AHEAD'); });
     runAct('WAVE NOW', () => { G.waveT = 0; });
     runAct('CONVOY NOW', () => { G.orcaT = 0; }); runAct('PHAGES NOW', () => fleet());
     runAct('ANTIBIOTICS NOW', () => gullFlock()); runAct('CLEAR DNA DARTS', () => { G.shots = []; });
     toggle('NO CONVOYS', 'noWhales'); toggle('NO PHAGES', 'noFleets');
     toggle('NO ANTIBIOTICS', 'noGulls');
-    runAct('MEDIUM CLOCK +60S', () => { G.seaT += 60; }, 'MEDIUM CLOCK +60S (TOUGHER)');
-    runAct('MEDIUM CLOCK RESET', () => { G.seaT = 0; G.wave = 0; });
+    runAct('SPACE CLOCK +60S', () => { G.seaT += 60; }, 'SPACE CLOCK +60S (TOUGHER)');
+    runAct('SPACE CLOCK RESET', () => { G.seaT = 0; G.wave = 0; });
   } else if (tab === 'BOSS') {
     const has = !!G.boss;
     runAct(has ? 'BOSS RUNNING' : 'START PILUS', () => { if (!G.boss) devBoss(); }, has ? null : 'PILUS!');
@@ -209,7 +209,7 @@ export function devScreen(ui) {
       line('ENEMIES ' + enemies.n + '  CLOUDS ' + clouds.n + '  PICKUPS ' + vapes.n + '  HAZARDS ' + hazards.n);
       line('LV ' + G.level + '  XP ' + Math.round(G.xp) + '/' + G.xpNeed + '  HP ' + Math.round(G.hp) + '/' + G.maxHp + '  SPEED ' + Math.round(G.speed));
       line('DMG X' + S.dmg.toFixed(2) + '  AREA X' + S.area.toFixed(2) + '  CD X' + S.cd.toFixed(2) + '  DUR X' + S.dur.toFixed(2));
-      line('WAVE ' + (G.wave || 0) + '  MEDIUM TIME ' + Math.round(G.seaT || 0) + 'S  SYNTHASES ' + (G.lighthouses || 0) + '  KILLS ' + G.kills);
+      line('WAVE ' + (G.wave || 0) + '  SPACE TIME ' + Math.round(G.seaT || 0) + 'S  SYNTHASES ' + (G.lighthouses || 0) + '  KILLS ' + G.kills);
       line('ROAM V ' + Math.round(G.mvx || 0) + ',' + Math.round(G.mvy || 0) + '  HEADING ' + Math.round((G.heading || 0) * 57.3) + '  ZOOM ' + (G.zoom || 1).toFixed(2) + '  DASH CD ' + (G.dashCd || 0).toFixed(1));
       line('CONVOYS ' + (G.pods || []).length + '  DARTS ' + (G.shots || []).length + '  NEXT: WAVE ' + Math.round(G.waveT || 0) + 'S CONVOY ' + Math.round(G.orcaT || 0) + 'S PHAGES ' + Math.round(G.fleetT || 0) + 'S');
       line('BOSS: ' + bossDev.info());

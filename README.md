@@ -119,7 +119,7 @@ tap the version number on the title screen and enter **1980**. Besides runs, bui
 tier (AUTO, 0-4), grant the MEGAMOTOR, drop phages on either bank (or stop them landing), and change the music.
 
 **The lane widens as you go.** It starts about 176 px wide and steps out by 8 px every 250 µm (each step eases in),
-reaching about 250 px by the end of the neuron, before the open medium blows it wide open (`BIOMES.WIDEN`). The banks
+reaching about 250 px by the end of the neuron, before extracellular space blows it wide open (`BIOMES.WIDEN`). The banks
 are walls of membrane rather than a shoreline, so they are drawn quietly (`BIOMES.BANK_ALPHA`); the toxic-edge warning
 after 1500 µm stays bright.
 
@@ -177,7 +177,7 @@ Everything the player sees is new. This table is the key:
 | kayak (player) | bacterium with a flagellar motor |
 | vape / bigVape (XP) | proton / ATP |
 | cash / tea | sugar (a glucose ring) / chaperone (a two-ring barrel) |
-| biomes: canal, desert, volcano, sea | Cytoplasm, Cell Wall, The Neuron, Open Medium |
+| biomes: canal, desert, volcano, sea | Cytoplasm, Cell Wall, The Neuron, Extracellular Space |
 | distance in metres | micrometres (µM) |
 | swan, pap, tumble, piranha, mozzie, croc | phage, antibody, tau tangle, Bdellovibrio, free radical, amoeba |
 | puffer, gull, cutter (fires shells) | spore (resists damage), antibiotic capsules (dive in flocks), jumbo phage (fires DNA darts) |
