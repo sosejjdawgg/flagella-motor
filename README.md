@@ -83,6 +83,15 @@ Every figure is the same renderer as the game, live: drag to orbit, cut deeper, 
 
 <p align="center"><a href="https://sosejjdawgg.github.io/flagella-motor/"><img src="media/site.png" width="720" alt="The Flagella website: The flagellar motor"></a></p>
 
+A nav bar on every page links the motor, [the videos](https://sosejjdawgg.github.io/flagella-motor/films/), [the music
+and score lab](https://sosejjdawgg.github.io/flagella-motor/music/) and the game.
+
+## Open source and free to use
+
+Everything here is open source, free and available for anyone to use: the game, the code, the videos, the music and
+the illustrations. If you use it commercially, please credit **Flagella** and link to
+https://sosejjdawgg.github.io/flagella-motor/.
+
 ## Repository layout
 
 | Path | What |

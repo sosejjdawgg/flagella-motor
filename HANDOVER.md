@@ -28,6 +28,12 @@ node tools/build_site.cjs   # site/ + bundle -> docs/ (root = site, docs/play/ =
 node tools/tour.cjs         # headless Playwright regression: screenshots into tour-out/, must print "errors: none"
 ```
 
+### Site nav, footer and Music page
+
+- `tools/nav.cjs` writes the site-wide nav bar (logo, The motor, a Videos dropdown listing every film, Music, Open source, GitHub, Play) and the footer with the open-source notice. Styles are `site/nav.css`, the phone menu and chapter highlighting are `site/nav.js`.
+- Pages put `<!--SITENAV-->` and `<!--SITEFOOT-->` where they go; `build_site.cjs` (main page, 404, Music) and `build_films.cjs` (Videos pages) fill them. The main page's chapter links are `SECTIONS` in `build_site.cjs`.
+- **Music** (`docs/music/`) is the FLAGELLANS score lab, from `musiclab/index.html`. It plays the live score from `docs/js/score.js` (copied from `src/score.js`). The two recorded runs are committed by hand in `docs/music/media/`; render new ones with `node tools/score_preview.cjs`.
+
 ### Films (`docs/films/`)
 
 - `node tools/build_films.cjs` builds the Films section from `films/films.json` (titles, search descriptions, facts, caption timings) and `films/films.css`: `docs/films/index.html`, one page per film with player, captions, transcript, share tags and VideoObject data, the `.vtt` caption files, and `docs/sitemap.xml`.
