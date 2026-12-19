@@ -25,8 +25,9 @@ a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--
 a:hover { color: var(--gold); }
 b { font-weight: 550; }
 .mono { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-canvas.mol { image-rendering: pixelated; image-rendering: crisp-edges; display: block; width: 100%; height: auto; touch-action: auto; }
-/* a figure woken by a tap owns the finger: one finger turns it, two pinch (see orbit() in site.js) */
+canvas.mol { image-rendering: pixelated; image-rendering: crisp-edges; display: block; width: 100%; height: auto; touch-action: pan-y; }
+/* a figure woken by a tap or two fingers owns the finger: one finger turns it, two pinch (see orbit() in site.js) */
+.stage { touch-action: pan-y; }
 .live, .live canvas.mol { touch-action: none; }
 
 /* ---- top bar ---- */
