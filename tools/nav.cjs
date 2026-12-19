@@ -42,7 +42,7 @@ ${videos}
 </nav></details>
 </div>
 ${sections}</header>
-<script src="${R}nav.js" defer></script>
+<script src="${R}nav.js?v=2" defer></script>
 `;
 }
 
