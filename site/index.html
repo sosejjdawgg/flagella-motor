@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=20261218c">
+<link rel="stylesheet" href="site.css?v=20261219">
 <link rel="stylesheet" href="nav.css?v=20261218">
 </head>
 <body>
@@ -21,9 +21,45 @@
     <p class="eyebrow">FLAGELLANS: Study and Play</p>
     <h1>The flagellar motor</h1>
     <p class="lede">A rotary engine 45 nanometres across, built from about two dozen kinds of protein. It runs on protons, turns a hundred times a second, and reverses in a few thousandths of one. This one is live: take it apart.</p>
-    <p class="hero-actions"><a class="pill gold" href="#explore">Take it apart</a><a class="pill" href="#read">Read the story</a><a class="pill" href="play/">Play the game</a></p>
+    <p class="hero-actions"><a class="pill gold" href="#intro">Start here</a><a class="pill" href="#explore">Take it apart in 3D</a><a class="pill" href="play/">Play the game</a></p>
   </div>
 
+</header>
+
+<main>
+
+<section class="prose intro-read" id="intro">
+  <p class="chap mono">Start here</p>
+  <h2>What is a flagellar motor?</h2>
+  <p class="drop">Many bacteria swim. They do it with long, thin, corkscrew-shaped tails called <b>flagella</b> (one is a <i>flagellum</i>, Latin for "little whip"). A flagellum doesn't wave like a fish's tail. It <b>spins</b>, like a ship's propeller, and at its base, set into the skin of the cell, is the thing that spins it: the <b>flagellar motor</b>.</p>
+  <p>It is a real rotary engine, with a part that turns (the rotor), parts that stay still and push (the stators), a drive shaft, bearings and a gearbox that can throw it into reverse. It is about 45 nanometres across, so you could line up two thousand of them across the width of a human hair. It runs on electricity of a sort: a stream of protons flowing into the cell.</p>
+  <p class="inshort"><b>The simple version</b> Bacteria swim by spinning tiny propellers. Each one is driven by a motor made of protein, powered by a flow of charged particles.</p>
+</section>
+
+<section class="history" id="history" aria-labelledby="history-h">
+  <div class="prose">
+    <p class="chap mono">The story so far</p>
+    <h2 id="history-h">Who found it, and when</h2>
+    <p>Nobody could see this motor for most of history. It took three hundred years, better and better microscopes, and some clever experiments to work out that bacteria carry a spinning engine.</p>
+  </div>
+  <ol class="timeline">
+    <li><span class="yr">1670s</span><div><b>Antonie van Leeuwenhoek</b>, a cloth merchant in Delft, looks through microscopes he built himself and is the first person to see bacteria swimming. He calls them "animalcules", little animals.</div></li>
+    <li><span class="yr">1830s</span><div><b>Christian Gottfried Ehrenberg</b>, a German naturalist, spots fine whip-like threads on swimming microbes. These are what we now call flagella.</div></li>
+    <li><span class="yr">1971</span><div><b>Michael DePamphilis and Julius Adler</b> break <i>E. coli</i> open, pull out the base of the flagellum and photograph it with an electron microscope: a rod threaded through a stack of rings, sitting in the cell's skin. It looks like a machine.</div></li>
+    <li><span class="yr">1973</span><div><b>Howard Berg and Robert Anderson</b> argue, from how bacteria behave, that the flagellum doesn't wave at all: it rotates, turned by a motor at its base.</div></li>
+    <li><span class="yr">1974</span><div><b>Michael Silverman and Melvin Simon</b> prove it. They stick bacteria to a glass slide by a single flagellum, and the whole cell spins round and round under the microscope, now forwards, now backwards.</div></li>
+    <li><span class="yr">1977</span><div><b>Michael Manson, Howard Berg, Franklin Harold and colleagues</b> show what the fuel is: not ATP, but a flow of protons across the cell's membrane.</div></li>
+    <li><span class="yr">2020</span><div>Two teams, in Oxford and Copenhagen, use <b>cryo-electron microscopy</b> to see the stator in near-atomic detail: a ring of five MotA proteins turning around two MotB. The engine finally has a shape.</div></li>
+    <li><span class="yr">Today</span><div>New structures keep arriving, showing how the rotor reverses and why some bacteria build bigger, stronger motors. There is still plenty left to find out.</div></li>
+  </ol>
+</section>
+
+<section class="lab-wrap" id="explore-wrap">
+  <div class="prose lab-head">
+    <p class="chap mono">Hands on</p>
+    <h2>Take it apart</h2>
+    <p>Here is the whole motor, sitting in the cell's skin. Turn it, cut into it and pick out the parts. The guided views below show you where to look.</p>
+  </div>
   <section class="lab" id="explore" aria-label="Interactive motor">
     <div class="lab-grid">
   <figure class="fig xp" id="fig-anatomy">
@@ -89,9 +125,7 @@
       </aside>
     </div>
   </section>
-</header>
-
-<main>
+</section>
 
 <section class="prose" id="read">
   <p class="chap mono">Chapter 1</p>
@@ -264,6 +298,10 @@
 <section class="prose sources" id="sources">
   <details class="more fold"><summary><h2>Further reading</h2></summary>
   <ul>
+    <li>DePamphilis, M. L. &amp; Adler, J. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC248366/">Fine structure and isolation of the hook-basal body complex of flagella from <i>Escherichia coli</i> and <i>Bacillus subtilis</i></a>. <i>Journal of Bacteriology</i>, 1971.</li>
+    <li>Berg, H. C. &amp; Anderson, R. A. <a href="https://doi.org/10.1038/245380a0">Bacteria swim by rotating their flagellar filaments</a>. <i>Nature</i>, 1973.</li>
+    <li>Silverman, M. &amp; Simon, M. <a href="https://doi.org/10.1038/249073a0">Flagellar rotation and the mechanism of bacterial motility</a>. <i>Nature</i>, 1974.</li>
+    <li>Manson, M. D. et al. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC431412/">A protonmotive force drives bacterial flagella</a>. <i>PNAS</i>, 1977.</li>
     <li>Berg, H. C. <a href="https://doi.org/10.1146/annurev.biochem.72.121801.161737">The rotary motor of bacterial flagella</a>. <i>Annual Review of Biochemistry</i>, 2003.</li>
     <li>Santiveri, M. et al. <a href="https://doi.org/10.1016/j.cell.2020.08.016">Structure and function of stator units of the bacterial flagellar motor</a>. <i>Cell</i>, 2020.</li>
     <li>Deme, J. C. et al. <a href="https://doi.org/10.1038/s41564-020-0788-8">Structures of the stator complex that drives rotation of the bacterial flagellum</a>. <i>Nature Microbiology</i>, 2020.</li>
