@@ -91,9 +91,9 @@ function orbit(el, cam, o = {}) {
   const pts = new Map(); let pinch = 0, moved = 0;
   cam.touched = -1e9;
   const touch = () => { cam.touched = performance.now(); if (o.fig) o.fig.dirty = true; };
-  // On a touchscreen a figure starts asleep, so swipes over it scroll the page like anywhere else. A tap wakes it
-  // (.live: touch-action none, one finger turns it, two pinch); it sleeps again when scrolled away, after a quiet
-  // spell, or with its Done button. Mouse and pen work as before.
+  // On a touchscreen a figure starts asleep (touch-action pan-y): one-finger swipes scroll the page, and the browser
+  // leaves two-finger gestures to us. A tap, or two fingers, wakes it (.live: touch-action none, one finger turns it,
+  // two pinch); it sleeps again when scrolled away, after a quiet spell, or with its Done button. Mouse and pen as before.
   let live = false, idle = 0;
   const done = document.createElement('button');
   done.type = 'button'; done.className = 'live-done mono'; done.textContent = 'Done'; done.hidden = true;
@@ -106,8 +106,14 @@ function orbit(el, cam, o = {}) {
   done.addEventListener('click', (e) => { e.stopPropagation(); setLive(false); });
   new IntersectionObserver(([en]) => { if (live && en.intersectionRatio < 0.4) setLive(false); }, { threshold: [0, 0.4] }).observe(el);
   el.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, .card')) return;
-    if (e.pointerType === 'touch' && !live) { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; return; }   // maybe a tap, maybe a scroll
+    if (e.target.closest('button:not(.marker), input, .card')) return;   // a finger on a part's number can still start a pinch
+    if (e.pointerType === 'touch' && !live) {
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size < 2) { moved = 0; return; }                                 // one finger: maybe a tap, maybe a scroll
+      setLive(true);                                                           // two fingers: wake straight into a pinch
+      for (const id of pts.keys()) { try { el.setPointerCapture(id); } catch (_) { /* that finger already lifted */ } }
+      const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); moved = 10; touch(); return;
+    }
     if (live) setLive(true);                                                   // restart the quiet-spell timer
     pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; el.setPointerCapture(e.pointerId); touch();
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
@@ -128,7 +134,7 @@ function orbit(el, cam, o = {}) {
   });
   const up = (e) => {
     const was = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0;
-    if (was && moved < 6 && e.type === 'pointerup') {
+    if (was && moved < 6 && e.type === 'pointerup' && !e.target.closest('.marker')) {   // a tapped number handles itself
       if (e.pointerType === 'touch' && !live) { setLive(true); touch(); }   // the first tap wakes it
       if (o.click) o.click(e);
     }
