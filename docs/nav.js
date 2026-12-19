@@ -15,7 +15,13 @@
     const id = targets.map((t) => t.id).find((i) => seen.get(i));
     for (const a of links) {
       const on = a.getAttribute('href') === '#' + id;
-      if (on !== a.classList.contains('on')) { a.classList.toggle('on', on); if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      if (on !== a.classList.contains('on')) {
+        a.classList.toggle('on', on);
+        // bring the lit chip into view by scrolling the chip row sideways only. (scrollIntoView here also scrolled
+        // the page: on phones it yanked the reader back at every section boundary.)
+        if (on) { const row = a.parentElement, l = a.offsetLeft - row.offsetLeft, r = l + a.offsetWidth;
+          if (l < row.scrollLeft || r > row.scrollLeft + row.clientWidth) row.scrollTo({ left: Math.max(0, l - 16), behavior: 'smooth' }); }
+      }
     }
   }, { rootMargin: '-30% 0px -60% 0px' });
   targets.forEach((t) => io.observe(t));
