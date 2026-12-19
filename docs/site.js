@@ -91,13 +91,30 @@ function orbit(el, cam, o = {}) {
   const pts = new Map(); let pinch = 0, moved = 0;
   cam.touched = -1e9;
   const touch = () => { cam.touched = performance.now(); if (o.fig) o.fig.dirty = true; };
+  // On a touchscreen a figure starts asleep, so swipes over it scroll the page like anywhere else. A tap wakes it
+  // (.live: touch-action none, one finger turns it, two pinch); it sleeps again when scrolled away, after a quiet
+  // spell, or with its Done button. Mouse and pen work as before.
+  let live = false, idle = 0;
+  const done = document.createElement('button');
+  done.type = 'button'; done.className = 'live-done mono'; done.textContent = 'Done'; done.hidden = true;
+  (el.closest('.stage') || el.parentElement).appendChild(done);
+  const setLive = (on) => {
+    live = on; el.classList.toggle('live', on); done.hidden = !on;
+    const fig = el.closest('figure'); if (fig) fig.classList.toggle('is-live', on);
+    clearTimeout(idle); if (on) idle = setTimeout(() => setLive(false), 12000);
+  };
+  done.addEventListener('click', (e) => { e.stopPropagation(); setLive(false); });
+  new IntersectionObserver(([en]) => { if (live && en.intersectionRatio < 0.4) setLive(false); }, { threshold: [0, 0.4] }).observe(el);
   el.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, input, .card')) return;
+    if (e.pointerType === 'touch' && !live) { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; return; }   // maybe a tap, maybe a scroll
+    if (live) setLive(true);                                                   // restart the quiet-spell timer
     pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; el.setPointerCapture(e.pointerId); touch();
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
   });
   el.addEventListener('pointermove', (e) => {
     const p = pts.get(e.pointerId); if (!p) return;
+    if (e.pointerType === 'touch' && !live) { moved += Math.abs(e.clientX - p[0]) + Math.abs(e.clientY - p[1]); pts.set(e.pointerId, [e.clientX, e.clientY]); return; }
     if (pts.size === 2 && o.zoom) {
       pts.set(e.pointerId, [e.clientX, e.clientY]);
       const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -109,7 +126,13 @@ function orbit(el, cam, o = {}) {
     cam.yaw -= dx * k * 1.4; cam.pitch = clamp(cam.pitch + dy * k, -1.45, 1.45);
     pts.set(e.pointerId, [e.clientX, e.clientY]); touch();
   });
-  const up = (e) => { const was = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (was && moved < 6 && o.click && e.type === 'pointerup') o.click(e); };
+  const up = (e) => {
+    const was = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0;
+    if (was && moved < 6 && e.type === 'pointerup') {
+      if (e.pointerType === 'touch' && !live) { setLive(true); touch(); }   // the first tap wakes it
+      if (o.click) o.click(e);
+    }
+  };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   if (o.zoom) {
     el.addEventListener('wheel', (e) => {
@@ -166,6 +189,9 @@ function explorerFig() {
   let hintT = 0, goal = null;
   const cta = $('[data-cta]', stage);
   const gone = () => { if (cta && !cta.classList.contains('gone')) cta.classList.add('gone'); };
+  if (cta && matchMedia('(pointer: coarse)').matches) {            // touchscreens: the figure wakes on a tap (see orbit)
+    $('.cta-big', cta).textContent = 'Tap to explore'; $('.cta-small', cta).textContent = 'Then drag to turn it';
+  }
   stage.addEventListener('pointerdown', gone);
   $$('.toolbar button, .toolbar input, .zoom button', fig).forEach((e) => e.addEventListener('pointerdown', gone));
   const glide = (g) => { goal = g; cam.touched = performance.now() + 5000; };

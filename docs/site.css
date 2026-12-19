@@ -25,7 +25,9 @@ a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--
 a:hover { color: var(--gold); }
 b { font-weight: 550; }
 .mono { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-canvas.mol { image-rendering: pixelated; image-rendering: crisp-edges; display: block; width: 100%; height: auto; touch-action: pan-y; }
+canvas.mol { image-rendering: pixelated; image-rendering: crisp-edges; display: block; width: 100%; height: auto; touch-action: auto; }
+/* a figure woken by a tap owns the finger: one finger turns it, two pinch (see orbit() in site.js) */
+.live, .live canvas.mol { touch-action: none; }
 
 /* ---- top bar ---- */
 html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
@@ -342,3 +344,11 @@ details.fold[open] > summary { border-bottom-color: transparent; }
   .who p { font-size: 0.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .walk.empty .walk-out { animation: none; } }
+
+/* Done button on a figure woken by a tap (touchscreens) */
+.live-done { position: absolute; left: 50%; bottom: 0.7rem; transform: translateX(-50%); z-index: 3; font-size: 0.7rem; color: var(--bg) !important; background: var(--gold);
+  border: 0; border-radius: 99px; padding: 0.6rem 1.1rem; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+.fig.is-live canvas.mol, .fig.is-live .stage { box-shadow: 0 0 0 2px var(--gold-soft); }
+@media (max-width: 760px) { #anatomy.gl { height: min(58svh, 30rem); min-height: 20rem; } }
+.fig { position: relative; }
+.fig > .live-done { top: 1rem; bottom: auto; left: auto; right: 1rem; transform: none; }
