@@ -43,6 +43,7 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 
 ### Main page layout and the cast
 
+- Order: hero, "Start here" (what the motor is), "Who found it, and when" (timeline, sourced in Further reading), then the 3D explorer, then the chapters.
 - Calm layout: each chapter shows a label, the opening paragraph and "The simple version" (written for ages 12+); the rest sits in a "Read more" drop-down (`details.more`). Fig. 1's extra controls and the sources fold away too. Part notes in the Fig. 1 list open on hover or tap.
 - `site/cast.js` puts the game's own sprites on the page, straight from `src/gfx.js` (copied to `docs/js/gfx.js`; the page carries a hidden `<canvas id="game">` because gfx.js looks for one). It drives the "Meet the cast" cards (tap to wake) and the kinesin you feed with ATP (one ATP per step; it stops when it runs out).
 

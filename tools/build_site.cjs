@@ -7,7 +7,7 @@ for (const d of ['js', 'play']) { fs.rmSync(path.join(out, d), { recursive: true
 const { fill, SITE } = require('./nav.cjs');
 const seo = require('./seo.cjs');
 // the main page's chapter links, shown as a second row of the site nav
-const SECTIONS = [['#explore', 'Explore'], ['#read', 'Swimming'], ['#power', 'Power'], ['#switching', 'Switch'], ['#films', 'Videos'], ['#build', 'Assembly'], ['#cast', 'The cast'], ['#numbers', 'Numbers'], ['#faq', 'FAQ']];
+const SECTIONS = [['#intro', 'Start here'], ['#history', 'History'], ['#explore', 'Explore'], ['#read', 'Swimming'], ['#power', 'Power'], ['#switching', 'Switch'], ['#films', 'Videos'], ['#build', 'Assembly'], ['#cast', 'The cast'], ['#numbers', 'Numbers'], ['#faq', 'FAQ']];
 const PAGES = { 'index.html': ['./', 'motor', { sections: SECTIONS }], '404.html': ['/flagella-motor/', ''] };
 for (const f of fs.readdirSync(path.join(root, 'site'))) {
   const src = path.join(root, 'site', f), dst = path.join(out, f);
