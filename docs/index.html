@@ -29,7 +29,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=20261219b">
+<link rel="stylesheet" href="site.css?v=20261221">
+<link rel="stylesheet" href="films/player.css?v=20261221">
 <link rel="stylesheet" href="nav.css?v=20261218">
 </head>
 <body>
@@ -39,7 +40,7 @@
 <a class="snav-brand" href="./" aria-current="page"><span class="snav-rotor" aria-hidden="true"></span><span class="snav-name">Flagellans<small>Study and Play</small></span></a>
 <nav class="snav-links" aria-label="Site">
 <a href="./" aria-current="page">The motor</a>
-<div class="snav-drop"><a href="./films/">Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel"><ul class="snav-films"><li><a href="./films/flagellans-reel-00/"><img src="./films/media/flagellans-reel-00.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 00: You Were Never Supposed to See This</b><small>Reel 00 · 1:12</small></span></a></li><li><a href="./films/flagella-trailer/"><img src="./films/media/flagella-trailer.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Flagella: Game Trailer</b><small>Trailer · 0:48</small></span></a></li></ul><a class="snav-all" href="./films/">All videos →</a></div></div>
+<div class="snav-drop"><a href="./films/">Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel"><ul class="snav-films"><li><a href="./films/"><img src="./films/media/flagellar-motor-tick-tock.jpg" alt="" loading="lazy" width="96" height="60"><span><b>The Flagellar Motor, Switched On</b><small>Motor film · 0:27</small></span></a></li></ul></div></div>
 <a href="./music/">Music</a>
 <a href="#open-source">Open source</a>
 <a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
@@ -49,14 +50,14 @@
 <nav class="snav-sheet" aria-label="Site menu">
 <a href="./" aria-current="page">The motor</a>
 <a href="./films/">Videos</a>
-<ul class="snav-films"><li><a href="./films/flagellans-reel-00/"><img src="./films/media/flagellans-reel-00.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Reel 00: You Were Never Supposed to See This</b><small>Reel 00 · 1:12</small></span></a></li><li><a href="./films/flagella-trailer/"><img src="./films/media/flagella-trailer.jpg" alt="" loading="lazy" width="96" height="60"><span><b>Flagella: Game Trailer</b><small>Trailer · 0:48</small></span></a></li></ul><a class="snav-all" href="./films/">All videos →</a>
+<ul class="snav-films"><li><a href="./films/"><img src="./films/media/flagellar-motor-tick-tock.jpg" alt="" loading="lazy" width="96" height="60"><span><b>The Flagellar Motor, Switched On</b><small>Motor film · 0:27</small></span></a></li></ul>
 <a href="./music/">Music · score lab</a>
 <a href="./play/">Play the game</a>
 <a href="#open-source">Open source</a>
 <a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
 </nav></details>
 </div>
-<div class="snav-sections" aria-label="On this page"><a href="#intro">Start here</a><a href="#history">History</a><a href="#explore">Explore</a><a href="#read">Swimming</a><a href="#power">Power</a><a href="#switching">Switch</a><a href="#films">Videos</a><a href="#build">Assembly</a><a href="#cast">The cast</a><a href="#numbers">Numbers</a><a href="#faq">FAQ</a></div></header>
+<div class="snav-sections" aria-label="On this page"><a href="#intro">Start here</a><a href="#history">History</a><a href="#explore">Explore</a><a href="#read">Swimming</a><a href="#power">Power</a><a href="#switching">Switch</a><a href="#films">Video</a><a href="#build">Assembly</a><a href="#cast">The cast</a><a href="#numbers">Numbers</a><a href="#faq">FAQ</a></div></header>
 <script src="./nav.js?v=2" defer></script>
 
 
@@ -228,14 +229,16 @@
 </div>
 </section>
 
-<section class="films-teaser" id="films" aria-labelledby="films-h">
-  <p class="eyebrow mono">Videos</p>
-  <h2 id="films-h">You were never supposed to see this</h2>
-  <p>FLAGELLANS, Reel 00. The motor that has turned, unseen, for billions of years finally looks back.</p>
-  <div class="films-player"><video controls playsinline preload="metadata" poster="films/media/flagellans-reel-00.jpg" width="1440" height="1080" style="display:block;width:100%;max-width:100%;height:auto">
-    <source src="films/media/flagellans-reel-00.mp4" type="video/mp4"><track kind="captions" src="films/media/flagellans-reel-00.vtt" srclang="en" label="English" default></video></div>
-  <p class="films-cta"><a class="films-btn mono" href="films/flagella-trailer/">Watch the game trailer →</a></p>
+<section class="films-teaser has-wide" id="films" aria-labelledby="films-h">
+  <div class="fplayer tall has-wide" style="--ar:1080/1920"><video controls playsinline preload="none" aria-label="The Flagellar Motor, Switched On">
+<source src="films/media/flagellar-motor-tick-tock-wide.mp4" type="video/mp4" media="(min-width: 900px)"><source src="films/media/flagellar-motor-tick-tock.mp4" type="video/mp4"></video>
+<button class="fcover" type="button" aria-label="Play The Flagellar Motor, Switched On, 0:27"><picture><source srcset="films/media/flagellar-motor-tick-tock-wide.jpg" media="(min-width: 900px)"><img src="films/media/flagellar-motor-tick-tock.jpg" alt="" width="1080" height="1920"></picture><span class="fplay" aria-hidden="true"></span><span class="ftime" aria-hidden="true">0:27 · Sound on</span></button><noscript><style>.fcover{display:none}</style></noscript></div>
+  <div class="films-copy"><p class="chap mono">Video</p>
+  <h2 id="films-h">Watch it switch on</h2>
+  <p>It starts in blackness with a ticking clock. Then the motor lights up, one part per hit: the C ring, the stators with protons dropping through them, the drive shaft, the hook, and at last the long gold filament.</p>
+  <p class="films-cta"><a class="films-btn mono" href="films/">See it part by part →</a></p></div>
 </section>
+<script src="films/player.js" defer></script>
 
 <section class="figure-block build" id="build">
   <figure class="fig" id="fig-build">

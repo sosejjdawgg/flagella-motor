@@ -197,19 +197,17 @@ canvas.gl { image-rendering: auto; width: 100%; height: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* ---- videos section ---- */
-.films-teaser { max-width: 860px; margin: 4rem auto 4rem; padding: 0 1.25rem; }
-.films-player { background: #000; border: 1px solid var(--line, #24242c); border-radius: 6px; overflow: hidden; margin: 1.2rem 0 1.4rem; }
-.films-player video { display: block; width: 100%; max-width: 100%; height: auto; max-height: 70svh; object-fit: contain; background: #000; }
-@media (max-width: 640px) {
-  .films-teaser { margin: 2.5rem auto; padding: 0 1rem; }
-  .films-teaser h2 { font-size: 1.5rem; line-height: 1.2; }
-  .films-teaser p { font-size: 1rem; }
-  .films-player { margin: 0.9rem 0 1rem; border-radius: 4px; }
-  .films-player video { max-height: 45svh; }
-  .films-btn { min-height: 40px; padding: 0.55rem 1rem; font-size: 0.7rem; }
+/* ---- video section (the player itself is films/player.css) ---- */
+.films-teaser { max-width: 60rem; margin: 6rem auto; padding: 0 1.5rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3.5rem; align-items: center; }
+.films-teaser .fplayer.tall { width: min(21rem, calc((100svh - 9rem) * 9 / 16)); }
+.films-teaser.has-wide { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+@media (min-width: 900px) { .films-teaser.has-wide .fplayer { width: 100%; } }
+.films-copy h2 { margin-top: 0; }
+@media (max-width: 899px) {
+  .films-teaser { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin: 4rem auto; padding: 0 1rem; max-width: 37rem; }
+  .films-teaser .fplayer.tall { width: min(100%, calc((100svh - 9rem) * 9 / 16)); }
 }
-.films-cta { text-align: center; margin: 0; }
+.films-cta { margin: 1.5rem 0 0; }
 .films-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0.7rem 1.2rem; border-radius: 99px; background: var(--gold, #f5b70a); color: #0b0b0f !important; text-decoration: none; }
 .films-btn:hover { filter: brightness(1.1); }
 
@@ -297,9 +295,8 @@ details.fold[open] > summary { border-bottom-color: transparent; }
 .numbers dl > div { background: var(--card); border: 1px solid var(--card-line); border-radius: 14px; padding: 1.2rem 1.1rem; border-bottom: 1px solid var(--card-line); }
 .numbers dt { color: var(--gold); }
 
-/* the game note and the video teaser as cards */
+/* the game note as a card */
 .game { border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--card); padding: 1.2rem 1.4rem; }
-.films-player { border-radius: var(--radius); border-color: var(--card-line); }
 
 @media (max-width: 760px) {
   .numbers dl { grid-template-columns: repeat(2, 1fr); gap: 0.6rem; }

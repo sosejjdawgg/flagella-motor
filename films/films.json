@@ -1,188 +1,31 @@
 [
  {
-  "slug": "flagellans-reel-00",
-  "title": "FLAGELLANS · Reel 00: You Were Never Supposed to See This",
-  "short": "You were never supposed to see this",
-  "seo": "A VHS specimen tape in which a face forms out of a bacterial flagellar motor and narrates, in hints, how the machine works.",
-  "dur": 72.5,
-  "w": 1440,
-  "h": 1080,
-  "series": "FLAGELLANS",
-  "reel": "Reel 00",
-  "body": [
-   "The first FLAGELLANS tape. The rotor of a bacterial flagellar motor, seen from inside the cell, rearranges its own parts into a face, and the face speaks.",
-   "Between its words we get only glimpses, each half lit and partly redacted: the motor in its membranes, a stator close up, the rotor at speed, the switch that reverses it, and the motor building itself."
-  ],
-  "facts": [
-   [
-    "Power source",
-    "protons crossing the membrane"
-   ],
-   [
-    "Reversal signal",
-    "CheY-P binding the C ring"
-   ],
-   [
-    "Stators",
-    "up to 11 around the rotor"
-   ]
-  ],
-  "caps": [
-   [
-    6.0,
-    8.94,
-    "You were never supposed to see this."
-   ],
-   [
-    9.6,
-    14.34,
-    "It has turned in the dark... for billions of years."
-   ],
-   [
-    17.4,
-    21.18,
-    "A machine... smaller than light can show."
-   ],
-   [
-    22.4,
-    26.05,
-    "It drinks a current you cannot feel."
-   ],
-   [
-    28.6,
-    30.65,
-    "It never rests."
-   ],
-   [
-    33.3,
-    36.29,
-    "It knows... when to turn back."
-   ],
-   [
-    39.6,
-    44.13,
-    "It builds itself. From the inside... out."
-   ],
-   [
-    46.6,
-    49.1,
-    "And it is not alone."
-   ],
-   [
-    55.0,
-    58.65,
-    "There are others. Older. Stranger."
-   ],
-   [
-    60.9,
-    63.87,
-    "You have seen enough... for now."
-   ],
-   [
-    66.2,
-    67.92,
-    "Flagellans."
-   ]
-  ],
-  "keywords": [
-   "flagellar motor",
-   "VHS",
-   "analog horror",
-   "molecular machine",
-   "FLAGELLANS"
-  ]
- },
- {
-  "slug": "flagella-trailer",
-  "title": "Flagella: Game Trailer",
-  "short": "Game trailer",
-  "seo": "The trailer for Flagella, a free browser roguelite about the bacterial flagellar motor: spin, grow, evolve and survive.",
-  "dur": 48.0,
+  "slug": "flagellar-motor-tick-tock",
+  "title": "The Flagellar Motor, Switched On",
+  "headline": "Watch it switch on",
+  "seo": "A bacterial flagellar motor starts up in the dark, one part at a time, to the tick of a clock. 27 seconds, rendered in 3D from the same model you can take apart on this site.",
+  "date": "2026-12-21",
+  "dur": 27.0,
   "w": 1080,
   "h": 1920,
-  "series": "Shorts",
-  "reel": "Trailer",
+  "series": "FLAGELLANS",
+  "reel": "Motor film",
   "body": [
-   "There is an engine inside every bacterium, and in Flagella it is yours. Swim up the lane, collect protons, level up your motor and evolve it, then survive the boss.",
-   "Flagella is free, plays in your browser and needs no install."
+   "It starts in blackness with a ticking clock. Then the motor lights up, one part per hit: the C ring, the stators with protons dropping through them, the drive shaft, the hook, and at last the long gold filament."
   ],
-  "facts": [
-   [
-    "Price",
-    "free"
-   ],
-   [
-    "Platform",
-    "any modern browser"
-   ],
-   [
-    "Genre",
-    "roguelite"
-   ]
+  "chapters": [
+   [1.71, "#ff584a", "FliN", "The bottom of the C ring, part of the switch."],
+   [3.43, "#ffa436", "FliM", "Where the signal to reverse, CheY-P, binds."],
+   [5.14, "#86a4ff", "FliG", "The teeth that the stators push against."],
+   [7.71, "#b888dc", "MS ring", "The rotor's base, set in the inner membrane."],
+   [10.29, "#ff5cb2", "Stators", "Protons fall through, and each one pushes the rotor round."],
+   [14.57, "#d4bf88", "Rod", "The drive shaft."],
+   [16.29, "#6fc052", "P and L rings", "The bushings the rod spins inside."],
+   [18.0, "#b8977a", "Hook", "The flexible joint between shaft and propeller."],
+   [19.71, "#f5b70a", "Filament", "The propeller: about 20,000 copies of flagellin."]
   ],
-  "caps": [
-   [
-    0.9,
-    3.8,
-    "There is an engine inside every bacterium."
-   ],
-   [
-    4.25,
-    6.35,
-    "Protons fall through it, and it turns."
-   ],
-   [
-    6.8,
-    9.4,
-    "100 turns a second."
-   ],
-   [
-    9.6,
-    11.4,
-    "It builds itself."
-   ],
-   [
-    11.55,
-    12.45,
-    "It can reverse."
-   ],
-   [
-    12.55,
-    14.0,
-    "Now it's yours."
-   ],
-   [
-    14.0,
-    16.0,
-    "Flagella: the tiniest engine on Earth."
-   ],
-   [
-    28.0,
-    29.0,
-    "Eleven stators."
-   ],
-   [
-    29.0,
-    30.0,
-    "Evolve your motor."
-   ],
-   [
-    36.0,
-    42.0,
-    "Spin. Grow. Evolve. Survive. Faster. Faster."
-   ],
-   [
-    44.0,
-    48.0,
-    "Flagella: the tiniest engine on Earth. Play free in your browser at sosejjdawgg.github.io/flagella-motor"
-   ]
-  ],
-  "keywords": [
-   "Flagella",
-   "game trailer",
-   "browser game",
-   "roguelite",
-   "free game"
-  ]
+  "chaptersEnd": 21.4,
+  "caps": [],
+  "keywords": ["bacterial flagellar motor", "flagellar motor animation", "flagellum", "stator", "C ring", "molecular machine", "FLAGELLANS"]
  }
 ]
