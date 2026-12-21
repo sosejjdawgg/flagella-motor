@@ -4,20 +4,16 @@
 //   current  'motor' | 'videos' | 'music' | '' (which item is lit)
 //   opts.sections  optional [[href, label], ...] for a second row of in-page links (the main page's chapters)
 // Styles live in site/nav.css and the small menu script in site/nav.js; both are copied to the site root.
-const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..');
 const REPO = 'https://github.com/sosejjdawgg/flagella-motor';
 const SITE = 'https://sosejjdawgg.github.io/flagella-motor/';
 const SITE_NAME = 'FLAGELLANS: Study and Play';
 const TAGLINE = 'The #1 website for interactive flagellar study';
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const films = () => JSON.parse(fs.readFileSync(path.join(root, 'films', 'films.json'), 'utf8'));
-const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const { films, pagePath, esc, clock } = require('./films.cjs');
 
 function navHtml(R, current = '', opts = {}) {
   const cur = (k) => (k === current ? ' aria-current="page"' : '');
-  const list = films().map((f) => `<li><a href="${R}films/${f.slug}/"><img src="${R}films/media/${f.slug}.jpg" alt="" loading="lazy" width="96" height="60"><span><b>${esc(f.title.replace(/^FLAGELLANS · /, ''))}</b><small>${esc(f.reel)} · ${clock(f.dur)}</small></span></a></li>`).join('');
-  const videos = `<ul class="snav-films">${list}</ul><a class="snav-all" href="${R}films/">All videos →</a>`;
+  const list = films.map((f) => `<li><a href="${R}${pagePath(f)}"><img src="${R}films/media/${f.slug}.jpg" alt="" loading="lazy" width="96" height="60"><span><b>${esc(f.title)}</b><small>${esc(f.reel)} · ${clock(f.dur)}</small></span></a></li>`).join('');
+  const videos = `<ul class="snav-films">${list}</ul>${films.length > 1 ? `<a class="snav-all" href="${R}films/">All videos →</a>` : ''}`;
   const sections = opts.sections ? `<div class="snav-sections" aria-label="On this page">${opts.sections.map(([h, l]) => `<a href="${h}">${esc(l)}</a>`).join('')}</div>` : '';
   return `<header class="snav" id="sitenav">
 <div class="snav-bar">

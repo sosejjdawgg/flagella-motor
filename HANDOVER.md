@@ -30,7 +30,7 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 
 ### Site nav, footer and Music page
 
-- `tools/nav.cjs` writes the site-wide nav bar (logo, The motor, a Videos dropdown listing every film, Music, Open source, GitHub, Play) and the footer with the open-source notice. Styles are `site/nav.css`, the phone menu and chapter highlighting are `site/nav.js`.
+- `tools/nav.cjs` writes the site-wide nav bar (logo, The motor, a Videos dropdown listing every video, Music, Open source, GitHub, Play) and the footer with the open-source notice. Styles are `site/nav.css`, the phone menu and chapter highlighting are `site/nav.js`.
 - Pages put `<!--SITENAV-->` and `<!--SITEFOOT-->` where they go; `build_site.cjs` (main page, 404, Music) and `build_films.cjs` (Videos pages) fill them. The main page's chapter links are `SECTIONS` in `build_site.cjs`.
 - **Music** (`docs/music/`) is the FLAGELLANS score lab, from `musiclab/index.html`. It plays the live score from `docs/js/score.js` (copied from `src/score.js`). The two recorded runs are committed by hand in `docs/music/media/`; render new ones with `node tools/score_preview.cjs`.
 
@@ -39,7 +39,7 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 - The site is **FLAGELLANS: Study and Play**, tagline "The #1 website for interactive flagellar study". `SITE_NAME`/`TAGLINE` live in `tools/nav.cjs`. The game is still called Flagella.
 - `tools/seo.cjs` writes the main page's `<head>` (title, description, canonical, Open Graph/Twitter, JSON-LD WebSite + Organization + LearningResource + FAQPage) into `<!--SEO-->`, and the visible FAQ into `<!--FAQ-->`. FAQ answers must match the page's facts.
 - The game page's SEO tags (VideoGame JSON-LD) are in the root `index.html`. `media/og.png` (1200x630) is the share image; `build_site.cjs` copies it and writes `robots.txt`. The sitemap's lastmod is the build date.
-- Videos: only Reel 00 (the face) and the game trailer are on the site.
+- Videos: only the tick-tock motor film is on the site. Reel 00 and the game trailer were retired on 2026-12-21; their old addresses redirect to `films/`.
 
 ### Main page layout and the cast
 
@@ -47,11 +47,13 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 - Calm layout: each chapter shows a label, the opening paragraph and "The simple version" (written for ages 12+); the rest sits in a "Read more" drop-down (`details.more`). Fig. 1's extra controls and the sources fold away too. Part notes in the Fig. 1 list open on hover or tap.
 - `site/cast.js` puts the game's own sprites on the page, straight from `src/gfx.js` (copied to `docs/js/gfx.js`; the page carries a hidden `<canvas id="game">` because gfx.js looks for one). It drives the "Meet the cast" cards (tap to wake) and the kinesin you feed with ATP (one ATP per step; it stops when it runs out).
 
-### Films (`docs/films/`)
+### Videos (`docs/films/`)
 
-- `node tools/build_films.cjs` builds the Films section from `films/films.json` (titles, search descriptions, facts, caption timings) and `films/films.css`: `docs/films/index.html`, one page per film with player, captions, transcript, share tags and VideoObject data, the `.vtt` caption files, and `docs/sitemap.xml`.
-- The videos and posters are committed by hand in `docs/films/media/` as `<slug>.mp4` and `<slug>.jpg`. Keep each MP4 under about 30 MB.
-- To add a film: drop its MP4 and poster in `docs/films/media/`, add an entry to `films/films.json`, run the script.
+- `films/films.json` lists the videos. **The first entry is the primary video**: it leads the landing page (`docs/films/index.html`) and the main page's video section (`<!--FILM-->` in `site/index.html`). Any other entry gets its own page and a card under the primary one.
+- `node tools/build_films.cjs` builds the landing page, the other video pages, `.vtt` captions (when `caps` is not empty), redirects for retired pages (`RETIRED`) and `docs/sitemap.xml`. Run `build_site.cjs` too, because the nav and main page also show the primary video. The shared player is `tools/films.cjs`, `films/player.css` and `films/player.js`.
+- Media is committed by hand in `docs/films/media/` as `<slug>.mp4` and `<slug>.jpg`. Keep each MP4 under about 30 MB.
+- A 16:9 version is picked up on its own: add `<slug>-wide.mp4` and `<slug>-wide.jpg`, then rebuild. Screens 900px and up then play the wide one, and phones keep the vertical one.
+- `chapters` (`[seconds, colour, name, note]`) makes the "Jump to a part" list.
 
 - The game page checks `play/version.json` (uncached) on load. If a browser served a stale copy, it reloads itself as `play/?v=<build>`, so testers always get the newest build.
 - **Always run both build steps before committing.** `docs/` and `flagella.html` are committed build output.

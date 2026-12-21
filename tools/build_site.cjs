@@ -6,12 +6,13 @@ const root = path.join(__dirname, '..'), out = path.join(root, 'docs');
 for (const d of ['js', 'play']) { fs.rmSync(path.join(out, d), { recursive: true, force: true }); fs.mkdirSync(path.join(out, d), { recursive: true }); }
 const { fill, SITE } = require('./nav.cjs');
 const seo = require('./seo.cjs');
+const { teaser } = require('./films.cjs');
 // the main page's chapter links, shown as a second row of the site nav
-const SECTIONS = [['#intro', 'Start here'], ['#history', 'History'], ['#explore', 'Explore'], ['#read', 'Swimming'], ['#power', 'Power'], ['#switching', 'Switch'], ['#films', 'Videos'], ['#build', 'Assembly'], ['#cast', 'The cast'], ['#numbers', 'Numbers'], ['#faq', 'FAQ']];
+const SECTIONS = [['#intro', 'Start here'], ['#history', 'History'], ['#explore', 'Explore'], ['#read', 'Swimming'], ['#power', 'Power'], ['#switching', 'Switch'], ['#films', 'Video'], ['#build', 'Assembly'], ['#cast', 'The cast'], ['#numbers', 'Numbers'], ['#faq', 'FAQ']];
 const PAGES = { 'index.html': ['./', 'motor', { sections: SECTIONS }], '404.html': ['/flagella-motor/', ''] };
 for (const f of fs.readdirSync(path.join(root, 'site'))) {
   const src = path.join(root, 'site', f), dst = path.join(out, f);
-  if (PAGES[f]) fs.writeFileSync(dst, fill(fs.readFileSync(src, 'utf8'), ...PAGES[f]).replace('<!--SEO-->', seo.head()).replace('<!--FAQ-->', seo.faq()));
+  if (PAGES[f]) fs.writeFileSync(dst, fill(fs.readFileSync(src, 'utf8'), ...PAGES[f]).replace('<!--SEO-->', seo.head()).replace('<!--FAQ-->', seo.faq()).replace('<!--FILM-->', teaser()));
   else fs.copyFileSync(src, dst);
 }
 // Music: the score lab (musiclab/index.html) at music/, playing the live score from js/score.js.
