@@ -14,9 +14,9 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0b0b0f">
 <link rel="icon" href="../icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Newsreader:opsz,wght@6..72,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../nav.css?v=20261218">
+<link rel="preload" href="../fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../nav.css?v=20261222">
 <style>
 :root{color-scheme:dark;--bg:#07090b;--panel:#0e1317;--ink:#d8f6f8;--dim:#7d9396;--cy:#7fe8f0;--pk:#ff4fa8;--li:#c8f04a}
 *{box-sizing:border-box;min-width:0}
@@ -61,7 +61,8 @@ ul{padding-left:1.2em;max-width:75ch;color:#b9d3d6}li{margin:4px 0}
 <a class="snav-brand" href="../"><span class="snav-rotor" aria-hidden="true"></span><span class="snav-name">Flagellans<small>Study and Play</small></span></a>
 <nav class="snav-links" aria-label="Site">
 <a href="../">The motor</a>
-<div class="snav-drop"><a href="../films/">Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel"><ul class="snav-films"><li><a href="../films/"><img src="../films/media/flagellar-motor-tick-tock.jpg" alt="" loading="lazy" width="96" height="60"><span><b>The Flagellar Motor, Switched On</b><small>Motor film · 0:27</small></span></a></li></ul></div></div>
+<a href="../study/">Study</a>
+<div class="snav-drop"><a href="../films/">Videos<span class="snav-caret" aria-hidden="true"></span></a><div class="snav-panel"><ul class="snav-films"><li><a href="../films/"><img src="../films/media/flagellar-motor-tick-tock-thumb.webp" alt="" loading="lazy" width="96" height="60"><span><b>The Flagellar Motor, Switched On</b><small>Motor film · 0:27</small></span></a></li></ul></div></div>
 <a href="../music/" aria-current="page">Music</a>
 <a href="#open-source">Open source</a>
 <a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">GitHub</a>
@@ -70,8 +71,9 @@ ul{padding-left:1.2em;max-width:75ch;color:#b9d3d6}li{margin:4px 0}
 <details class="snav-menu"><summary aria-label="Menu"><span></span><span></span><span></span></summary>
 <nav class="snav-sheet" aria-label="Site menu">
 <a href="../">The motor</a>
+<a href="../study/">Study guides</a>
 <a href="../films/">Videos</a>
-<ul class="snav-films"><li><a href="../films/"><img src="../films/media/flagellar-motor-tick-tock.jpg" alt="" loading="lazy" width="96" height="60"><span><b>The Flagellar Motor, Switched On</b><small>Motor film · 0:27</small></span></a></li></ul>
+<ul class="snav-films"><li><a href="../films/"><img src="../films/media/flagellar-motor-tick-tock-thumb.webp" alt="" loading="lazy" width="96" height="60"><span><b>The Flagellar Motor, Switched On</b><small>Motor film · 0:27</small></span></a></li></ul>
 <a href="../music/" aria-current="page">Music · score lab</a>
 <a href="../play/">Play the game</a>
 <a href="#open-source">Open source</a>
@@ -137,7 +139,7 @@ ul{padding-left:1.2em;max-width:75ch;color:#b9d3d6}li{margin:4px 0}
 <div class="sfoot-os"><b>Open source</b>
 <p>Everything on this site is open source, free and available for anyone to use: the game, the code, the videos, the music and the illustrations. If you use it commercially, please credit <b>FLAGELLANS: Study and Play</b> and link back to <a href="https://sosejjdawgg.github.io/flagella-motor/">sosejjdawgg.github.io/flagella-motor</a>.</p>
 <p><a href="https://github.com/sosejjdawgg/flagella-motor" rel="noopener">Source on GitHub →</a></p></div>
-<nav class="sfoot-links" aria-label="Footer"><a href="../">The motor</a><a href="../films/">Videos</a><a href="../music/">Music</a><a href="../play/">Play</a><a href="../vape-kayak/">Vape Kayak (archive)</a></nav>
+<nav class="sfoot-links" aria-label="Footer"><a href="../">The motor</a><a href="../study/">Study guides</a><a href="../films/">Videos</a><a href="../music/">Music</a><a href="../play/">Play</a><a href="../vape-kayak/">Vape Kayak (archive)</a></nav>
 <p class="sfoot-small">FLAGELLANS: Study and Play · the #1 website for interactive flagellar study · free and educational</p>
 </footer>
 

@@ -100,6 +100,7 @@ https://sosejjdawgg.github.io/flagella-motor/.
 | `index.html` | Runs the modules directly, for development |
 | `flagella.html` | The built game: one file, no dependencies, works offline |
 | `site/` | The website's hand-written pages |
+| `study/` | The study guides, their diagrams and the flashcards (published at `/study/`) |
 | `tools/` | `bundle.cjs` builds `flagella.html`; `build_site.cjs` builds the website into `docs/` |
 | `music/`, `icon.png`, `media/` | Game assets, and the images in this README |
 | `docs/` | What GitHub Pages serves (from the `website` branch): the site at `/`, the game at `/play/` |

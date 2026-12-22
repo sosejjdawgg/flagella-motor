@@ -6,12 +6,13 @@
 <!--SEO-->
 <meta name="theme-color" content="#0b0b0f">
 <link rel="icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=20261221">
+<!--FONTS-->
+<link rel="stylesheet" href="site.css?v=20261222">
 <link rel="stylesheet" href="films/player.css?v=20261221">
-<link rel="stylesheet" href="nav.css?v=20261218">
+<link rel="stylesheet" href="nav.css?v=20261222">
+<link rel="modulepreload" href="js/mol.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="glmol.js">
 </head>
 <body>
 
@@ -20,7 +21,7 @@
 <header class="top" id="top">
   <div class="intro">
     <p class="eyebrow">FLAGELLANS: Study and Play</p>
-    <h1>The flagellar motor</h1>
+    <h1>The bacterial flagellar motor</h1>
     <p class="lede">A rotary engine 45 nanometres across, built from about two dozen kinds of protein. It runs on protons, turns a hundred times a second, and reverses in a few thousandths of one. This one is live: take it apart.</p>
     <p class="hero-actions"><a class="pill gold" href="#intro">Start here</a><a class="pill" href="#explore">Take it apart in 3D</a><a class="pill" href="play/">Play the game</a></p>
   </div>
@@ -32,7 +33,7 @@
 <section class="prose intro-read" id="intro">
   <p class="chap mono">Start here</p>
   <h2>What is a flagellar motor?</h2>
-  <p class="drop">Many bacteria swim. They do it with long, thin, corkscrew-shaped tails called <b>flagella</b> (one is a <i>flagellum</i>, Latin for "little whip"). A flagellum doesn't wave like a fish's tail. It <b>spins</b>, like a ship's propeller, and at its base, set into the skin of the cell, is the thing that spins it: the <b>flagellar motor</b>.</p>
+  <p class="drop">Many bacteria swim. They do it with long, thin, corkscrew-shaped tails called <a href="study/flagella-structure-and-function/"><b>flagella</b></a> (one is a <i>flagellum</i>, Latin for "little whip"). A flagellum doesn't wave like a fish's tail. It <b>spins</b>, like a ship's propeller, and at its base, set into the skin of the cell, is the thing that spins it: the <b>flagellar motor</b>.</p>
   <p>It is a real rotary engine, with a part that turns (the rotor), parts that stay still and push (the stators), a drive shaft, bearings and a gearbox that can throw it into reverse. It is about 45 nanometres across, so you could line up two thousand of them across the width of a human hair. It runs on electricity of a sort: a stream of protons flowing into the cell.</p>
   <p class="inshort"><b>The simple version</b> Bacteria swim by spinning tiny propellers. Each one is driven by a motor made of protein, powered by a flow of charged particles.</p>
 </section>
@@ -58,7 +59,7 @@
 <section class="lab-wrap" id="explore-wrap">
   <div class="prose lab-head">
     <p class="chap mono">Hands on</p>
-    <h2>Take it apart</h2>
+    <h2>Take the 3D model apart</h2>
     <p>Here is the whole motor, sitting in the cell's skin. Turn it, cut into it and pick out the parts. The guided views below show you where to look.</p>
   </div>
   <section class="lab" id="explore" aria-label="Interactive motor">
@@ -128,13 +129,15 @@
   </section>
 </section>
 
+<!--STUDY-->
+
 <section class="prose" id="read">
   <p class="chap mono">Chapter 1</p>
     <h2>How bacteria swim</h2>
   <p class="drop">An <i>Escherichia coli</i> cell is two micrometres long. To swim, it turns four to six long helical filaments, each driven at its base by a motor set into the cell envelope. When the motors run counter-clockwise (seen from outside the cell) the filaments slide into a single bundle and push the cell forward. When one or more motors reverse, the bundle flies apart and the cell tumbles, then sets off in a new direction.</p>
     <p class="inshort"><b>The simple version</b> A bacterium swims by spinning corkscrew tails. When a motor reverses, the cell tumbles and picks a new direction.</p>
     <details class="more"><summary>Read more</summary>
-    <p>That simple routine of runs and tumbles is how bacteria steer towards food. Underneath it is one of the most complete machines in biology: a rotor, a set of stators, a drive shaft, bushings, a universal joint, a propeller, a gearbox that switches direction, and a protein-export system that builds the whole thing from the inside out.</p>
+    <p>That simple routine of <a href="study/run-and-tumble-chemotaxis/">runs and tumbles</a> is how bacteria steer towards food. Underneath it is one of the most complete machines in biology: a rotor, a set of stators, a drive shaft, bushings, a universal joint, a propeller, a gearbox that switches direction, and a protein-export system that builds the whole thing from the inside out.</p>
     </details>
 </section>
 
@@ -142,7 +145,7 @@
 
 <section class="prose" id="power">
   <p class="chap mono">Chapter 2</p>
-    <h2>An engine that runs on a gradient</h2>
+    <h2>What powers it: an engine that runs on a gradient</h2>
   <p>The cell keeps more protons outside its inner membrane than inside. Each stator is a gated channel for that flow. In <i>Streptococcus</i>, roughly <b>1,200 protons</b> were counted through the motor for every turn of the rotor. Some marine bacteria, such as <i>Vibrio</i>, run on sodium ions instead, and their motors reach <b>1,700 turns per second</b>, the fastest rotation measured in any molecular motor.</p>
     <p class="inshort"><b>The simple version</b> The motor runs on a flow of protons into the cell, like a water wheel on a stream.</p>
     <details class="more"><summary>Read more</summary>
@@ -157,7 +160,7 @@
   </figure>
   <div class="prose side">
     <p class="chap mono">Chapter 3</p>
-    <h2>A wheel on an axle</h2>
+    <h2>The stator: a wheel on an axle</h2>
     <p>For decades the stator was a box on diagrams. In 2020, cryo-electron microscopy structures from two groups showed what it is: a ring of five MotA proteins wrapped around two MotB. Protons passing through the interface ratchet the MotA ring around the MotB axle, a small motor in its own right.</p>
     <p class="inshort"><b>The simple version</b> Each stator is a tiny wheel that protons push round. Its teeth turn the big wheel of the motor, like gears in a clock.</p>
     <details class="more"><summary>Read more</summary>
@@ -176,7 +179,7 @@
   </figure>
   <div class="prose side">
     <p class="chap mono">Chapter 4</p>
-    <h2>The switch</h2>
+    <h2>The switch: how it changes direction</h2>
     <p>Direction is set by a small signalling protein, CheY. When the cell's sensors find things are getting worse, they phosphorylate it, and CheY-P binds to FliM and FliN on the C ring. The response is very steep. A small change in CheY-P makes the motor flip almost all the way, a cooperative, all-or-nothing switch.</p>
     <p class="inshort"><b>The simple version</b> To go backwards, the motor doesn't reverse its engines. The big wheel changes shape so the gears meet it from the other side, and it spins the other way.</p>
     <details class="more"><summary>Read more</summary>
@@ -200,7 +203,7 @@
   </figure>
   <div class="prose side">
     <p class="chap mono">Chapter 5</p>
-    <h2>It builds itself</h2>
+    <h2>Assembly: it builds itself</h2>
     <p>About fifty genes are involved, and assembly runs strictly from the inside out. The export gate at the base is a conveyor: new parts are pushed up the hollow core of what is already built and put in place at the far end.</p>
     <p class="inshort"><b>The simple version</b> Each new part travels up the hollow core of what is already built, and is added at the tip.</p>
     <details class="more"><summary>The seven steps</summary>
@@ -224,7 +227,7 @@
   </figure>
   <div class="prose side">
     <p class="chap mono">Chapter 6</p>
-    <h2>A cousin</h2>
+    <h2>A cousin: ATP synthase</h2>
     <p>The cell has another proton-driven rotary motor: ATP synthase. Protons turn a ring of c subunits in the membrane, which turns the gamma stalk inside a head of three α and three β subunits. Each third of a turn squeezes one β site and releases one ATP.</p>
     <p class="inshort"><b>The simple version</b> ATP synthase is another rotary motor that runs on protons, and a distant relative.</p>
     <details class="more"><summary>Read more</summary>
@@ -319,7 +322,7 @@
 <!--SITEFOOT-->
 
 <canvas id="game" hidden width="1" height="1"></canvas>
-<script type="module" src="site.js?v=2"></script>
+<script type="module" src="site.js?v=3"></script>
 <script type="module" src="cast.js"></script>
 </body>
 </html>

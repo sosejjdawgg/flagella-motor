@@ -2,8 +2,10 @@
  {
   "slug": "flagellar-motor-tick-tock",
   "title": "The Flagellar Motor, Switched On",
-  "headline": "Watch it switch on",
-  "seo": "A bacterial flagellar motor starts up in the dark, one part at a time, to the tick of a clock. 27 seconds, rendered in 3D from the same model you can take apart on this site.",
+  "headline": "Watch the flagellar motor switch on",
+  "pageTitle": "Flagellar Motor Animation: Watch It Start in 3D",
+  "alt": "A bacterial flagellar motor lit up in the dark, rendered in 3D",
+  "seo": "A 27-second 3D animation of the bacterial flagellar motor starting up, one part at a time: C ring, stators, rod, hook and filament. Free to watch and download.",
   "date": "2026-12-21",
   "dur": 27.0,
   "w": 1080,
