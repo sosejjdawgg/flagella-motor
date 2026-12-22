@@ -5,8 +5,8 @@ const { SITE, SITE_NAME, TAGLINE, REPO } = require('./nav.cjs');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
-const TITLE = 'FLAGELLANS: Study and Play · Bacterial flagellar motor in 3D';
-const DESC = 'The #1 website for interactive flagellar study: take the bacterial flagellar motor apart in live 3D (rotor, stators, switch, assembly), then play the free game.';
+const TITLE = 'Bacterial Flagellar Motor: Interactive 3D Model | FLAGELLANS';
+const DESC = 'See how the bacterial flagellar motor works: take it apart in live 3D, from rotor and stators to hook and filament. Free guides, diagrams and flashcards.';
 const IMG = `${SITE}og.png`;
 const KEYWORDS = ['bacterial flagellar motor', 'flagellar motor', 'bacterial flagellum', 'flagella', 'flagellum structure', 'interactive 3D model',
   'MotA MotB stator', 'C ring', 'CheY switch', 'flagellar assembly', 'molecular machine', 'E. coli swimming', 'microbiology', 'biology game'];

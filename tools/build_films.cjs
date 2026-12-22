@@ -1,16 +1,16 @@
 // Builds the Videos section into docs/films/ from films/films.json: the landing page, led by the primary video (the
 // first entry), a page for each other video, WebVTT captions where there is speech, and redirects from retired video
-// pages. Also writes docs/sitemap.xml. See tools/films.cjs for how videos and posters are named.
+// pages. Also refreshes docs/sitemap.xml (tools/sitemap.cjs). See tools/films.cjs for how videos and posters are named.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(root, 'docs', 'films');
-const { navHtml, footHtml } = require('./nav.cjs');
+const { navHtml, footHtml, fontLinks } = require('./nav.cjs');
+const { writeSitemap } = require('./sitemap.cjs');
 const SITE = 'https://sosejjdawgg.github.io/flagella-motor/';
 const { films, primary, pagePath, hasWide, player, esc, clock } = require('./films.cjs');
 const vtt = (t) => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = (t % 60).toFixed(3).padStart(6, '0'); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${s}`; };
 const iso = (t) => `PT${Math.floor(t / 60) ? Math.floor(t / 60) + 'M' : ''}${Math.round(t % 60)}S`;
 // video pages that used to exist: their addresses now lead to the Videos page
 const RETIRED = ['flagellans-reel-00', 'flagella-trailer'];
-const LASTMOD = new Date().toISOString().slice(0, 10); // sitemap: the day of this build
 const head = (title, desc, url, img, extra = '', R = '../../') => `<!doctype html>
 <html lang="en">
 <head>
@@ -30,11 +30,10 @@ const head = (title, desc, url, img, extra = '', R = '../../') => `<!doctype htm
 <meta name="twitter:image" content="${img}">
 <meta name="theme-color" content="#0b0b0f">
 ${extra}<link rel="icon" href="${R}icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+${fontLinks(R)}
 <link rel="stylesheet" href="${R}films/films.css?v=20261221">
 <link rel="stylesheet" href="${R}films/player.css?v=20261221">
-<link rel="stylesheet" href="${R}nav.css?v=20261218">
+<link rel="stylesheet" href="${R}nav.css?v=20261222">
 </head>
 <body>
 ${navHtml(R, 'videos')}`;
@@ -46,7 +45,7 @@ const mediaUrl = (f, ext) => `${SITE}films/media/${f.slug}${ext}`;
 // share tags and VideoObject structured data for a video's page
 function videoMeta(f) {
   const wide = hasWide(f), cut = wide ? '-wide' : '', mp4 = mediaUrl(f, `${cut}.mp4`), [w, h] = wide ? [1920, 1080] : [f.w, f.h];
-  const ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: f.title, description: f.seo, thumbnailUrl: [mediaUrl(f, `${cut}.jpg`)], uploadDate: f.date, duration: iso(f.dur),
+  const ld = { '@context': 'https://schema.org', '@type': 'VideoObject', name: f.title, description: f.seo, thumbnailUrl: [mediaUrl(f, `${cut}.jpg`)], uploadDate: `${f.date}T00:00:00Z`, duration: iso(f.dur),
     contentUrl: mp4, inLanguage: 'en', isFamilyFriendly: true, keywords: f.keywords.join(', '), width: w, height: h,
     isPartOf: { '@type': 'CreativeWorkSeries', name: f.series }, publisher: { '@type': 'Organization', name: 'FLAGELLANS: Study and Play', url: SITE } };
   if (f.caps.length) ld.transcript = f.caps.map(([, , t]) => t).join(' ');
@@ -79,9 +78,9 @@ ${foot('../../')}<script>{const v=document.getElementById('v');document.querySel
 // the landing page: the primary video, its parts as jump links, then any other videos
 {
   const f = primary, more = films.slice(1).map((g) => card(g, '../')).join('');
-  fs.writeFileSync(path.join(out, 'index.html'), head(`${f.title}: video | FLAGELLANS: Study and Play`, f.seo, `${SITE}films/`, mediaUrl(f, hasWide(f) ? '-wide.jpg' : '.jpg'), videoMeta(f), '../') + `<main class="landing${hasWide(f) ? ' has-wide' : ''}">
+  fs.writeFileSync(path.join(out, 'index.html'), head(`${f.pageTitle || `${f.title}: video`} | FLAGELLANS`, f.seo, `${SITE}films/`, mediaUrl(f, hasWide(f) ? '-wide.jpg' : '.jpg'), videoMeta(f), '../') + `<main class="landing${hasWide(f) ? ' has-wide' : ''}">
 <div class="feature">
-${player(f, '../')}
+${player(f, '../', true)}
 <div class="copy"><div class="story"><p class="mono gold">${esc(f.series)} · ${clock(f.dur)}</p>
 <h1>${esc(f.headline)}</h1>
 ${f.body.map((p) => `<p class="lede">${esc(p)}</p>`).join('\n')}
@@ -101,17 +100,10 @@ ${foot('../')}<script src="player.js?v=20261221" defer></script>
 for (const slug of RETIRED) {
   fs.mkdirSync(path.join(out, slug), { recursive: true });
   fs.writeFileSync(path.join(out, slug, 'index.html'), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Moved to Videos | FLAGELLANS: Study and Play</title><meta name="robots" content="noindex">
+<html lang="en"><head><meta charset="utf-8"><title>Moved to Videos | FLAGELLANS: Study and Play</title>
 <link rel="canonical" href="${SITE}films/"><meta http-equiv="refresh" content="0; url=../"></head>
 <body><p>This video has been retired. <a href="../">Go to the Videos page</a>.</p></body></html>
 `);
 }
-// sitemap and robots
-const urls = [SITE, `${SITE}play/`, `${SITE}films/`, `${SITE}music/`, ...films.slice(1).map((f) => SITE + pagePath(f))];
-const vids = Object.fromEntries(films.map((f) => [SITE + pagePath(f), f]));
-fs.writeFileSync(path.join(root, 'docs', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-${urls.map((u) => { const f = vids[u]; return `<url><loc>${u}</loc><lastmod>${LASTMOD}</lastmod>${f ? `<video:video><video:thumbnail_loc>${mediaUrl(f, hasWide(f) ? '-wide.jpg' : '.jpg')}</video:thumbnail_loc><video:title>${esc(f.title)}</video:title><video:description>${esc(f.seo)}</video:description><video:content_loc>${mediaUrl(f, hasWide(f) ? '-wide.mp4' : '.mp4')}</video:content_loc><video:duration>${Math.round(f.dur)}</video:duration><video:family_friendly>yes</video:family_friendly></video:video>` : ''}</url>`; }).join('\n')}
-</urlset>
-`);
+writeSitemap();
 console.log('films:', films.map((f) => f.slug).join(' '));

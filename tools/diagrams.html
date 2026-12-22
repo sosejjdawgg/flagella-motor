@@ -1,0 +1,139 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../site/fonts/fonts.css">
+<style>
+:root{--bg:#0b0b0f;--ink:#e9e4d8;--muted:#aba598;--gold:#f5b70a;--line:#33333e}
+body{margin:0;background:#000}
+.d{position:relative;background:radial-gradient(ellipse 70% 60% at 50% 45%,#191922,#0b0b0f 75%);color:var(--ink);overflow:hidden;font-family:Newsreader,serif}
+.d svg{position:absolute;inset:0;width:100%;height:100%}
+.d canvas{position:absolute}
+text{fill:var(--ink);font-family:Newsreader,serif}
+.t{font-size:52px;font-weight:400;letter-spacing:-.5px}
+.n{font-size:34px;font-weight:500}.s{font-size:25px;fill:var(--muted)}.i{font-style:italic}
+.m{font-family:'IBM Plex Mono',monospace;font-size:19px;letter-spacing:1.4px;fill:var(--muted)}
+.g{fill:var(--gold)}
+/* share cards */
+.og{width:1200px;height:630px}
+.og .copy{position:absolute;left:64px;top:0;bottom:0;width:500px;display:flex;flex-direction:column;justify-content:center}
+.og b{font:400 66px/1.04 Newsreader;letter-spacing:-1.2px}.og small{font:500 19px 'IBM Plex Mono';letter-spacing:3px;color:var(--gold);margin-bottom:26px}
+.og span{font:400 27px/1.35 Newsreader;color:var(--muted);margin-top:24px}
+.og .pic{position:absolute;right:0;top:0;width:590px;height:630px;background-size:cover}
+</style><body><script type="module">
+import { flagellarMotor } from '../site/js/mol.js';
+import { GLView, packModel } from '../site/glmol.js';
+const GOLD = '#f5b70a', MARK = 'sosejjdawgg.github.io/flagella-motor';
+const T = (x, y, s, c = 's', a = 'start') => `<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const frame = (id, w, h, title, svg) => {
+  const d = document.createElement('div'); d.className = 'd'; d.id = id; d.style.cssText = `width:${w}px;height:${h}px`;
+  d.innerHTML = `<svg viewBox="0 0 ${w} ${h}">${T(60, 88, title, 't')}${svg}${T(w - 50, h - 34, MARK, 'm', 'end')}</svg>`;
+  document.body.appendChild(d); return d;
+};
+
+// ---- 1. the flagellum, from the site's own 3D model, with labels placed from the model's anchors ---------------------
+function motor() {
+  const W = 1600, H = 1200, d = frame('flagellar-motor-diagram', W, H, 'The bacterial flagellum', '');
+  const X = 350, CW = 900, c = document.createElement('canvas'); c.style.cssText = `left:${X}px;top:0;width:${CW}px;height:${H}px`; d.insertBefore(c, d.firstChild);
+  const m = flagellarMotor({ filament: 90, R: 46 }), v = GLView.create(c); v.fit(2);
+  const data = packModel(m), me = v.mesh(m.n); me.set(data, m.n);
+  v.draw([me], { target: [0, 28, 0], yaw: 0.55, pitch: 0.16, dist: 285, fov: 0.5, depth: 420 }, { angle: 0.3, sAngle: 0.3, cutEnv: 0, cutRing: 0 }, { pixel: false, ao: 2.6 });
+  const P = (a) => { const p = v.project(...a); return [X + p[0], p[1]]; }, A = m.anchors, [ex, ez] = v.last.toCam;
+  const side = (r, y) => [ez * r, y, -ex * r];                     // a point r nm to the right of the axis on screen (negative: left)
+  // [name, note, model point, side of the picture, label y]
+  const L = [
+    ['Filament', 'the propeller (flagellin)', [9, 84, 0], 1, 250], ['Hook', 'flexible joint (FlgE)', A.HOOK, 1, 420],
+    ['L ring', 'outer membrane bushing', side(9.5, 25), 1, 540], ['P ring', 'cell wall bushing', side(9, 14.6), 1, 645],
+    ['Rod', 'the drive shaft', [0, 8.5, 0], 1, 750], ['Stators', 'the engines (MotA, MotB)', side(24, -1), 1, 855],
+    ['Export gate', 'sends parts up the core', [0, -8, 0], 1, 960], ['ATPase', 'loads the gate (FliI)', [0, -21, 0], 1, 1065],
+    ['Outer membrane', 'with its sugar fringe', side(-41, 25), -1, 540], ['Cell wall', 'peptidoglycan', side(-41, 14.2), -1, 645],
+    ['Inner membrane', '', side(-41, 0), -1, 750], ['MS ring', 'mounting plate (FliF)', side(-13, -0.5), -1, 855],
+    ['C ring', 'rotor and switch', side(-20, -17), -1, 960],
+  ];
+  let s = '';
+  for (const [n, note, a, sd, y] of L) {
+    const [px, py] = P(a), x = sd > 0 ? 1225 : 375, an = sd > 0 ? 'start' : 'end', lx = x - sd * 14, path = `M${px} ${py}L${lx - sd * 50} ${y - 10}H${lx}`;
+    s += `<path d="${path}" fill="none" stroke="#0b0b0f" stroke-width="7"/><path d="${path}" fill="none" stroke="${GOLD}" stroke-width="2.5"/><circle cx="${px}" cy="${py}" r="7" fill="${GOLD}" stroke="#0b0b0f" stroke-width="3"/>${T(x, y, n, 'n', an)}${T(x, y + 31, note, 's', an)}`;
+  }
+  d.querySelector('svg').insertAdjacentHTML('beforeend', s);
+}
+
+// ---- 2. arrangements ------------------------------------------------------------------------------------------------
+const tail = (x, y, ang, len, ph = 0, amp = 15) => {
+  let p = `M${x} ${y}`; const c = Math.cos(ang), s = Math.sin(ang);
+  for (let t = 3; t <= len; t += 3) { const o = Math.sin(t / 60 * 2 * Math.PI + ph) * amp * Math.min(1, t / 45) - Math.sin(ph) * amp * 0; p += `L${(x + c * t - s * o).toFixed(1)} ${(y + s * t + c * o).toFixed(1)}`; }
+  return `<path d="${p}" fill="none" stroke="${GOLD}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+};
+const cell = (cx, cy, w = 170, h = 82) => `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#2a4a63" stroke="#86b4d6" stroke-width="5"/><path d="M${cx - 45} ${cy}q15 -22 30 0t30 0t30 0" fill="none" stroke="#86b4d6" stroke-width="4" opacity=".55"/>`;
+function types() {
+  const items = [
+    ['Monotrichous', 'one flagellum', 'Vibrio cholerae', (x, y) => tail(x + 60, y, 0, 145) + cell(x - 25, y)],
+    ['Lophotrichous', 'a tuft at one end', 'Helicobacter pylori', (x, y) => [-0.42, -0.14, 0.14, 0.42].map((a, i) => tail(x + 52, y + (i - 1.5) * 13, a, 165, i)).join('') + cell(x - 25, y)],
+    ['Amphitrichous', 'at both ends', 'Campylobacter jejuni', (x, y) => tail(x + 75, y, 0, 125) + tail(x - 75, y, Math.PI, 125) + cell(x, y)],
+    ['Peritrichous', 'all over the cell', 'Escherichia coli', (x, y) => [[80, 0, 0], [58, -30, -0.8], [5, -38, -1.4], [-50, -32, -2.2], [-80, 0, 3.14], [-55, 32, 2.3], [0, 38, 1.7], [55, 32, 0.8]].map(([a, b, g], i) => tail(x + a, y + b, g, i % 4 ? 88 : 120, i * 1.3, 11)).join('') + cell(x, y)],
+    ['Periplasmic', 'inside, under the outer membrane', 'Leptospira, Borrelia', (x, y) => {
+      const w = (t, k = 0) => `${x - 200 + t} ${y + Math.sin(t / 100 * 2 * Math.PI + k) * 30}`, path = (k = 0, a = 0, b = 400) => { let p = `M${w(a, k)}`; for (let t = a; t <= b; t += 4) p += `L${w(t, k)}`; return p; };
+      return `<path d="${path()}" fill="none" stroke="#86b4d6" stroke-width="54" stroke-linecap="round"/><path d="${path()}" fill="none" stroke="#2a4a63" stroke-width="44" stroke-linecap="round"/><path d="${path(0.42, 8, 230)}" fill="none" stroke="${GOLD}" stroke-width="5" stroke-linecap="round"/><path d="${path(-0.42, 170, 392)}" fill="none" stroke="${GOLD}" stroke-width="5" stroke-linecap="round"/>`; }],
+    ['Atrichous', 'no flagella', 'Klebsiella pneumoniae', (x, y) => cell(x, y)],
+  ];
+  let s = '';
+  items.forEach(([n, note, ex, draw], i) => {
+    const x = 60 + (i % 3) * 500, y = 135 + Math.floor(i / 3) * 430;
+    s += `<rect x="${x}" y="${y}" width="480" height="405" rx="22" fill="#121219" stroke="#262630" stroke-width="2"/>${draw(x + 240, y + 135)}${T(x + 240, y + 300, n, 'n', 'middle')}${T(x + 240, y + 335, note, 's', 'middle')}${T(x + 240, y + 371, ex, 's i g', 'middle')}`;
+  });
+  frame('types-of-flagella', 1600, 1060, 'Types of flagella arrangement', s);
+}
+
+// ---- 3. cross-sections ----------------------------------------------------------------------------------------------
+function cross() {
+  const cx = 480, cy = 510, R = 215; let s = '';                                      // 250 nm across the membrane = 2 * 290 px
+  s += `<circle cx="${cx}" cy="${cy}" r="290" fill="#15232d" stroke="#86b4d6" stroke-width="10"/><circle cx="${cx}" cy="${cy}" r="276" fill="none" stroke="#86b4d6" stroke-width="3" opacity=".6"/>`;
+  const at = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * 2 * Math.PI - Math.PI / 2, da = 0.135, [ax, ay] = at(a - da / 2 - 0.03, R - 4), [bx, by] = at(a + da / 2 + 0.05, R + 6), [ix, iy] = at(a, 80), [ox, oy] = at(a, R - 34);
+    s += `<path d="M${ox} ${oy}L${ix} ${iy}" stroke="#6fc052" stroke-width="6"/><circle cx="${ix}" cy="${iy}" r="9" fill="#6fc052"/>`;
+    // dynein: two arms from the A tubule towards the next pair
+    for (const r of [R - 20, R + 16]) { const [p, q] = at(a - 0.2, r), [e, f] = at(a - 0.36, r - 2); s += `<path d="M${p} ${q}L${e} ${f}" stroke="#ff5cb2" stroke-width="11" stroke-linecap="round"/>`; }
+    s += `<circle cx="${bx}" cy="${by}" r="25" fill="#0b0b0f" stroke="#c98f3a" stroke-width="12"/><circle cx="${ax}" cy="${ay}" r="27" fill="#0b0b0f" stroke="#ffa436" stroke-width="13"/>`;
+  }
+  s += [-34, 34].map((x) => `<circle cx="${cx + x}" cy="${cy}" r="26" fill="#0b0b0f" stroke="#ffa436" stroke-width="13"/>`).join('');
+  s += `<circle cx="800" cy="765" r="23" fill="${GOLD}"/>` + T(835, 762, 'bacterial filament', 's') + T(835, 792, 'at the same scale', 's');
+  // the bacterial filament, enlarged: 11 protofilaments round a channel
+  const bx = 1190, by = 440;
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 2 * Math.PI; s += `<ellipse cx="${bx + Math.cos(a) * 120}" cy="${by + Math.sin(a) * 120}" rx="54" ry="29" transform="rotate(${a * 180 / Math.PI} ${bx + Math.cos(a) * 120} ${by + Math.sin(a) * 120})" fill="#c98a06" stroke="#ffd34a" stroke-width="4"/>`; }
+  s += `<circle cx="${bx}" cy="${by}" r="30" fill="#0b0b0f" stroke="#7a5404" stroke-width="3"/>`;
+  s += T(cx, 170, 'Cilium or eukaryotic flagellum', 'n', 'middle') + T(bx, 170, 'Bacterial flagellum', 'n', 'middle') + T(bx, 205, '(enlarged)', 's', 'middle');
+  s += T(bx, 670, 'about 20 nm across: a hollow tube', 's', 'middle') + T(bx, 702, 'of flagellin that spins', 's', 'middle');
+  const key = [['#ffa436', 'Microtubules: nine pairs and a central pair'], ['#ff5cb2', 'Dynein arms, the motors'], ['#6fc052', 'Radial spokes'], ['#86b4d6', 'Cell membrane']];
+  key.forEach(([c, t], i) => { const x = i % 2 ? 640 : 60, y = 898 + (i >> 1) * 42; s += `<circle cx="${x + 10}" cy="${y - 8}" r="10" fill="${c}"/>` + T(x + 34, y, t); });
+  s += T(cx, 838, 'about 250 nm across: it bends', 's', 'middle');
+  frame('cilia-vs-flagella', 1600, 1000, 'Cilia vs flagella, cut across', s);
+}
+
+// ---- 4. run and tumble ----------------------------------------------------------------------------------------------
+function chemo() {
+  let s = `<defs><linearGradient id="gr"><stop offset="0" stop-color="#14141b"/><stop offset="1" stop-color="#4a3a0a"/></linearGradient><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e9e4d8"/></marker></defs>
+  <rect x="60" y="130" width="1480" height="400" rx="22" fill="url(#gr)" stroke="#262630" stroke-width="2"/>`;
+  const p = [[170, 330], [290, 240], [250, 400], [520, 310], [450, 210], [560, 430], [860, 350], [800, 450], [1130, 260], [1080, 400], [1370, 330]];
+  for (let i = 1; i < p.length; i++) s += `<path d="M${p[i - 1]}L${p[i]}" stroke="#e9e4d8" stroke-width="5" marker-end="${i === p.length - 1 ? 'url(#ah)' : ''}"/>`;
+  p.slice(1, -1).forEach(([x, y]) => { s += `<circle cx="${x}" cy="${y}" r="13" fill="#ff5cb2" stroke="#0b0b0f" stroke-width="4"/>`; });
+  s += T(90, 500, 'less food', 's') + T(1510, 500, 'more food', 's g', 'end') + T(690, 345, 'run', 's i') + T(575, 468, 'tumble', 's i');
+  const row = (y, head, col, steps) => {
+    s += T(60, y, head, 'n'); steps.forEach(([a, b], i) => {
+      const x = 60 + i * 300; s += `<rect x="${x}" y="${y + 24}" width="270" height="112" rx="16" fill="#121219" stroke="${col}" stroke-width="2.5"/>` + T(x + 135, y + 72, a, 'n', 'middle').replace('class="n"', 'class="n" style="font-size:29px"') + T(x + 135, y + 108, b, 's', 'middle').replace('class="s"', 'class="s" style="font-size:22px"');
+      if (i) s += `<path d="M${x - 27} ${y + 80}H${x - 6}" stroke="#e9e4d8" stroke-width="3" marker-end="url(#ah)"/>`;
+    });
+  };
+  row(592, 'Things are getting better', GOLD, [['Attractant binds', 'to the receptors'], ['CheA switches off', 'less kinase activity'], ['CheY-P falls', 'little reaches the motor'], ['Counter-clockwise', 'flagella stay bundled'], ['Longer run', 'keep going']]);
+  row(796, 'Things are getting worse', '#ff5cb2', [['Attractant leaves', 'the receptors'], ['CheA switches on', 'more kinase activity'], ['CheY-P rises', 'and binds FliM'], ['Clockwise', 'the bundle comes apart'], ['Tumble', 'try a new direction']]);
+  frame('run-and-tumble-chemotaxis', 1600, 1040, 'Run and tumble', s);
+}
+motor(); types(); cross(); chemo();
+window.og = (o) => {                                       // a 1200x630 share card: words on the left, part of a diagram on the right
+  document.getElementById('og')?.remove();
+  const d = document.createElement('div'); d.className = 'd og'; d.id = 'og';
+  d.innerHTML = `<div class="pic"></div><div class="copy"><small>FLAGELLANS</small><b></b><span></span></div>`;
+  d.querySelector('b').textContent = o.title; d.querySelector('span').textContent = o.sub;
+  const pic = d.querySelector('.pic'); pic.style.backgroundImage = `linear-gradient(90deg,#0b0b0f,transparent 22%),url(${o.img})`; pic.style.backgroundSize = `auto, ${o.size}`; pic.style.backgroundPosition = `0 0, ${o.pos}`;
+  document.body.appendChild(d);
+  const im = new Image(); im.src = o.img; return im.decode();
+};
+await document.fonts.ready; await Promise.all(['400 20px Newsreader', '500 20px Newsreader', 'italic 400 20px Newsreader', '400 20px "IBM Plex Mono"', '500 20px "IBM Plex Mono"'].map((f) => document.fonts.load(f)));
+window.ready = true;
+</script>

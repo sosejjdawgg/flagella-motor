@@ -374,3 +374,13 @@ details.fold[open] > summary { border-bottom-color: transparent; }
   .timeline li > div { font-size: 0.98rem; }
   .history, .lab-wrap { margin: 3.5rem auto; }
 }
+
+/* ---- links to the study guides ---- */
+.study-teaser { max-width: 66rem; margin: 5rem auto; padding: 0 0.25rem; text-align: center; }
+.study-teaser h2 { margin-bottom: 0.4rem; }
+.study-teaser > p:not(.chap) { margin: 0 auto 1.6rem; color: #cfc9bc; }
+.study-teaser ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); gap: 0.8rem; text-align: left; }
+.study-teaser a { display: block; height: 100%; padding: 1rem 1.1rem; text-decoration: none; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius); transition: border-color .2s, transform .2s; }
+.study-teaser a:hover { border-color: var(--gold-soft); transform: translateY(-2px); }
+.study-teaser b { display: block; font-weight: 500; font-size: 1.12rem; line-height: 1.3; color: var(--gold); margin-bottom: 0.3rem; }
+.study-teaser span { display: block; font-size: 0.98rem; line-height: 1.45; color: #cfc9bc; }

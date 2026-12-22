@@ -25,6 +25,7 @@ Read this file to pick the project up in a new chat. It holds what you need to k
 ```
 node tools/bundle.cjs       # src/*.js -> flagella.html (one self-contained file)
 node tools/build_site.cjs   # site/ + bundle -> docs/ (root = site, docs/play/ = game); leaves docs/vape-kayak/ alone
+node tools/seo_check.cjs    # titles, structured data, links and sitemap of the built site, must print "problems: none"
 node tools/tour.cjs         # headless Playwright regression: screenshots into tour-out/, must print "errors: none"
 ```
 
@@ -38,7 +39,17 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 
 - The site is **FLAGELLANS: Study and Play**, tagline "The #1 website for interactive flagellar study". `SITE_NAME`/`TAGLINE` live in `tools/nav.cjs`. The game is still called Flagella.
 - `tools/seo.cjs` writes the main page's `<head>` (title, description, canonical, Open Graph/Twitter, JSON-LD WebSite + Organization + LearningResource + FAQPage) into `<!--SEO-->`, and the visible FAQ into `<!--FAQ-->`. FAQ answers must match the page's facts.
-- The game page's SEO tags (VideoGame JSON-LD) are in the root `index.html`. `media/og.png` (1200x630) is the share image; `build_site.cjs` copies it and writes `robots.txt`. The sitemap's lastmod is the build date.
+- The game page's SEO tags (VideoGame JSON-LD) are in the root `index.html`. `media/og.png` (1200x630) is the share image; `build_site.cjs` copies it and writes `robots.txt`.
+- Titles and descriptions lead with what people search for, not the site name. Keep titles unique and under about 65 characters.
+- `tools/sitemap.cjs` writes the sitemap; `lastmod` is the day a page's own sources last changed in git. A `robots.txt` in a sub-folder is ignored by crawlers, so on github.io the sitemap has to be submitted in Google Search Console and Bing Webmaster Tools.
+- Google dropped FAQ rich results in May 2026. The FAQPage data is kept for other search engines. The flashcards use Google's Education Q&A (`Quiz`) markup, which is still supported.
+- Fonts are served from `site/fonts/` (`fontLinks` in `tools/nav.cjs`), not from Google.
+
+### Study guides (`docs/study/`)
+
+- One page per topic students search for: structure and function, types of flagella, cilia vs flagella, run and tumble, flashcards. `study/pages.cjs` holds titles, descriptions, sources and images; `study/<slug>.html` holds the text; `study/flashcards.json` the cards. `build_site.cjs` builds them through `tools/build_study.cjs`.
+- To add a guide: add an entry to `pages.cjs` and its HTML file, and it joins the hub, the main page, the "Keep studying" cards and the sitemap. Aim each guide at a question no other page answers, open with the short answer, and source every claim.
+- `node tools/diagrams.cjs` redraws the diagrams and share cards into `study/img/` (Playwright and ffmpeg). The labelled motor is rendered from the site's own 3D model.
 - Videos: only the tick-tock motor film is on the site. Reel 00 and the game trailer were retired on 2026-12-21; their old addresses redirect to `films/`.
 
 ### Main page layout and the cast
@@ -50,7 +61,7 @@ node tools/tour.cjs         # headless Playwright regression: screenshots into t
 ### Videos (`docs/films/`)
 
 - `films/films.json` lists the videos. **The first entry is the primary video**: it leads the landing page (`docs/films/index.html`) and the main page's video section (`<!--FILM-->` in `site/index.html`). Any other entry gets its own page and a card under the primary one.
-- `node tools/build_films.cjs` builds the landing page, the other video pages, `.vtt` captions (when `caps` is not empty), redirects for retired pages (`RETIRED`) and `docs/sitemap.xml`. Run `build_site.cjs` too, because the nav and main page also show the primary video. The shared player is `tools/films.cjs`, `films/player.css` and `films/player.js`.
+- `node tools/build_films.cjs` builds the landing page, the other video pages, `.vtt` captions (when `caps` is not empty), redirects for retired pages (`RETIRED`) and the sitemap. Run `build_site.cjs` too, because the nav and main page also show the primary video. The shared player is `tools/films.cjs`, `films/player.css` and `films/player.js`.
 - Media is committed by hand in `docs/films/media/` as `<slug>.mp4` and `<slug>.jpg`. Keep each MP4 under about 30 MB.
 - A 16:9 version is picked up on its own: add `<slug>-wide.mp4` and `<slug>-wide.jpg`, then rebuild. Screens 900px and up then play the wide one, and phones keep the vertical one.
 - `chapters` (`[seconds, colour, name, note]`) makes the "Jump to a part" list.

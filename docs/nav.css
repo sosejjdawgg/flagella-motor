@@ -89,7 +89,7 @@
 .sfoot-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; justify-content: center; margin-bottom: 1rem; }
 .sfoot-links a { color: var(--n-muted); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
 .sfoot-links a:hover { color: var(--n-gold); }
-.sfoot-small { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: #6f6b63; margin: 0; }
+.sfoot-small { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: #8d887d; margin: 0; }
 /* site name: Flagellar, with "Study & Play" set small beneath */
 .snav-name { display: inline-flex; flex-direction: column; line-height: 1.05; }
 .snav-name small { font-size: 0.56rem; letter-spacing: 0.32em; color: var(--n-muted); font-weight: 400; margin-top: 0.18rem; }

@@ -1,0 +1,38 @@
+<p class="answer"><b>Chemotaxis</b> is movement towards or away from a chemical. <i>E. coli</i> does it by alternating <b>runs</b> (swimming in a fairly straight line, for about a second) with <b>tumbles</b> (a tenth of a second of turning on the spot). It cannot steer. When things are getting better it tumbles less often, so runs in a good direction last longer.</p>
+
+<!--FIG run-and-tumble-chemotaxis-->
+
+<h2 id="run-tumble">Run and tumble</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col"></th><th scope="col">Run</th><th scope="col">Tumble</th></tr></thead>
+<tbody>
+<tr><th scope="row">Motor direction (seen from outside)</th><td>Counter-clockwise</td><td>Clockwise, in one or more motors</td></tr>
+<tr><th scope="row">Flagella</th><td>Wound into one bundle</td><td>The bundle comes apart</td></tr>
+<tr><th scope="row">Movement</th><td>Forward</td><td>Turns to a new, mostly random direction</td></tr>
+<tr><th scope="row">Typical length</th><td>About 1 second</td><td>About 0.1 second</td></tr>
+<tr><th scope="row">CheY-P level</th><td>Low</td><td>High</td></tr>
+</tbody></table></div>
+<p>Without any gradient, this is a random walk: lots of moving, no overall direction. A gradient tips the balance.</p>
+
+<h2 id="memory">How a cell this small finds food</h2>
+<p>A bacterium two micrometres long is too small to compare its front with its back reliably. It compares <b>now with a moment ago</b> instead. As it swims, it checks whether the last second or so was better than the few seconds before. If it was, the cell puts off its next tumble.</p>
+
+<h2 id="pathway">The signalling pathway</h2>
+<ol>
+<li><b>Receptors</b> in the membrane sense attractants, such as some amino acids and sugars, and repellents.</li>
+<li>The receptors control a kinase, <b>CheA</b>, attached to them by <b>CheW</b>. An attractant switches CheA <i>off</i>.</li>
+<li>When CheA is on, it passes a phosphate to <b>CheY</b>, making CheY-P.</li>
+<li>CheY-P drifts to the motor and binds <b>FliM</b> and FliN on the C ring. That makes the motor turn clockwise, and the cell tumbles.</li>
+<li><b>CheZ</b> quickly removes the phosphate, so the signal is always fresh.</li>
+</ol>
+<p>So more food means less CheA activity, less CheY-P, fewer tumbles and longer runs.</p>
+
+<h2 id="adaptation">Adaptation: how it resets</h2>
+<p>If a cell only measured how much food there was, it would stop tumbling in any rich spot and lose the trail. Two enzymes reset the receptors. <b>CheR</b> adds methyl groups, which turns CheA activity back up, and <b>CheB</b> removes them, which turns it down. This takes a few seconds, and that delay is the cell's short memory.</p>
+<p class="tryit"><a class="pill gold" href="../../#switching">Flip the switch in 3D</a> <span>Add CheY-P and watch the motor reverse.</span></p>
+
+<h2 id="check">Check yourself</h2>
+<details><summary>Which way do the motors turn during a run?</summary><p>Counter-clockwise, seen from outside the cell.</p></details>
+<details><summary>What happens to CheY-P when a cell swims towards food?</summary><p>It falls. The attractant switches CheA off, so less CheY is phosphorylated and the cell tumbles less.</p></details>
+<details><summary>Do bacteria choose the direction of the next run?</summary><p>No. The new direction after a tumble is mostly random. They only change how long they keep going.</p></details>
+<details><summary>What do CheR and CheB do?</summary><p>They add and remove methyl groups on the receptors, so the cell adapts to a steady level and can sense the next change.</p></details>

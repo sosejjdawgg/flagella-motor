@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
-<url><loc>https://sosejjdawgg.github.io/flagella-motor/</loc><lastmod>2026-12-21</lastmod></url>
-<url><loc>https://sosejjdawgg.github.io/flagella-motor/play/</loc><lastmod>2026-12-21</lastmod></url>
-<url><loc>https://sosejjdawgg.github.io/flagella-motor/films/</loc><lastmod>2026-12-21</lastmod><video:video><video:thumbnail_loc>https://sosejjdawgg.github.io/flagella-motor/films/media/flagellar-motor-tick-tock-wide.jpg</video:thumbnail_loc><video:title>The Flagellar Motor, Switched On</video:title><video:description>A bacterial flagellar motor starts up in the dark, one part at a time, to the tick of a clock. 27 seconds, rendered in 3D from the same model you can take apart on this site.</video:description><video:content_loc>https://sosejjdawgg.github.io/flagella-motor/films/media/flagellar-motor-tick-tock-wide.mp4</video:content_loc><video:duration>27</video:duration><video:family_friendly>yes</video:family_friendly></video:video></url>
-<url><loc>https://sosejjdawgg.github.io/flagella-motor/music/</loc><lastmod>2026-12-21</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/</loc><lastmod>2026-12-22</lastmod></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/study/</loc><lastmod>2026-12-22</lastmod></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/study/flagella-structure-and-function/</loc><lastmod>2026-12-22</lastmod><image:image><image:loc>https://sosejjdawgg.github.io/flagella-motor/study/img/flagellar-motor-diagram.webp</image:loc></image:image></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/study/types-of-flagella/</loc><lastmod>2026-12-22</lastmod><image:image><image:loc>https://sosejjdawgg.github.io/flagella-motor/study/img/types-of-flagella.webp</image:loc></image:image></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/study/cilia-vs-flagella/</loc><lastmod>2026-12-22</lastmod><image:image><image:loc>https://sosejjdawgg.github.io/flagella-motor/study/img/cilia-vs-flagella.webp</image:loc></image:image></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/study/run-and-tumble-chemotaxis/</loc><lastmod>2026-12-22</lastmod><image:image><image:loc>https://sosejjdawgg.github.io/flagella-motor/study/img/run-and-tumble-chemotaxis.webp</image:loc></image:image></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/study/flashcards/</loc><lastmod>2026-12-22</lastmod></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/films/</loc><lastmod>2026-12-22</lastmod><video:video><video:thumbnail_loc>https://sosejjdawgg.github.io/flagella-motor/films/media/flagellar-motor-tick-tock-wide.jpg</video:thumbnail_loc><video:title>The Flagellar Motor, Switched On</video:title><video:description>A 27-second 3D animation of the bacterial flagellar motor starting up, one part at a time: C ring, stators, rod, hook and filament. Free to watch and download.</video:description><video:content_loc>https://sosejjdawgg.github.io/flagella-motor/films/media/flagellar-motor-tick-tock-wide.mp4</video:content_loc><video:duration>27</video:duration><video:family_friendly>yes</video:family_friendly></video:video></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/play/</loc><lastmod>2026-12-22</lastmod></url>
+<url><loc>https://sosejjdawgg.github.io/flagella-motor/music/</loc><lastmod>2026-12-22</lastmod></url>
 </urlset>

@@ -160,7 +160,7 @@ function explorerFig() {
   const cutName = (v) => v < 3 ? 'Closed' : v <= 40 ? 'Membranes cut' : v < 80 ? 'Rings opening' : v < 97 ? 'Rings cut' : 'Membranes off';
   let packs = null;
   const marks = items.map((li, i) => {
-    const m = document.createElement('button'); m.className = 'marker'; m.textContent = i + 1; m.setAttribute('aria-label', li.querySelector('b').textContent);
+    const m = document.createElement('button'); m.className = 'marker'; m.tabIndex = -1; m.textContent = i + 1; m.setAttribute('aria-label', li.querySelector('b').textContent);
     m.addEventListener('click', (e) => { e.stopPropagation(); select(i); });
     m.addEventListener('mouseenter', () => { st.hover = i; sync(); }); m.addEventListener('mouseleave', () => { st.hover = null; sync(); });
     markersEl.appendChild(m); return m;
